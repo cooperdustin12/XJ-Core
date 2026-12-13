@@ -16,5 +16,20 @@ fun main(){
  check(gap.contains("</trkseg><trkseg>"))
  check(parseFix("1000,0.0,0.0,8.0")==a)
  check(parseFix(a.copy(speed=0f).line())?.speed==0f)
+ val still=a.copy(speed=0f)
+ val jitter=still.copy(t=3000,lon=0.00001)
+ val stationary=listOf(still,jitter).summary()
+ check(stationary.raw>1 && stationary.adjusted==0.0 && stationary.stopped==2000L)
+ check(listOf(still,jitter.copy(speed=0.1f)).summary().adjusted>1)
+ check(listOf(a,b).summary().unknown==1000L)
+ check(listOf(a,b.copy(t=18000)).summary().raw==0.0)
+ val dir=java.nio.file.Files.createTempDirectory("archive").toFile()
+ try {
+    val file=java.io.File(dir,"track.csv")
+    for(value in listOf("first","second")){
+        file.writeText(value);archiveCurrent(file);check(!file.exists())
+    }
+    check(dir.listFiles()!!.map{it.readText()}.sorted()==listOf("first","second"))
+ } finally {dir.deleteRecursively()}
  println("PASS storage parsing, validation, distance, GPX structure and UTC")
 }

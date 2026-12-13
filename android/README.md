@@ -1,12 +1,12 @@
 # XJ Trail 0.1.0-dev
-Field 0.2 runs separately from XJ Trail 0.1. One track, foreground location service, local storage, no internet permission. Never commit real GPX files.
+Field 0.3 upgrades Field 0.2 and runs separately from XJ Trail 0.1. Multiple tracks, foreground location service, local storage, no internet permission. Never commit real GPX files.
 
 ## DragonOS
 Extract Android Studio for Linux and run android-studio/bin/studio. Complete the wizard. Open the android folder as a Gradle project. Install SDK Platform 35 and Build Tools 35.0.0. Use the embedded JDK or JDK 17. Gradle sync needs internet. Pair your test device in Device Manager and press Run. Alternatively use ./gradlew :app:assembleDebug with the SDK configured. The APK appears under app/build/outputs/apk/debug.
 
 The first test APK was built directly with Kotlin 2.0.20, SDK 35, AAPT2, D8, zipalign and apksigner because the Gradle plugin repositories were unreachable in the build environment. Gradle sync and device execution are unverified. The one-off test key is separate from Android Studio signing. Export before uninstalling to switch signatures. Uninstalling erases the private copy.
 
-## Field 0.2 verification
+## Field 0.3 verification
 1. Open XJ Trail Field outdoors. Start with precise location and notifications enabled. The app requires these so the session can be seen and stopped. No always-on location permission is requested.
 2. Wait for several saved fixes. Note the count, then lock the screen and walk for two minutes. Open the app and check the count increased. Rotate once during recording.
 3. Stand still for 15 seconds and use Stop & save from the notification. Confirm recording stops and remains stopped on reopening. Export locally before deleting. Never rely on this test build for navigation.
@@ -18,3 +18,11 @@ Stationary samples can inflate distance due to jitter. Time between fixes is req
 ## Host test with Kotlin CLI
     kotlinc app/src/main/java/dev/xjcore/trail/Track.kt checks/Check.kt -include-runtime -d /tmp/xj-check.jar
     java -jar /tmp/xj-check.jar
+
+## Multiple trails and distance estimates
+Back up the last track as GPX before upgrading. Complete two short walks without deleting either. Select Saved trails, open each, check time and fix count, then restart and repeat. The latest track stays in track.csv until the next session starts. Historical files remain in private storage until explicitly deleted. Export retains all accepted fixes. A fresh installation cannot import a prior GPX.
+
+Raw distance omits gaps over 15 s. Adjusted distance also omits intervals where both endpoint speeds are zero and the reported horizontal uncertainty circles overlap. Missing speed, contradictory stationary readings and gaps count as unknown time. Nonzero speeds include slow crawls. Durations are estimates from first to last fix. This can miss motion during intervals and does not establish true distance.
+
+## Field test 002 • anonymized
+The operator confirmed a screen-locked walk on a Galaxy S26 Ultra with Wi-Fi and mobile data disabled. Field 0.2 recorded 97 fixes in 192.504 seconds. Largest gap 2.504 s. Offline status is operator-reported. Replaying the observations through 0.3 on the host gave 185.05 m raw and 180.25 m adjusted. This was a short test, not a battery endurance test. No raw track or location is included. Keep future GPX files outside Git.

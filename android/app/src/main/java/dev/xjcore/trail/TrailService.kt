@@ -9,6 +9,7 @@ import java.io.File
 // All callbacks and session state run on the main looper.
 object Session {
     val points = mutableListOf<Fix>()
+    var selected:File?=null
     var active = false
     var message = ""
     var listener: (() -> Unit)? = null
@@ -38,8 +39,11 @@ class TrailService : Service(), LocationListener {
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)
-            check(!log.exists() && gps.isProviderEnabled(LocationManager.GPS_PROVIDER))
+            check(gps.isProviderEnabled(LocationManager.GPS_PROVIDER))
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000L,0f,this)
+            archiveCurrent(log)
+            Session.selected=null
+            Session.points.clear()
             Session.active=true
             Session.show("Acquiring GPS • find open sky")
         }catch(e:Exception){finishTrail("Start failed • check location and permissions")}
@@ -56,7 +60,7 @@ class TrailService : Service(), LocationListener {
         try { log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         Session.points.add(f)
-        Session.show("Recording  •  ±${f.accuracy.toInt()} m  •  ${f.speed?.let{(it*2.23694).toInt().toString()}?:"—"} mph")
+        Session.show("Recording   •   ${Session.points.size} fixes")
     }
     private fun finishTrail(reason:String){
         Session.active=false

@@ -1,19 +1,19 @@
 # XJ Trail 0.1.0-dev
-Phone-only Android prototype. No internet permission, vehicle interface, background service or basemap. Android 8+ target, phone layout with two columns from 650 dp. Wide layout is experimental. Not an Android Auto app.
+Field 0.2 runs separately from XJ Trail 0.1. One track, foreground location service, local storage, no internet permission. Never commit real GPX files.
 
 ## DragonOS
 Extract Android Studio for Linux and run android-studio/bin/studio. Complete the wizard. Open the android folder as a Gradle project. Install SDK Platform 35 and Build Tools 35.0.0. Use the embedded JDK or JDK 17. Gradle sync needs internet. Pair your test device in Device Manager and press Run. Alternatively use ./gradlew :app:assembleDebug with the SDK configured. The APK appears under app/build/outputs/apk/debug.
 
 The first test APK was built directly with Kotlin 2.0.20, SDK 35, AAPT2, D8, zipalign and apksigner because the Gradle plugin repositories were unreachable in the build environment. Gradle sync and device execution are unverified. The one-off test key is separate from Android Studio signing. Export before uninstalling to switch signatures. Uninstalling erases the private copy.
 
-## Field check
-1. Open in portrait. The synthetic path has zero saved points and cannot export.
-2. Outdoors, tap Start new trail, grant precise location while using the app, then tap Start again. Confirm the example clears. Wait for GPS accuracy of 35 m or better.
-3. Walk 100 m with the screen awake and the app visible. Confirm that the point count grows. Tap Stop & save. The logger appends points to private storage as they arrive.
-4. Reopen and compare point count. Export GPX to a local folder and verify it opens in your preferred viewer. GPX includes precise position and UTC timestamps. A cloud destination will receive this data.
-5. After export, delete the private track. Rotate before starting a second test. Verify locking the phone ends recording when the activity stops. No automatic resume.
+## Field 0.2 verification
+1. Open XJ Trail Field outdoors. Start with precise location and notifications enabled. The app requires these so the session can be seen and stopped. No always-on location permission is requested.
+2. Wait for several saved fixes. Note the count, then lock the screen and walk for two minutes. Open the app and check the count increased. Rotate once during recording.
+3. Stand still for 15 seconds and use Stop & save from the notification. Confirm recording stops and remains stopped on reopening. Export locally before deleting. Never rely on this test build for navigation.
+4. Check sample intervals from timestamps. A gap over 15 seconds starts a new GPX segment and contributes no straight-line distance. Extensions contain Android horizontal accuracy in meters and speed in m/s if available. No inferred speed is substituted.
+5. Repeat without cellular data. Compare time to first fix, gaps and accuracy. Keep real coordinates local.
 
-Only one trail is retained. The north-up sketch auto-scales and connects points across outages. GPS noise can inflate distance. Use short walks only. File operations and drawing run on the UI thread. Do not depend on this for navigation. Report counts and symptoms without sharing personal coordinates.
+Stationary samples can inflate distance due to jitter. Time between fixes is requested at two seconds, with no minimum displacement. Tracking is user initiated. Force stop or OS process death can interrupt it. No auto-resume. Storage and rendering are still intended for short field tests.
 
 ## Host test with Kotlin CLI
     kotlinc app/src/main/java/dev/xjcore/trail/Track.kt checks/Check.kt -include-runtime -d /tmp/xj-check.jar

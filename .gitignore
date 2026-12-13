@@ -19,3 +19,6 @@ firmware/sdkconfig*
 *.pem
 *.key
 *.bundle
+
+# Personal location data
+*.[gG][pP][xX]

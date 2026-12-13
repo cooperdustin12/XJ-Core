@@ -6,11 +6,11 @@ android {
  namespace 'dev.xjcore.trail'
  compileSdk 35
  defaultConfig {
-  applicationId 'dev.xjcore.trail.field'
+  applicationId 'dev.xjcore.trail.lab'
   minSdk 26
   targetSdk 35
-  versionCode 3
-  versionName '0.3.0-field'
+  versionCode 5
+  versionName '0.3.2-lab'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17

@@ -1,5 +1,5 @@
-# XJ Trail 0.1.0-dev
-Field 0.3 upgrades Field 0.2 and runs separately from XJ Trail 0.1. Multiple tracks, foreground location service, local storage, no internet permission. Never commit real GPX files.
+# XJ Trail Lab 0.3.1
+Standalone experimental package dev.xjcore.trail.lab. Field remains installed and retains its private data. Keep raw GPX out of Git.
 
 ## DragonOS
 Extract Android Studio for Linux and run android-studio/bin/studio. Complete the wizard. Open the android folder as a Gradle project. Install SDK Platform 35 and Build Tools 35.0.0. Use the embedded JDK or JDK 17. Gradle sync needs internet. Pair your test device in Device Manager and press Run. Alternatively use ./gradlew :app:assembleDebug with the SDK configured. The APK appears under app/build/outputs/apk/debug.
@@ -26,3 +26,15 @@ Raw distance omits gaps over 15 s. Adjusted distance also omits intervals where 
 
 ## Field test 002 • anonymized
 The operator confirmed a screen-locked walk on a Galaxy S26 Ultra with Wi-Fi and mobile data disabled. Field 0.2 recorded 97 fixes in 192.504 seconds. Largest gap 2.504 s. Offline status is operator-reported. Replaying the observations through 0.3 on the host gave 185.05 m raw and 180.25 m adjusted. This was a short test, not a battery endurance test. No raw track or location is included. Keep future GPX files outside Git.
+
+## Lab 0.3.1
+A large step within four seconds with both endpoint speeds zero is reconsidered for at most ten seconds and five more points. At least three strictly inward steps, overlapping adjacent uncertainty circles, zero speed throughout and a return to half the jump within the original uncertainty envelope are required. The distance estimate can therefore decrease after initially including an ambiguous jump. Raw GPX and the plotted trace are unchanged. Positive speed steps are never removed by this rule. Slow motion misreported as zero can still be misclassified.
+
+### Offline replay
+For single-segment field GPX exports with accuracy extensions, run from android with Kotlin CLI installed. Use a local path outside Git.
+
+    kotlinc app/src/main/java/dev/xjcore/trail/Track.kt checks/*.kt -include-runtime -d /tmp/trail.jar
+    java -cp /tmp/trail.jar dev.xjcore.trail.CheckKt
+    java -cp /tmp/trail.jar dev.xjcore.trail.ReplayKt /path/to/walk.gpx
+
+The operator confirmed a prolonged pause near the start of walk 004. Replays of walks 002 and 003 were unchanged. Walk 004 excluded one additional 10.19 m jump. This is a calibration case, not independent validation. Next test a stationary minute, a measured slow walk and a stationary minute. Compare the adjusted and raw distances and watch for false exclusions.

@@ -2,6 +2,16 @@ package dev.xjcore.trail
 import javax.xml.parsers.DocumentBuilderFactory
 fun main(){
  val a=Fix(1000,0.0,0.0,8f)
+ val w=GyroWindow()
+ check(w.snapshot()==null)
+ w.add(1000000,floatArrayOf(3f,4f,0f))
+ w.add(51000000,floatArrayOf(-3f,4f,0f))
+ val g=a.copy(gyro=w.snapshot())
+ check(g.gyro==Gyro(2,50,50,0.0,4.0,0.0,5.0))
+ check(parseFix(g.line())==g)
+ check(parseFix(a.line()+",broken")==a)
+ check(parseFix("1000,0,0,8")==a)
+ check(listOf(g).gpx().contains("peak_rad_s=\"5.0\""))
  val b=a.copy(t=2000,lon=1.0)
  check(parseFix(a.line())==a)
  check(parseFix("truncated")==null)
@@ -23,6 +33,19 @@ fun main(){
  check(listOf(still,jitter.copy(speed=0.1f)).summary().adjusted>1)
  check(listOf(a,b).summary().unknown==1000L)
  check(listOf(a,b.copy(t=18000)).summary().raw==0.0)
+ fun trace(vararg meters:Int)=meters.mapIndexed { i,m ->
+    still.copy(t=1000L+i*2000L,lon=m/111195.0,accuracy=4f)
+ }
+ val bounce=trace(0,12,9,7,5)
+ check(bounce.summary().adjusted==0.0 && bounce.summary().reboundMeters in 11.9..12.1)
+ check(bounce.take(3).summary().unknown==2000L)
+ check(trace(0,12,13,14,15).summary().reboundMeters==0.0)
+ check(trace(0,12,8,9,5).summary().reboundMeters==0.0)
+ check(bounce.mapIndexed{i,f->if(i==3)f.copy(speed=0.1f) else f}.summary().reboundMeters==0.0)
+ check(bounce.map{it.copy(speed=null)}.summary().reboundMeters==0.0)
+ check(bounce.map{it.copy(speed=0.2f)}.summary().adjusted==bounce.summary().raw)
+ check(bounce.map{it.copy(t=it.t*4)}.summary().reboundMeters==0.0)
+ check(bounce.gpx().split("<trkpt ").size==6)
  val dir=java.nio.file.Files.createTempDirectory("archive").toFile()
  try {
     val file=java.io.File(dir,"track.csv")

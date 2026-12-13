@@ -1,6 +1,7 @@
 package dev.xjcore.trail
 
 import android.app.*
+import android.hardware.*
 import android.content.Intent
 import android.location.*
 import android.os.*
@@ -16,7 +17,26 @@ object Session {
     fun show(text:String){ message=text; listener?.invoke() }
 }
 
-class TrailService : Service(), LocationListener {
+class TrailService : Service(), LocationListener, SensorEventListener {
+    private var window=GyroWindow()
+    private var sensors:SensorManager?=null
+    private fun startGyro(){
+        window=GyroWindow()
+        runCatching {
+            val manager=getSystemService(SensorManager::class.java)
+            val gyro=manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
+            sensors=manager
+            manager.registerListener(this,gyro,50000)
+        }
+    }
+    private fun stopGyro(){
+        runCatching { sensors?.unregisterListener(this) }
+        sensors=null
+    }
+    override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int){}
+    override fun onSensorChanged(event:SensorEvent){
+        if(Session.active) window.add(event.timestamp,event.values)
+    }
     private val gps by lazy { getSystemService(LocationManager::class.java) }
     private val log by lazy { File(filesDir,"track.csv") }
     override fun onBind(intent:Intent?) = null
@@ -35,7 +55,7 @@ class TrailService : Service(), LocationListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Trail Field").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Trail Lab").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)
@@ -45,6 +65,7 @@ class TrailService : Service(), LocationListener {
             Session.selected=null
             Session.points.clear()
             Session.active=true
+            startGyro()
             Session.show("Acquiring GPS • find open sky")
         }catch(e:Exception){finishTrail("Start failed • check location and permissions")}
         return START_NOT_STICKY
@@ -52,18 +73,20 @@ class TrailService : Service(), LocationListener {
     override fun onLocationChanged(loc:Location){
         if(!Session.active)return
         val f=Fix(loc.time,loc.latitude,loc.longitude,loc.accuracy,
-            loc.speed.takeIf{loc.hasSpeed() && it.isFinite() && it>=0})
+            loc.speed.takeIf{loc.hasSpeed() && it.isFinite() && it>=0}, window.snapshot())
         if(!f.valid()||f.t<=(Session.points.lastOrNull()?.t?:0L)||
             SystemClock.elapsedRealtimeNanos()-loc.elapsedRealtimeNanos>10000000000L){
             Session.show("Waiting for a better fix");return
         }
         try { log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
+        window=GyroWindow()
         Session.points.add(f)
         Session.show("Recording   •   ${Session.points.size} fixes")
     }
     private fun finishTrail(reason:String){
         Session.active=false
+        stopGyro()
         runCatching{gps.removeUpdates(this)}
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -73,6 +96,7 @@ class TrailService : Service(), LocationListener {
     override fun onProviderEnabled(provider:String){}
     override fun onStatusChanged(provider:String?,status:Int,extras:Bundle?){}
     override fun onDestroy(){
+        stopGyro()
         runCatching{gps.removeUpdates(this)}
         if(Session.active){Session.active=false;Session.show("Stopped • saved locally")}
         super.onDestroy()

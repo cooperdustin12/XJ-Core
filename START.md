@@ -1,4 +1,4 @@
-# XJ-Core 0.5.0 • Offline drive review
+# XJ-Core • Mobile preview
 **Engineering prototype | 1997 XJ 4.0 automatic | December 13, 2026**
 
 Open DriveReview.html in a modern browser. It contains a fictional RPM drop at 12:01 UTC. Switch between engine RPM, throttle and fuel trim. Move the slider, export the 20-second window and reopen the result. No account, internet, location permission or server is needed. The app reads one file at a time and holds it in memory. Reload to clear it. Saved CSV files remain on disk.
@@ -13,3 +13,8 @@ Open DriveReview.html in a modern browser. It contains a fictional RPM drop at 1
 Passed in Linux here: 4 Python parser tests, 7 scripted serial cases, C++ GPS logging and error checks. Headless Chromium at 390 px tested example, sensor selection, clip export and reload, simulated recorder CSV, single GPS fix and invalid coordinate rejection. To repeat the optional browser checks run python tests/browser.py after setup in an environment with Playwright and Chromium. Set CHROME to the browser binary if needed.
 
 Pending: board build, physical tests, OBD/ESP integration, power management and a single clock for the two logs. No fault diagnosis, live dashboard, wireless sync or unattended vehicle operation in this release. Bench use only.
+
+## Mobile event review
+While parked, tap the chart to move the amber cursor. The large reading is the nearest sample within 2.5 seconds. Its exact time appears beside it. Use the one-second controls for small adjustments. With engine data, choose Mark moment and type the symptom. Tap another point to mark it. Select a saved mark to return to its signal and timestamp. Each timestamp holds one note. The highlighted band spans up to ten seconds on either side of the cursor.
+
+Save report downloads a plain text summary of all marked moments with UTC times, optional notes and sample ranges. Export window CSV saves only the selected time range and omits notes. GPS files have no event reports and their CSV exports include exact locations. Review notes before sharing. Save before switching files, loading the example or reloading. Marks are held in memory only. This browser preview has no live connection or background recording.

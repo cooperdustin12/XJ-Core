@@ -2,6 +2,16 @@ package dev.xjcore.trail
 import javax.xml.parsers.DocumentBuilderFactory
 fun main(){
  val a=Fix(1000,0.0,0.0,8f)
+ val w=GyroWindow()
+ check(w.snapshot()==null)
+ w.add(1000000,floatArrayOf(3f,4f,0f))
+ w.add(51000000,floatArrayOf(-3f,4f,0f))
+ val g=a.copy(gyro=w.snapshot())
+ check(g.gyro==Gyro(2,50,50,0.0,4.0,0.0,5.0))
+ check(parseFix(g.line())==g)
+ check(parseFix(a.line()+",broken")==a)
+ check(parseFix("1000,0,0,8")==a)
+ check(listOf(g).gpx().contains("peak_rad_s=\"5.0\""))
  val b=a.copy(t=2000,lon=1.0)
  check(parseFix(a.line())==a)
  check(parseFix("truncated")==null)

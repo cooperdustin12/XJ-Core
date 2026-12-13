@@ -1,4 +1,40 @@
-# XJ-Core 0.3.0 | Linux
+# XJ-Core 0.4.0 | GPS bench prototype
+Keep the previous project intact. To integrate into an existing 0.3 checkout, copy firmware/, tests/gps.cpp and scripts/gps-test.sh and merge README.md and .gitignore. No OBD code changes.
+
+## Run now on Linux
+From this directory run **bash scripts/gps-test.sh** with g++ installed. No sudo, hardware, Python packages or real serial devices required. It tests the firmware's C++ sentence parser and CSV writer, checks the saved file and simulates a failed write with Linux /dev/full. The two displayed coordinates are fictional. Test files are temporary.
+
+## Board build
+Target ESP-IDF 5.4.x, ESP32-S3. Board build and electrical behavior are unverified. With the ESP-IDF environment activated run
+
+    cd firmware
+    idf.py set-target esp32s3
+    idf.py build
+
+## Proposed USB bench wiring
+Verify silkscreen and pinout for the delivered 7Semi DC-10123 before connecting. Numbers are GPIO labels, not header positions. Disconnect power while wiring. Use a backed-up spare FAT32 card. No vehicle power. Short wires and shared ground.
+
+| Module | Board connection |
+|---|---|
+| GPS #746 VIN and GND | 3V3 and GND |
+| GPS TX | GPIO17 (UART1 RX, 9600 8N1). Leave RX and PPS open |
+| SD #4682 3V and GND | 3V3 and GND only, never 5V |
+| SD CLK | GPIO12 |
+| SD CMD / DI | GPIO11 MOSI |
+| SD DAT0 / DO | GPIO13 MISO |
+| SD DAT3 / CS | GPIO10 |
+| SD DAT1, DAT2 and card detect | Leave open for SPI |
+
+Use the UART USB-C connector and a data cable. Compare ls -l /dev/serial/by-id before and after plugging in. Use only the confirmed development board port. Flashing replaces the board application. From firmware/ run
+
+    idf.py -p /dev/serial/by-id/REPLACE_WITH_BOARD flash monitor
+
+## First hardware acceptance test
+Look for a new XJ0000.CSV or subsequent number. If mount fails check FAT32 and SPI wiring. Firmware never formats the card. Monitor shows input bytes every five seconds. Zero bytes suggests checking TX and ground. Bytes without fixes can mean the receiver needs a clear sky or the wrong baud is selected. Wait for ten saved fixes. Stop GPS input by covering the antenna until fixes stop or wait for a quiet interval. Disconnect USB power before removing the card. There is no clean shutdown button yet. Use a spare card as unexpected power loss can damage a filesystem even with per-row sync.
+
+Check UTC and position against a known location. Repeat to verify a fresh file and unchanged earlier rows. Logs contain private location history. GP/GN RMC only, year interpreted as 2000–2099. Repeated consecutive UTC seconds suppressed. No dead reckoning, location upload, automatic recovery or OBD merging. If writes fail, logging stops. This is a bench prototype only.
+
+## OBD recorder and simulator
 1997 Cherokee 4.0 automatic. Use a persistent directory on an installed system or persistent live USB. Python 3.10+ recommended. From this folder run
 
     bash scripts/check.sh

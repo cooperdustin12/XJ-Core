@@ -4,3 +4,7 @@ EX-SIM-*/
 XJ-*/
 DEMO-*/
 .env
+
+firmware/build/
+firmware/sdkconfig*
+*.CSV

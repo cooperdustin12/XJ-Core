@@ -1,0 +1,69 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>XJ-Core • Drive review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1050px;padding:26px;background:#101b22;color:#f5f6ef;font:16px/1.5 system-ui}header,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{border-bottom:1px solid #3b515a;padding-bottom:16px;letter-spacing:2px}small,#stamp{font:13px monospace;color:#a9bec6}b{color:#72e6be}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-2px;margin:24px 0 4px}p{margin:5px 0 16px;color:#bcced4}button,.btn,select{font:600 14px system-ui;background:#25404d;color:white;border:0;border-radius:6px;padding:11px;cursor:pointer}.btn{background:#7aeac6;color:#0c2526}.btn:focus-within{outline:2px solid white}#file{position:absolute;width:1px;opacity:0}#tag{color:#ffce85;font:bold 14px monospace}section{background:#182931;border-radius:12px;margin:15px 0;padding:18px}canvas{display:block;width:100%;height:180px}input[type=range]{width:100%;accent-color:#72e6be}#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}strong{display:block;font-size:22px}#error{color:#ffba93}#rows{font-size:14px}#rows div{display:flex;justify-content:space-between;border-bottom:1px solid #30434c;padding:8px 0;gap:6px}#rows span{color:#b7c8cd}@media print{body{background:white;color:black}section{break-inside:avoid;print-color-adjust:exact;color:white}button,.btn,input{display:none}p,header small,#tag{color:#444}}
+</style>
+<header><b>XJ / CORE</b><small>05 &nbsp; OFFLINE REVIEW</small></header>
+<h1>Drive review</h1><p>Open one XJ-Core engine or GPS log. Files stay in this browser tab.</p>
+<div class=bar><div id=tag></div><div><button id=demo>Load example</button> <label class=btn>Open CSV<input type=file id=file accept=".csv,.CSV"></label></div></div>
+<div role=alert id=error></div>
+<main><section id=stats></section>
+<section><div class=bar><select aria-label="Signal" id=signal></select><span id=stamp></span></div>
+<canvas id=plot aria-label="Signal over elapsed time"></canvas>
+<input aria-label="Select moment" id=cursor type=range min=0 step=1>
+<div class=bar><small id=start></small><small id=end></small></div></section>
+<div class=bar><b>Event window · ±10 seconds</b><button id=save>Export window CSV</button></div>
+<p>Move the slider to a symptom. Values below show the range within that window. Gaps over 5 seconds break the line.</p>
+<section id=rows></section>
+<p id=note></p><small>Observations only. A sensor reading alone cannot identify a faulty part.</small></main>
+<script>
+const $=id=>document.getElementById(id), names={rpm:'Engine RPM',throttle_pct:'Throttle %',b1s1_V:'Upstream O₂ V',short_trim_pct:'Short trim %',long_trim_pct:'Long trim %',map_kPa:'MAP kPa',intake_C:'Intake °C',coolant_C:'Coolant °C',speed_kmh:'Speed km/h',latitude_deg:'Latitude °',longitude_deg:'Longitude °'};
+const obd='utc,signal,value,latency_ms,simulated',gps='utc,latitude_deg,longitude_deg';
+let data,lo,hi,kind,src,lines;
+function load(text){
+ const raw=text.trim().split(/\r?\n/),head=raw.shift(),g=head===gps;
+ if(![gps,obd].includes(head)||!raw.length)throw Error('Use an XJ-Core samples.csv or XJ####.CSV containing data.');
+ let m=new Map(),prev=-Infinity,mode,first;
+ function add(k,v,t){if(!m.has(k))m.set(k,[]);m.get(k).push([t,v])}
+ for(let [i,row] of raw.entries()){
+ let [ts,k,v,ms,sim]=row.split(','),t=Date.parse(ts),num=x=>/^-?\d+(\.\d+)?$/.test(x)&&Number.isFinite(+x);
+ if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)$/.test(ts)||!Number.isFinite(t)||new Date(t).toISOString().slice(0,19)!==ts.slice(0,19)||t<prev||row.split(',').length!==(g?3:5)||!num(v)||
+ (g?(!num(k)||Math.abs(+k)>90||Math.abs(+v)>180):(!Object.hasOwn(names,k)||k.endsWith('_deg')||!num(ms)||+ms<0||!['True','False'].includes(sim)||(mode&&mode!==sim))))throw Error('Invalid or mixed data at line '+(i+2));
+ if(!i)first=t;prev=t;mode=sim;
+ if(g){add('latitude_deg',+k,t);add('longitude_deg',+v,t)}else add(k,+v,t)
+ }
+ data=m;lo=first;hi=prev;kind=head;lines=raw;src=g?'GPS · LOCATION DATA':mode==='True'?'SIMULATED · ENGINE':'IMPORTED · ENGINE';
+ $('tag').textContent=src;$('error').textContent='';
+ $('signal').replaceChildren(...Array.from(m.keys(),k=>new Option(names[k],k)));
+ $('cursor').max=hi-lo;$('cursor').value=(hi-lo)/2;
+ $('note').textContent=g?'GPS exports include exact positions. Keep them private.':'Sensors are sampled in sequence. Compare sample counts before interpreting a brief change.';
+ draw()
+}
+function draw(){
+ if(!data)return;
+ const t=lo+Number($('cursor').value),k=$('signal').value,a=data.get(k),fmt=x=>new Date(x).toISOString().slice(11,23),dec=v=>+v.toFixed(kind===gps?7:3);
+ let mn=Infinity,mx=-Infinity,gap=0;
+ a.forEach(([x,y],i)=>{mn=Math.min(mn,y);mx=Math.max(mx,y);if(i)gap=Math.max(gap,x-a[i-1][0])});
+ $('stamp').textContent=new Date(t).toISOString().replace('T',' ');
+ $('start').textContent=fmt(lo);$('end').textContent=fmt(hi)+' UTC';
+ $('stats').innerHTML=[['Duration',dec((hi-lo)/1000)+' s'],['Samples',a.length],['Minimum',dec(mn)],['Maximum',dec(mx)],['Longest gap',dec(gap/1000)+' s']].map(([s,v])=>'<div><small>'+s+'</small><strong>'+v+'</strong></div>').join('');
+ let c=$('plot'),w=c.clientWidth;c.width=w*2;c.height=360;let ctx=c.getContext('2d');ctx.scale(2,2);
+ const X=x=>5+(w-10)*(x-lo)/(hi-lo||1),Y=y=>mx===mn?90:164-148*(y-mn)/(mx-mn);
+ ctx.fillStyle='#284952';for(let i=16;i<=164;i+=37)ctx.fillRect(0,i,w,1);
+ ctx.fillStyle='#ffce85';ctx.fillRect(X(t)-1,0,2,180);
+ ctx.strokeStyle=ctx.fillStyle='#72e6be';ctx.lineWidth=2;ctx.beginPath();
+ a.forEach(([x,y],i)=>{if(!i||x-a[i-1][0]>5000)ctx.moveTo(X(x),Y(y));else ctx.lineTo(X(x),Y(y));ctx.fillRect(X(x)-1,Y(y)-1,2,2)});ctx.stroke();
+ $('rows').innerHTML=Array.from(data,([key,list])=>{
+ let n=0,l=Infinity,h=-Infinity;
+ for(let [x,y] of list)if(Math.abs(x-t)<=10000){n++;l=Math.min(l,y);h=Math.max(h,y)}
+ return '<div>'+names[key]+'<span>'+(n?dec(l)+' … '+dec(h)+' · '+n+' samples':'No samples')+'</span></div>'
+ }).join('')
+}
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error('Select a log under 16 MiB.');load(await f.text())}catch(err){$('error').textContent=err.message+' Previous session still shown.'}e.target.value=''};
+$('demo').onclick=()=>{let r=[obd];for(let i=0;i<=120;i++){let dip=Math.exp(-Math.pow((i-60)/4,2));[1750+150*Math.sin(i/8)-650*dip,22+14*dip,.46+.35*Math.sin(i*2)+.2*dip,-2-18*dip].forEach((v,j)=>r.push([new Date(Date.UTC(2026,0,1,12,0,i,100*j)).toISOString(),Object.keys(names)[j],v.toFixed(3),100,true?'True':'False'].join(',')))}load(r.join('\n'))};
+$('save').onclick=()=>{let t=lo+Number($('cursor').value),r=lines.filter(s=>Math.abs(Date.parse(s.split(',')[0])-t)<=10000);
+ if(!r.length){$('error').textContent='No readings in this window.';return}
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[kind,...r].join('\n')+'\n'],{type:'text/csv'}));a.download=src.split(' ')[0]+'-'+t+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+$('signal').onchange=$('cursor').oninput=window.onresize=draw;$('demo').click()
+</script></html>

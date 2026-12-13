@@ -1,4 +1,4 @@
-# XJ-Core 0.4.0 | GPS bench prototype
+# XJ-Core 0.5.0 | GPS bench prototype
 Keep the previous project intact. To integrate into an existing 0.3 checkout, copy firmware/, tests/gps.cpp and scripts/gps-test.sh and merge README.md and .gitignore. No OBD code changes.
 
 ## Run now on Linux

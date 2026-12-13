@@ -27,6 +27,20 @@ class MainActivity : Activity() {
     private val amber = Color.rgb(255,201,122)
     private val recording get()=Session.active
     
+    private lateinit var motion:Button
+    private lateinit var panel:TextView
+    private lateinit var zero:Button
+    private val pulse=object:Runnable {
+        override fun run(){
+            if(recording){
+                val now=SystemClock.elapsedRealtimeNanos()
+                Session.baseline.tick(now)
+                val gpsState=if(Session.fixTime==0L)"Waiting for GPS" else if(now-Session.fixTime>6000000000L)"GPS stale • last fix shown" else "GPS live"
+                panel.text=listOf(gpsState,Session.gyro.display(now),Session.accel.display(now),Session.baseline.message).joinToString("\n")
+            }
+            panel.postDelayed(this,250)
+        }
+    }
     private var exporting=false
     private lateinit var status: TextView
     private lateinit var stats: TextView
@@ -73,9 +87,14 @@ class MainActivity : Activity() {
             }
         }
         setContentView(scroll)
-        left.label("XJ   /   LAB     •     03.2      +      OFFLINE",14,mint)
+        left.label("XJ   /   MOTION     •     0.3.3      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
+        left.label("MOTION    /    X       Y       Z",14,mint)
+        panel=left.label("",15)
+        zero=left.action("Measure stationary gyro baseline"){
+            Session.baseline.begin(SystemClock.elapsedRealtimeNanos())
+        }
         plot=object:View(this) {
             override fun onDraw(c:Canvas) {
                 val p=Paint(Paint.ANTI_ALIAS_FLAG)
@@ -118,10 +137,20 @@ class MainActivity : Activity() {
                 },9)
             } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
         }
+        motion=right.action("Export motion CSV"){
+            exporting=true;refresh()
+            try {
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type="text/csv"
+                    putExtra(Intent.EXTRA_TITLE,"XJ-motion-${log.nameWithoutExtension}.csv")
+                },10)
+            } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
+        }
         clear=right.action("Delete selected trail"){
-            AlertDialog.Builder(this).setMessage("Delete this trail? Exported copies will remain.")
+            AlertDialog.Builder(this).setMessage("Delete this trail and motion data? Exported copies will remain.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->
-                    if(log.delete()){
+                    if((!log.motion().exists() || log.motion().delete()) && log.delete()){
                         points.clear();Session.selected=null;Session.message=""
                         if(log.exists())openRide(log) else {status.text="Ready for another trail";refresh()}
                     }
@@ -133,7 +162,7 @@ class MainActivity : Activity() {
         status.text=when{
             failed->"Storage error • check local data"
             !log.exists()->"Ready • start outdoors"
-            points.isEmpty()->"No usable fixes"
+            points.isEmpty()->"No GPS fixes • check motion export"
             else->"Saved on device • recording stopped"
         }
         refresh()
@@ -161,7 +190,10 @@ class MainActivity : Activity() {
         start.isEnabled=!exporting
         clear.isEnabled=!exporting&&!recording&&log.exists()
         save.isEnabled=!exporting&&!recording&&points.isNotEmpty()
-        for(v in listOf(start,save,clear,history))v.alpha=if(v.isEnabled)1f else .45f
+        motion.isEnabled=!recording&&!exporting&&log.motion().exists()
+        zero.visibility=if(recording)View.VISIBLE else View.GONE
+        if(!recording)panel.text=if(log.motion().exists())"Motion file • ${log.motion().length()/1024} KB" else "Start a trail to see live sensors"
+        for(v in listOf(start,save,clear,history,motion))v.alpha=if(v.isEnabled)1f else .45f
         plot.invalidate()
     }
     private fun showHistory(){
@@ -209,17 +241,34 @@ class MainActivity : Activity() {
     }
     override fun onStart(){
         super.onStart()
+        pulse.run()
         Session.listener={status.text=Session.message;refresh()}
         if(Session.message.isNotEmpty())Session.listener?.invoke()
     }
-    override fun onStop(){Session.listener=null;super.onStop()}
+    override fun onStop(){panel.removeCallbacks(pulse);Session.listener=null;super.onStop()}
     override fun onSaveInstanceState(out:Bundle){out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
-        if(request!=9)return
+        if(request!=9 && request!=10)return
         exporting=false;refresh()
         val uri=data?.data?:return
         if(result!=RESULT_OK)return
+        if(request==10){
+            val source=log.motion()
+            exporting=true
+            refresh()
+            Thread {
+                val ok=runCatching {
+                    source.inputStream().use{input->requireNotNull(contentResolver.openOutputStream(uri)).use{output->input.copyTo(output)}}
+                }.isSuccess
+                runOnUiThread {
+                    exporting=false
+                    refresh()
+                    status.text=if(ok)"Motion CSV exported" else "Export failed • local data retained"
+                }
+            }.start()
+            return
+        }
         status.text=try{
             requireNotNull(contentResolver.openOutputStream(uri)).bufferedWriter().use{it.write(points.gpx())}
             "GPX exported"

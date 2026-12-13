@@ -9,6 +9,11 @@ import java.io.File
 
 // All callbacks and session state run on the main looper.
 object Session {
+    var gyro=Channel("Gyro","°/s")
+    var accel=Channel("Accel","m/s²")
+    var baseline=Baseline()
+    var fixTime=0L
+    var error=""
     val points = mutableListOf<Fix>()
     var selected:File?=null
     var active = false
@@ -20,25 +25,69 @@ object Session {
 class TrailService : Service(), LocationListener, SensorEventListener {
     private var window=GyroWindow()
     private var sensors:SensorManager?=null
-    private fun startGyro(){
+    private var writer:java.io.BufferedWriter?=null
+    private lateinit var log:File
+    private var rows=0
+    private fun startMotion(){
         window=GyroWindow()
-        runCatching {
-            val manager=getSystemService(SensorManager::class.java)
-            val gyro=manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
-            sensors=manager
-            manager.registerListener(this,gyro,50000)
+        Session.gyro=Channel("Gyro","°/s")
+        Session.accel=Channel("Accel","m/s²")
+        Session.baseline=Baseline()
+        Session.fixTime=0L
+        Session.error=""
+        writer=log.motion().bufferedWriter()
+        row("version,event,elapsed_ns,x,y,z,utc_ms")
+        val manager=getSystemService(SensorManager::class.java)
+        sensors=manager
+        fun listen(type:Int,c:Channel){
+            c.state=runCatching {
+                val sensor=manager.getDefaultSensor(type)
+                when {
+                    sensor==null->"Unavailable"
+                    manager.registerListener(this,sensor,50000)->"Waiting for samples"
+                    else->"Registration failed"
+                }
+            }.getOrDefault("Sensor error")
+        }
+        listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
+        listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
+        row("0.3.3,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        writer?.flush()
+    }
+    private fun row(value:String){
+        writer?.apply {
+            write(value)
+            newLine()
+            if(++rows%40==0)flush()
         }
     }
     private fun stopGyro(){
         runCatching { sensors?.unregisterListener(this) }
+        runCatching { writer?.close() }.onFailure { Session.error="Motion file close failed" }
+        writer=null
         sensors=null
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int){}
     override fun onSensorChanged(event:SensorEvent){
-        if(Session.active) window.add(event.timestamp,event.values)
+        if(!Session.active)return
+        val gyro=event.sensor.type==Sensor.TYPE_GYROSCOPE
+        val c=if(gyro)Session.gyro else Session.accel
+        val v=event.values
+        val t=event.timestamp
+        if(t<=c.last || v.size<3 || (0..2).any{!v[it].isFinite()})return
+        c.add(t,v)
+        if(gyro)window.add(t,v)
+        try {
+            val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
+            row("0.3.3,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            Session.baseline.feed(t,gyro,v)?.let{
+                row("0.3.3,bias_rad_s,$t,${it.joinToString(",")},")
+                writer?.flush()
+            }
+        } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
     }
     private val gps by lazy { getSystemService(LocationManager::class.java) }
-    private val log by lazy { File(filesDir,"track.csv") }
+
     override fun onBind(intent:Intent?) = null
 
     override fun onStartCommand(intent:Intent?, flags:Int, id:Int):Int {
@@ -55,19 +104,19 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Trail Lab").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Motion Lab").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)
             check(gps.isProviderEnabled(LocationManager.GPS_PROVIDER))
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000L,0f,this)
-            archiveCurrent(log)
-            Session.selected=null
+            log=File.createTempFile("ride-",".csv",filesDir)
+            Session.selected=log
             Session.points.clear()
             Session.active=true
-            startGyro()
+            startMotion()
             Session.show("Acquiring GPS • find open sky")
-        }catch(e:Exception){finishTrail("Start failed • check location and permissions")}
+        }catch(e:Exception){finishTrail("Start failed • check storage and permissions")}
         return START_NOT_STICKY
     }
     override fun onLocationChanged(loc:Location){
@@ -78,7 +127,10 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             SystemClock.elapsedRealtimeNanos()-loc.elapsedRealtimeNanos>10000000000L){
             Session.show("Waiting for a better fix");return
         }
-        try { log.appendText(f.line()+"\n") }
+        try {
+            Session.fixTime=loc.elapsedRealtimeNanos
+            row("0.3.3,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()
         Session.points.add(f)
@@ -90,7 +142,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         runCatching{gps.removeUpdates(this)}
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
-        Session.show(reason)
+        Session.show(Session.error.ifEmpty { reason })
     }
     override fun onProviderDisabled(provider:String){finishTrail("GPS disabled • stopped")}
     override fun onProviderEnabled(provider:String){}
@@ -98,7 +150,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     override fun onDestroy(){
         stopGyro()
         runCatching{gps.removeUpdates(this)}
-        if(Session.active){Session.active=false;Session.show("Stopped • saved locally")}
+        if(Session.active){Session.active=false;Session.show(Session.error.ifEmpty { "Stopped • saved locally" })}
         super.onDestroy()
     }
 }

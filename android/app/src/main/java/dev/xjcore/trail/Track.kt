@@ -22,7 +22,7 @@ fun parseFix(s: String): Fix? {
 
 fun List<Fix>.gpx() = buildString {
     appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Motion Lab 0.3.3" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
+    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Horizon 0.4.0" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
     for ((i,p) in this@gpx.withIndex()) {
         if(i>0 && p.t-this@gpx[i-1].t>15000) appendLine("</trkseg><trkseg>")
         appendLine("""<trkpt lat="${p.lat}" lon="${p.lon}"><time>${Instant.ofEpochMilli(p.t)}</time><extensions><xj:accuracy_m>${p.accuracy}</xj:accuracy_m>${p.speed?.let { "<xj:speed_mps>$it</xj:speed_mps>" } ?: ""}${p.gyro?.xml() ?: ""}</extensions></trkpt>""")
@@ -122,4 +122,17 @@ class GyroWindow {
         n++
     }
     fun snapshot()=if(n==0)null else Gyro(n,(last-first)/1000000,gap/1000000,x/n,y/n,z/n,peak)
+}
+
+fun writeSession(out:java.io.OutputStream,source:java.io.File,fixes:List<Fix>){
+    java.util.zip.ZipOutputStream(out.buffered()).use{zip->
+        zip.putNextEntry(java.util.zip.ZipEntry("motion.csv"))
+        source.inputStream().use{it.copyTo(zip)}
+        zip.closeEntry()
+        if(fixes.isNotEmpty()){
+            zip.putNextEntry(java.util.zip.ZipEntry("track.gpx"))
+            zip.write(fixes.gpx().toByteArray())
+            zip.closeEntry()
+        }
+    }
 }

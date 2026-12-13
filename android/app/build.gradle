@@ -6,11 +6,11 @@ android {
  namespace 'dev.xjcore.trail'
  compileSdk 35
  defaultConfig {
-  applicationId 'dev.xjcore.trail.motion'
+  applicationId 'dev.xjcore.trail.horizon'
   minSdk 26
   targetSdk 35
-  versionCode 6
-  versionName '0.3.3'
+  versionCode 7
+  versionName '0.4.0'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17

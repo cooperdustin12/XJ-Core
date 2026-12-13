@@ -9,6 +9,8 @@ import java.io.File
 
 // All callbacks and session state run on the main looper.
 object Session {
+    var tilt=Tilt()
+    var mountRequested=false
     var gyro=Channel("Gyro","°/s")
     var accel=Channel("Accel","m/s²")
     var baseline=Baseline()
@@ -28,7 +30,20 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private var writer:java.io.BufferedWriter?=null
     private lateinit var log:File
     private var rows=0
+    private val displayEvents=object:android.content.BroadcastReceiver(){
+        override fun onReceive(context:android.content.Context,intent:Intent){
+            if(!Session.active)return
+            try{screen()}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
+        }
+    }
+    private fun screen(){
+        val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
+        val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
+        row("0.4.0,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+    }
     private fun startMotion(){
+        Session.tilt=Tilt()
+        Session.mountRequested=false
         window=GyroWindow()
         Session.gyro=Channel("Gyro","°/s")
         Session.accel=Channel("Accel","m/s²")
@@ -51,7 +66,13 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.3.3,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.4.0,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        registerReceiver(displayEvents,android.content.IntentFilter().apply{
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
+        screen()
         writer?.flush()
     }
     private fun row(value:String){
@@ -62,6 +83,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
     }
     private fun stopGyro(){
+        runCatching { unregisterReceiver(displayEvents) }
         runCatching { sensors?.unregisterListener(this) }
         runCatching { writer?.close() }.onFailure { Session.error="Motion file close failed" }
         writer=null
@@ -76,12 +98,22 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         val t=event.timestamp
         if(t<=c.last || v.size<3 || (0..2).any{!v[it].isFinite()})return
         c.add(t,v)
+        Session.tilt.feed(t,gyro,Vec(v[0].toDouble(),v[1].toDouble(),v[2].toDouble()))
         if(gyro)window.add(t,v)
         try {
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.3.3,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.4.0,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
-                row("0.3.3,bias_rad_s,$t,${it.joinToString(",")},")
+                Session.tilt.bias=Vec(it[0],it[1],it[2])
+                if(Session.mountRequested){
+                    Session.mountRequested=false
+                    if(Session.tilt.mount(t)){
+                        val up=Session.tilt.up!!
+                        row("0.4.0,mount_up,$t,${up.x},${up.y},${up.z},")
+                        Session.baseline.message="Mount zero saved for this trail"
+                    }else Session.baseline.message="Mount rejected • face screen upward and retry"
+                }
+                row("0.4.0,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -104,7 +136,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Motion Lab").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Horizon").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)
@@ -129,7 +161,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.3.3,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.4.0,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()

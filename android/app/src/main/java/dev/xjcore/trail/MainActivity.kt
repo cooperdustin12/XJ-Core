@@ -27,6 +27,9 @@ class MainActivity : Activity() {
     private val amber = Color.rgb(255,201,122)
     private val recording get()=Session.active
     
+    private lateinit var bundle:Button
+    private lateinit var mount:Button
+    private lateinit var horizon:Horizon
     private lateinit var motion:Button
     private lateinit var panel:TextView
     private lateinit var zero:Button
@@ -87,12 +90,20 @@ class MainActivity : Activity() {
             }
         }
         setContentView(scroll)
-        left.label("XJ   /   MOTION     •     0.3.3      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.4.0      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
+        horizon=Horizon(this)
+        left.addView(horizon,-1,dp(234))
+        left.label("Experimental tilt • check while parked. On level ground, secure phone face-up with physical top toward vehicle front.",13,amber)
+        mount=left.action("Zero mount for this trail  •  5 s"){
+            Session.mountRequested=true
+            Session.baseline.begin(SystemClock.elapsedRealtimeNanos())
+        }
         left.label("MOTION    /    X       Y       Z",14,mint)
         panel=left.label("",15)
         zero=left.action("Measure stationary gyro baseline"){
+            Session.mountRequested=false
             Session.baseline.begin(SystemClock.elapsedRealtimeNanos())
         }
         plot=object:View(this) {
@@ -137,6 +148,18 @@ class MainActivity : Activity() {
                 },9)
             } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
         }
+        bundle=right.action("Export complete session ZIP",true){
+            exporting=true
+            refresh()
+            try {
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type="application/zip"
+                    putExtra(Intent.EXTRA_TITLE,"XJ-${log.nameWithoutExtension}.zip")
+                },11)
+            } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
+        }
+        right.label("Session ZIP includes GPS coordinates when available. Motion CSV omits coordinates.",13,amber)
         motion=right.action("Export motion CSV"){
             exporting=true;refresh()
             try {
@@ -191,9 +214,12 @@ class MainActivity : Activity() {
         clear.isEnabled=!exporting&&!recording&&log.exists()
         save.isEnabled=!exporting&&!recording&&points.isNotEmpty()
         motion.isEnabled=!recording&&!exporting&&log.motion().exists()
+        bundle.isEnabled=motion.isEnabled
+        mount.visibility=if(recording)View.VISIBLE else View.GONE
+        horizon.invalidate()
         zero.visibility=if(recording)View.VISIBLE else View.GONE
         if(!recording)panel.text=if(log.motion().exists())"Motion file • ${log.motion().length()/1024} KB" else "Start a trail to see live sensors"
-        for(v in listOf(start,save,clear,history,motion))v.alpha=if(v.isEnabled)1f else .45f
+        for(v in listOf(start,save,clear,history,motion,bundle))v.alpha=if(v.isEnabled)1f else .45f
         plot.invalidate()
     }
     private fun showHistory(){
@@ -249,22 +275,26 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(out:Bundle){out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
-        if(request!=9 && request!=10)return
+        if(request!=9 && request!=10 && request!=11)return
         exporting=false;refresh()
         val uri=data?.data?:return
         if(result!=RESULT_OK)return
-        if(request==10){
+        if(request==10 || request==11){
+            val fixes=points.toList()
             val source=log.motion()
             exporting=true
             refresh()
             Thread {
                 val ok=runCatching {
-                    source.inputStream().use{input->requireNotNull(contentResolver.openOutputStream(uri)).use{output->input.copyTo(output)}}
+                    requireNotNull(contentResolver.openOutputStream(uri)).use{output->
+                        if(request==11)writeSession(output,source,fixes)
+                        else source.inputStream().use{input->input.copyTo(output)}
+                    }
                 }.isSuccess
                 runOnUiThread {
                     exporting=false
                     refresh()
-                    status.text=if(ok)"Motion CSV exported" else "Export failed • local data retained"
+                    status.text=if(ok)(if(request==11)"Session ZIP exported" else "Motion CSV exported") else "Export failed • local data retained"
                 }
             }.start()
             return

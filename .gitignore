@@ -8,3 +8,14 @@ DEMO-*/
 firmware/build/
 firmware/sdkconfig*
 *.CSV
+
+# Private session data and local settings
+*.csv
+*.jsonl
+*.db
+*.sqlite*
+*.log
+.env.*
+*.pem
+*.key
+*.bundle

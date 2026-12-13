@@ -17,7 +17,10 @@ import kotlin.math.*
 
 class MainActivity : Activity() {
     private val gps by lazy { getSystemService(LocationManager::class.java) }
-    private val log by lazy { File(filesDir,"track.csv") }
+    private val log get()=Session.selected?:File(filesDir,"track.csv")
+    private lateinit var history:Button
+    private lateinit var readout:TextView
+    private lateinit var detail:TextView
     private val points = Session.points
     private val ink = Color.rgb(13,27,33)
     private val mint = Color.rgb(114,234,191)
@@ -49,6 +52,10 @@ class MainActivity : Activity() {
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
         exporting=state?.getBoolean("export")?:false
+        if(!recording && points.isEmpty() && state?.getString("ride")!=null){
+            val name=File(state.getString("ride")!!).name
+            if(name.startsWith("ride-") && name.endsWith(".csv")) Session.selected=File(filesDir,name)
+        }
         val failed=runCatching {
             if(points.isEmpty() && log.exists()) log.forEachLine { s->parseFix(s)?.let { points.add(it) } }
         }.isFailure
@@ -66,8 +73,8 @@ class MainActivity : Activity() {
             }
         }
         setContentView(scroll)
-        left.label("XJ  /  FIELD     +     GPS",14,mint)
-        left.label("Trail log",30)
+        left.label("XJ   /   FIELD     •     03      +      OFFLINE",14,mint)
+        readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         plot=object:View(this) {
             override fun onDraw(c:Canvas) {
@@ -84,23 +91,25 @@ class MainActivity : Activity() {
                 }
                 val l=path.minOf{it.first};val r=path.maxOf{it.first}
                 val b=path.minOf{it.second};val t=path.maxOf{it.second}
-                val scale=min(.8*w/max(r-l,1e-8),.8*h/max(t-b,1e-8))
+                val scale=min(.8*w/max(r-l,0.00024),.8*h/max(t-b,0.00024))
                 var x=0f;var y=0f
                 for((i,q) in path.withIndex()){
                     val nx=w/2+((q.first-(l+r)/2)*scale).toFloat()
                     val ny=h/2-((q.second-(b+t)/2)*scale).toFloat()
                     p.color=mint;p.strokeWidth=dp(3).toFloat()
-                    if(i==0)c.drawCircle(nx,ny,dp(5).toFloat(),p) else if(points[i].t-points[i-1].t<=15000)c.drawLine(x,y,nx,ny,p)
+                    if(i==0){p.style=Paint.Style.STROKE;c.drawCircle(nx,ny,dp(8).toFloat(),p);p.style=Paint.Style.FILL} else if(points[i].t-points[i-1].t<=15000)c.drawLine(x,y,nx,ny,p)
                     x=nx;y=ny
                 }
                 p.color=amber;c.drawCircle(x,y,dp(6).toFloat(),p)
             }
         }
         left.addView(plot,-1,dp(if(wide)210 else 230))
-        left.label("North up  •  Amber marks the end  •  Auto scale",13)
-        stats=right.label("",19)
+        left.label("N ↑    ○ Start     • Amber end     / Auto scale",13)
+        stats=right.label("",18,mint)
+        detail=right.label("",14)
         start=right.action("Start trail",true){if(recording)stopService(Intent(this@MainActivity,TrailService::class.java)) else begin()}
-        save=right.action("Export GPX"){
+        history=right.action("Saved trails"){showHistory()}
+        save=right.action("Export raw GPX"){
             exporting=true;refresh()
             try {
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
@@ -109,34 +118,68 @@ class MainActivity : Activity() {
                 },9)
             } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
         }
-        clear=right.action("Delete local track"){
+        clear=right.action("Delete selected trail"){
             AlertDialog.Builder(this).setMessage("Delete this trail? Exported copies will remain.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->
-                    if(log.delete()){points.clear();Session.message="";status.text="Ready for another trail";refresh()}
+                    if(log.delete()){
+                        points.clear();Session.selected=null;Session.message=""
+                        if(log.exists())openRide(log) else {status.text="Ready for another trail";refresh()}
+                    }
                     else status.text="Could not remove track"
                 }.show()
         }
-        right.label("One trail at a time. Keep the recording notification active. Stop here or from the notification. Export before deleting. GPX contains precise locations and times.",15)
+        right.label("Starting another trail keeps previous trips. Distance excludes likely stationary drift. GPX contains all recorded fixes and times.",15)
         right.label("Phone GPS only. Review while parked. This sketch is not a navigation map.",14,amber)
         status.text=when{
             failed->"Storage error • check local data"
-            points.isEmpty()->"No usable fixes • delete empty log to retry"
             !log.exists()->"Ready • start outdoors"
+            points.isEmpty()->"No usable fixes"
             else->"Saved on device • recording stopped"
         }
         refresh()
         if(failed){start.isEnabled=false;save.isEnabled=false;clear.isEnabled=false}
     }
     private fun refresh(){
-        val meters=points.zipWithNext{a,b->if(b.t-a.t<=15000)a.distance(b) else 0.0}.sum()
-        val seconds=if(points.isEmpty())0L else (points.last().t-points.first().t)/1000
-        stats.text=String.format(Locale.US,"%.2f mi    •    %d fixes    •    %02d:%02d",meters/1609.344,points.size,seconds/60,seconds%60)
+        val info=points.summary()
+        val last=points.lastOrNull()
+        fun clock(ms:Long)=String.format(Locale.US,"%02d:%02d",ms/60000,ms/1000%60)
+        fun distance(m:Double)=if(m<402)String.format(Locale.US,"%.0f ft",m*3.28084)
+            else String.format(Locale.US,"%.2f mi",m/1609.344)
+        val speed=last?.speed?.let{String.format(Locale.US,"%.1f mph",it*2.23694)}?:"— mph"
+        readout.text=when {
+            recording->speed
+            last==null->"Trail recorder"
+            else->distance(info.adjusted)
+        }
+        val quality=last?.let{"±${it.accuracy.roundToInt()} m"}?:"No fix"
+        stats.text="${distance(info.adjusted)}   /   ${clock(info.moving+info.stopped+info.unknown)}   /   $quality"
+        detail.text="Moving ${clock(info.moving)}    Stopped ${clock(info.stopped)}    Unknown ${clock(info.unknown)}\nRaw ${distance(info.raw)}   •   ${points.size} fixes"
+        history.isEnabled=!exporting&&!recording
         start.text=if(recording)"Stop & save" else "Start new trail"
-        start.isEnabled=!exporting&&(recording||!log.exists())
+        start.isEnabled=!exporting
         clear.isEnabled=!exporting&&!recording&&log.exists()
         save.isEnabled=!exporting&&!recording&&points.isNotEmpty()
-        for(v in listOf(start,save,clear))v.alpha=if(v.isEnabled)1f else .45f
+        for(v in listOf(start,save,clear,history))v.alpha=if(v.isEnabled)1f else .45f
         plot.invalidate()
+    }
+    private fun showHistory(){
+        val files=filesDir.listFiles()?.filter{it.name=="track.csv"||
+            (it.name.startsWith("ride-")&&it.name.endsWith(".csv"))}?.sortedByDescending{it.lastModified()}.orEmpty()
+        val labels=files.mapIndexed{i,file->
+            val date=java.text.SimpleDateFormat("MMM d, yyyy   HH:mm:ss",Locale.US)
+            "${i+1}   ${date.format(java.util.Date(file.lastModified()))}"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(if(files.isEmpty())"No saved trails" else "Trails by last update")
+            .setItems(labels){_,i->openRide(files[i])}.setNegativeButton("Close",null).show()
+    }
+    private fun openRide(file:File){
+        if(recording||exporting)return
+        val loaded=runCatching {file.readLines().mapNotNull(::parseFix)}.getOrNull()
+        if(loaded==null){status.text="Unable to read selected trail";return}
+        Session.selected=file
+        points.clear();points.addAll(loaded)
+        Session.show("Saved   •   "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(file.lastModified())))
+        refresh()
     }
     private fun begin(ask:Boolean=true){
         val needed=mutableListOf<String>()
@@ -168,7 +211,7 @@ class MainActivity : Activity() {
         if(Session.message.isNotEmpty())Session.listener?.invoke()
     }
     override fun onStop(){Session.listener=null;super.onStop()}
-    override fun onSaveInstanceState(out:Bundle){out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
+    override fun onSaveInstanceState(out:Bundle){out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
         if(request!=9)return

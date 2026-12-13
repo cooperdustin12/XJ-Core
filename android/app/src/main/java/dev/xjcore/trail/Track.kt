@@ -29,3 +29,38 @@ fun List<Fix>.gpx() = buildString {
     }
     appendLine("</trkseg></trk></gpx>")
 }
+
+data class Summary(val raw:Double, val adjusted:Double, val moving:Long,
+                   val stopped:Long, val unknown:Long)
+
+fun List<Fix>.summary():Summary {
+    var raw=0.0
+    var adjusted=0.0
+    var moving=0L
+    var stopped=0L
+    var unknown=0L
+    for(i in 1 until size){
+        val a=this[i-1]; val b=this[i]; val ms=b.t-a.t
+        if(ms<=0)continue
+        if(ms>15000){unknown+=ms;continue}
+        val d=a.distance(b)
+        raw+=d
+        // Keep real crawl distances. Suppress only mutually stationary
+        // fixes whose reported uncertainty circles overlap.
+        if(a.speed==0f && b.speed==0f && d<=a.accuracy+b.accuracy){
+            stopped+=ms
+        }else{
+            adjusted+=d
+            if(a.speed==null||b.speed==null||(a.speed==0f&&b.speed==0f)) unknown+=ms
+            else moving+=ms
+        }
+    }
+    return Summary(raw,adjusted,moving,stopped,unknown)
+}
+
+fun archiveCurrent(log:java.io.File) {
+    if(!log.exists()) return
+    val name="ride-${log.lastModified()}-${java.util.UUID.randomUUID()}.csv"
+    val dest=java.io.File(log.parentFile,name)
+    check(!dest.exists() && log.renameTo(dest))
+}

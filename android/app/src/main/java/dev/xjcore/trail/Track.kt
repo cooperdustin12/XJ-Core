@@ -31,9 +31,29 @@ fun List<Fix>.gpx() = buildString {
 }
 
 data class Summary(val raw:Double, val adjusted:Double, val moving:Long,
-                   val stopped:Long, val unknown:Long)
+                   val stopped:Long, val unknown:Long, val reboundMeters:Double)
+
+// Re-evaluate an anomalous zero-speed step only after fresh evidence arrives.
+// Keep ambiguous jumps in distance and mark the interval unknown.
+private fun List<Fix>.rebounded(i:Int, jump:Double):Boolean {
+    val origin=this[i-1]
+    var previous=jump
+    var returning=0
+    for(j in i+1..minOf(lastIndex,i+5)){
+        val next=this[j]
+        if(next.t-this[i].t !in 1L..10000L || next.t<=this[j-1].t ||
+            next.speed!=0f || next.distance(this[j-1])>next.accuracy+this[j-1].accuracy) return false
+        val radius=origin.distance(next)
+        if(radius>=previous) return false
+        previous=radius
+        returning++
+        if(returning>=3 && radius<=jump*0.5 && radius<=origin.accuracy+next.accuracy) return true
+    }
+    return false
+}
 
 fun List<Fix>.summary():Summary {
+    var rebound=0.0
     var raw=0.0
     var adjusted=0.0
     var moving=0L
@@ -45,9 +65,11 @@ fun List<Fix>.summary():Summary {
         if(ms>15000){unknown+=ms;continue}
         val d=a.distance(b)
         raw+=d
-        // Keep real crawl distances. Suppress only mutually stationary
-        // fixes whose reported uncertainty circles overlap.
-        if(a.speed==0f && b.speed==0f && d<=a.accuracy+b.accuracy){
+        val still=a.speed==0f && b.speed==0f
+        val overlap=d<=a.accuracy+b.accuracy
+        val corrected=still && !overlap && ms<=4000 && rebounded(i,d)
+        if(still && (overlap || corrected)){
+            if(corrected) rebound+=d
             stopped+=ms
         }else{
             adjusted+=d
@@ -55,7 +77,7 @@ fun List<Fix>.summary():Summary {
             else moving+=ms
         }
     }
-    return Summary(raw,adjusted,moving,stopped,unknown)
+    return Summary(raw,adjusted,moving,stopped,unknown,rebound)
 }
 
 fun archiveCurrent(log:java.io.File) {

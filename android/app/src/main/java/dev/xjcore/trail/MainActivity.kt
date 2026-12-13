@@ -73,7 +73,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(scroll)
-        left.label("XJ   /   FIELD     •     03      +      OFFLINE",14,mint)
+        left.label("XJ   /   LAB     •     03.1      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         plot=object:View(this) {
@@ -155,6 +155,8 @@ class MainActivity : Activity() {
         stats.text="${distance(info.adjusted)}   /   ${clock(info.moving+info.stopped+info.unknown)}   /   $quality"
         detail.text="Moving ${clock(info.moving)}    Stopped ${clock(info.stopped)}    Unknown ${clock(info.unknown)}\nRaw ${distance(info.raw)}   •   ${points.size} fixes"
         history.isEnabled=!exporting&&!recording
+        if(info.reboundMeters>0)detail.append(String.format(Locale.US,
+            "\nGPS rebound excluded  •  %.1f m",info.reboundMeters))
         start.text=if(recording)"Stop & save" else "Start new trail"
         start.isEnabled=!exporting
         clear.isEnabled=!exporting&&!recording&&log.exists()

@@ -35,7 +35,7 @@ class TrailService : Service(), LocationListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Trail Field").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Trail Lab").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)

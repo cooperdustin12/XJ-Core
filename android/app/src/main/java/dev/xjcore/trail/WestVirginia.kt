@@ -55,7 +55,7 @@ class WestVirginia(private val assets:AssetManager){
         if(lat !in -90.0..90.0 || lon !in -180.0..180.0)return "Outside coverage"
         requested=cells(Mark(lat,lon),w/s,h/s)
         load(view)
-        if(requested!=drawn)return "Loading map…"
+        if(requested!=drawn){visible?.draw(c,o,s,x0,y0,w,h);return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
         a.draw(c,o,s,x0,y0,w,h)

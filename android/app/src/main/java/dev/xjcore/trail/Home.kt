@@ -1,0 +1,424 @@
+package dev.xjcore.trail
+
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.location.*
+import android.os.*
+import android.text.*
+import android.view.*
+import android.view.inputmethod.InputMethodManager
+import android.widget.*
+import java.io.File
+import java.util.Locale
+import org.json.JSONArray
+import kotlin.math.*
+
+class Home:Activity(),LocationListener{
+    private val mint=0xff9bf2ce.toInt()
+    private val ink=0xff0b131b.toInt()
+    private val soft=0xffadbfcc.toInt()
+    private val slate=0xff192933.toInt()
+    private val gps by lazy{getSystemService(LocationManager::class.java)}
+    private val pins by lazy{getSharedPreferences("roadPins",0)}
+    private val hist by lazy{getSharedPreferences("nearbyHistory",0)}
+    private val radio by lazy{getSharedPreferences("radio",0)}
+    private val frequencies by lazy{assets.open("radio.psv").bufferedReader().useLines{seq->seq.map{it.split('|')}.toList()}}
+    private val viewport=Viewport()
+    private lateinit var map:FieldMap
+    private lateinit var sheet:LinearLayout
+    private lateinit var pages:LinearLayout
+    private lateinit var query:EditText
+    private lateinit var status:TextView
+    private lateinit var telemetry:TextView
+    private lateinit var scroll:ScrollView
+    private var wasActive=Session.active
+    private var follow=false
+    private var selected:Place?=null
+    private var section="Explore"
+    private var ticket=0
+    private var filter=""
+    private var manual=false
+    private var meter:TextView?=null
+    private var last:Location?=null
+    private var ignore=false
+    private var anchor:Mark?=null
+    private var trailFile:File?=null
+    private fun dp(n:Int)=(resources.displayMetrics.density*n).roundToInt()
+    private fun shape(color:Int)=GradientDrawable().apply{setColor(color);cornerRadius=dp(16).toFloat()}
+    private fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL}
+    private fun label(s:String,size:Int=14,color:Int=Color.WHITE)=TextView(this).apply{
+        text=s;textSize=size.toFloat();setTextColor(color);gravity=Gravity.CENTER_VERTICAL
+        setPadding(dp(10),dp(4),dp(10),dp(4))
+    }
+    private fun action(s:String,highlight:Boolean=false,fn:()->Unit)=label(s,14,if(highlight)ink else mint).apply{
+        gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;minHeight=dp(46);minWidth=dp(46)
+        background=shape(if(highlight)mint else slate);isFocusable=true;setOnClickListener{fn()}
+    }
+    private fun LinearLayout.flex(v:View){addView(v,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})}
+    private fun row()=box(false).also{sheet.addView(it,-1,-2)}
+    private fun chips(items:List<String>,active:String="",click:(String)->Unit){
+        val line=box(false)
+        for(s in items)line.addView(action(s,s==active){click(s)},LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(6)})
+        sheet.addView(HorizontalScrollView(this).apply{addView(line);isHorizontalScrollBarEnabled=false})
+    }
+    private fun card(title:String,body:String,fn:()->Unit){
+        val tile=box().apply{
+            background=shape(slate);isFocusable=true;setPadding(dp(4),dp(5),dp(4),dp(6))
+            addView(label(title,16).apply{typeface=Typeface.DEFAULT_BOLD})
+            if(body.isNotBlank())addView(label(body,13,soft))
+            setOnClickListener{fn()}
+        }
+        sheet.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(6)})
+    }
+    private fun open(cls:Class<*>)=startActivity(Intent(this,cls))
+    private fun hide(){
+        query.clearFocus()
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(query.windowToken,0)
+    }
+    private fun locate(){
+        if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION),11);return
+        }
+        if(!gps.isProviderEnabled(LocationManager.GPS_PROVIDER)){
+            startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS));return
+        }
+        follow=true;manual=false;listen()
+        live()?.let{viewport.center=it.p;viewport.zoom=.34;map.invalidate()}
+    }
+    override fun onCreate(b:Bundle?){
+        super.onCreate(b)
+        val root=box().apply{
+            setBackgroundColor(ink)
+            setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
+        }
+        val top=box(false).apply{setPadding(dp(8),dp(5),dp(8),dp(5));gravity=Gravity.CENTER_VERTICAL}
+        top.addView(label("XJ",21,mint).apply{typeface=Typeface.DEFAULT_BOLD})
+        query=EditText(this).apply{
+            setSingleLine();textSize=15f;setHintTextColor(soft);setTextColor(Color.WHITE)
+            background=shape(slate);setPadding(dp(14),0,dp(8),0);minHeight=dp(46)
+            imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener{_,_,_->hide();true}
+        }
+        top.flex(query)
+        top.addView(action("×"){show("Explore")}.apply{contentDescription="Clear search and return to map"})
+        top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
+        root.addView(top)
+        telemetry=label("",12,soft).apply{gravity=Gravity.CENTER;minHeight=dp(27)}
+        root.addView(telemetry)
+        val wide=resources.configuration.screenWidthDp>resources.configuration.screenHeightDp
+        val body=box(!wide)
+        root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+        val frame=FrameLayout(this)
+        map=FieldMap(this,viewport).apply{
+            choose={focus(it)}
+            moved={follow=false;manual=true;updateStatus()}
+        }
+        frame.addView(map)
+        val controls=box().apply{
+            addView(action("GPS"){locate()})
+            for(z in listOf(2.0,.5))addView(action(if(z>1)"+" else "−"){
+                viewport.scaleAt(0.0,0.0,z);map.invalidate()
+            }.apply{contentDescription=if(z>1)"Zoom in" else "Zoom out"})
+        }
+        frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL or Gravity.END).apply{rightMargin=dp(7)})
+        val panel=box().apply{setPadding(dp(9),0,dp(9),0)}
+        status=label("",12,mint).apply{minHeight=dp(32)}
+        panel.addView(status)
+        sheet=box()
+        scroll=ScrollView(this).apply{addView(sheet)}
+        panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        if(wide){
+            body.addView(frame,LinearLayout.LayoutParams(0,-1,1.2f));body.addView(panel,LinearLayout.LayoutParams(0,-1,1f))
+        }else{
+            body.addView(frame,LinearLayout.LayoutParams(-1,0,1.2f));body.addView(panel,LinearLayout.LayoutParams(-1,0,1f))
+        }
+        pages=box(false).apply{setPadding(dp(4),dp(6),dp(4),dp(6))}
+        root.addView(pages)
+        for(s in listOf("Explore","Saved","Trails","Radio","Live")){
+            pages.flex(action(s){show(s)}.apply{textSize=13f;setPadding(0,0,0,0)})
+        }
+        setContentView(root)
+        if(b!=null){
+            if(b.containsKey("anchorLat"))anchor=Mark(b.getDouble("anchorLat"),b.getDouble("anchorLon"))
+            viewport.center=Mark(b.getDouble("lat"),b.getDouble("lon"));viewport.zoom=b.getDouble("zoom")
+            manual=b.getBoolean("manual");follow=b.getBoolean("follow")
+            section=b.getString("tab")?:"Explore";filter=b.getString("filter")?:""
+            selected=b.getString("place")?.let{Place.read(it)}
+            query.setText(b.getString("q"))
+            b.getString("trail")?.let{loadTrail(File(filesDir,"routes/$it"),false)}
+        }
+        query.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
+            override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
+            override fun afterTextChanged(e:Editable?){
+                if(ignore)return
+                if(section=="Live")section="Explore"
+                selected=null;filter="";anchor=null
+                val id=++ticket
+                query.postDelayed({if(id==ticket)render()},220)
+            }
+        })
+        root.isFocusableInTouchMode=true;root.requestFocus()
+        render()
+    }
+    @Deprecated("Legacy Android back dispatch")
+    override fun onBackPressed(){
+        when{
+            selected!=null->{selected=null;render()}
+            section!="Explore" || query.length()>0 || filter.isNotBlank()->show("Explore")
+            else->super.onBackPressed()
+        }
+    }
+    private fun show(s:String){
+        hide();section=s;filter="";selected=null;anchor=null
+        ignore=true;query.setText("");ignore=false;render()
+    }
+    private fun focus(p:Place){
+        hide();selected=p;follow=false;manual=true;viewport.center=p.p
+        viewport.zoom=.22
+        val old=recent()
+        hist.edit().putString("items",JSONArray((listOf(p)+old).distinctBy{it.p}.take(20).map{it.save()}).toString()).apply()
+        render()
+    }
+    private fun recent()=runCatching{
+        val a=JSONArray(hist.getString("items","[]"));List(a.length()){Place.read(a.getString(it))}
+    }.getOrDefault(emptyList())
+    private fun live()=last?.rescueFix()?.takeIf{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=25}
+    private fun reference()=if(follow&&!manual)live()?.p?:viewport.center else viewport.center
+    private fun updateStatus(){
+        val source=if(!follow||manual||live()==null)"MAP CENTER" else "GPS"
+        status.text=when{
+            selected!=null->"PIN   /   "+selected!!.p.coords()
+            section=="Explore"||section=="Saved"->"$source   /   "+reference().coords()
+            section=="Radio"->"OFFLINE   /   Radio reference"
+            section=="Trails"->"ON DEVICE   /   Saved trails"
+            else->"INSTRUMENTS   /   Phone sensors"
+        }
+    }
+    private fun render(){
+        val id=++ticket
+        if(isDestroyed)return
+        meter=null;sheet.removeAllViews();scroll.scrollTo(0,0)
+        val term=query.text.toString().trim()
+        query.hint=when(section){"Radio"->"Town, MHz or call sign";"Trails"->"Find a trail";"Saved"->"Search saved places";else->"Places, addresses or GPS"}
+        for(i in 0 until pages.childCount){
+            val tab=pages.getChildAt(i) as TextView
+            val on=tab.text.toString()==section
+            tab.background=shape(if(on)mint else ink);tab.setTextColor(if(on)ink else soft)
+        }
+        updateStatus();map.invalidate()
+        val p=selected
+        if(p!=null){
+            map.pins=listOf(p)
+            sheet.addView(label(p.name,21).apply{typeface=Typeface.DEFAULT_BOLD})
+            sheet.addView(label(p.detail,14,soft))
+            row().apply{
+                flex(action("Drive",true){startActivity(Intent(this@Home,Drive::class.java).putExtra("dest",p.save()))})
+                val key=p.save()
+                flex(action(if(pins.contains(key))"Unsave" else "Save"){
+                    if(pins.contains(key))pins.edit().remove(key).apply() else pins.edit().putString(key,key).apply()
+                    render()
+                })
+                flex(action("Results"){selected=null;render()})
+            }
+            sheet.addView(label("Around this pin",14,mint))
+            chips(listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging")){near(it,p.p)}
+            val city=if(p.detail in listOf("Town","City","Village"))p.name else p.detail.substringBefore(",").removePrefix("Near ").trim()
+            if(city.length>2&&frequencies.any{it[4].startsWith("WV") && it[3].contains(city,true)}){
+                card("Radio listings mentioning $city","Search local references • availability varies"){
+                    show("Radio");query.setText(city)
+                }
+            }
+            return
+        }
+        if(section=="Radio"){radioPanel(term);return}
+        if(section=="Trails"){trails(term);return}
+        if(section=="Live"){
+            row().apply{
+                flex(action("Full HUD",true){open(MainActivity::class.java)})
+                flex(action("Diagnostics"){startActivity(Intent(this@Home,MainActivity::class.java).putExtra("diag",true))})
+            }
+            recorder()
+            meter=label("",15).also{sheet.addView(it)}
+            if(Session.active)sheet.addView(Horizon(this),-1,dp(175))
+            else sheet.addView(label("Record a trail to view motion and tilt.",14,soft))
+            readout();return
+        }
+        map.pins=emptyList()
+        if(section=="Saved"){
+            chips(listOf("Favorites","Recent","Clear recent"),filter.ifBlank{"Favorites"}){s->
+                if(s=="Clear recent")AlertDialog.Builder(this).setMessage("Clear recent destinations?").setNegativeButton("Cancel",null).setPositiveButton("Clear"){_,_->hist.edit().clear().apply();render()}.show()
+                else{filter=s;render()}
+            }
+            val ref=reference()
+            val items=if(filter=="Recent")recent() else pins.all.values.mapNotNull{runCatching{Place.read(it.toString())}.getOrNull()}.sortedBy{ref.distance(it.p)}
+            results(items.filter{(it.name+" "+it.detail).contains(term,true)},ref,false);return
+        }
+        if(term.isEmpty()){
+            chips(listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging","Police","Fire Station","Drinking Water","Shelter"),filter){near(it,reference())}
+        }
+        if(term.isEmpty() && filter.isEmpty()){
+            row().apply{
+                flex(action("Drive"){open(Drive::class.java)})
+                flex(action("All WV"){manual=true;follow=false;viewport.center=Mark(38.65,-80.55);viewport.zoom=.00072;updateStatus();map.invalidate()})
+                flex(action("Drop pin"){val pos=viewport.center;focus(Place("Map pin",pos.coords(),pos))})
+            }
+            sheet.addView(label("Explore offline",18))
+            val items=recent().take(3)
+            if(items.isEmpty())sheet.addView(label("Search a town or hold the map to drop a pin. Nearby searches use the map center until you select GPS.",14,soft))
+            else items.forEach{place->card(place.name,place.detail){focus(place)}}
+            return
+        }
+        val ref=anchor?:reference()
+        val category=filter
+        val caption=label(if(category.isBlank())"Searching offline…" else "$category • calculating direct distances…",13,soft)
+        sheet.addView(caption)
+        if(category.isNotBlank())row().flex(action("Search this area"){near(category,viewport.center)})
+        Directory.worker.execute{
+            val res=runCatching{
+                if(category.isNotEmpty())Directory.nearby(applicationContext,category,ref)
+                else locationQuery(term)?.let{listOf(Place("Coordinates",it.coords(),it))}?:Directory.search(applicationContext,term,ref)
+            }
+            runOnUiThread{
+                if(id!=ticket||isDestroyed)return@runOnUiThread
+                val items=res.getOrDefault(emptyList())
+                caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${ref.coords()}"
+                results(items,ref,category.isNotEmpty())
+            }
+        }
+    }
+    private fun near(s:String,ref:Mark){
+        show("Explore");filter=s;anchor=ref;render()
+    }
+    private fun results(items:List<Place>,ref:Mark,fit:Boolean){
+        map.pins=items.take(100)
+        if(fit&&items.isNotEmpty()){
+            follow=false;manual=true;map.fit(items.map{it.p}+ref);updateStatus()
+        }
+        map.invalidate()
+        if(items.isEmpty())sheet.addView(label("Nothing found. Try a different name or area.",14,soft))
+        items.take(100).forEachIndexed{i,p->
+            val mi=String.format(Locale.US,"%.1f mi direct",ref.distance(p.p)/1609.344)
+            card("${i+1}   "+p.name,listOf(p.detail,mi).filter{it.isNotBlank()}.joinToString("  ·  ")){focus(p)}
+        }
+    }
+    private fun radioPanel(term:String){
+        chips(listOf("WV","Saved","GMRS","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}
+        row().flex(action("Full guide  ·  Notes & sources"){open(Radio::class.java)})
+        val words=term.lowercase().split(Regex("\\s+"))
+        val hits=frequencies.filter{r->
+            val name=r.take(3).joinToString("|")
+            val txt=(r.take(5).joinToString(" ")+" "+radio.getString("note:"+name,"")).lowercase()
+            val match=when(filter.ifBlank{if(term.isBlank())"WV" else "All"}){
+                "All"->true
+                "WV"->r[4].startsWith("WV")
+                "Saved"->radio.getBoolean(name,false)
+                else->r[0]==filter
+            }
+            match && words.all{it in txt}
+        }
+        sheet.addView(label("${hits.size} entries   ·   Tap to star   ·   Reference only",12,soft))
+        fun more(start:Int){
+            for(r in hits.drop(start).take(18)){
+                val k=r.take(3).joinToString("|")
+                val star=radio.getBoolean(k,false)
+                card((if(star)"★ " else "")+r[2]+" MHz   ·   "+r[1],r[0]+"  /  "+r[4]+"\n"+r[3]){
+                    radio.edit().putBoolean(k,!star).apply();render()
+                }
+            }
+            if(hits.size>start+18)sheet.addView(action("Show more"){sheet.removeViewAt(sheet.childCount-1);more(start+18)})
+        }
+        more(0)
+    }
+    private fun loadTrail(file:File,fit:Boolean){
+        val r=runCatching{Route.read(file.inputStream())}.getOrNull()?:return
+        map.route=r;trailFile=file
+        if(fit){follow=false;manual=true;map.fit(r.points)}
+        map.invalidate()
+    }
+    private fun record(ask:Boolean=true){
+        if(Session.active){
+            stopService(Intent(this,TrailService::class.java));return
+        }
+        val needed=mutableListOf<String>()
+        if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+            needed.addAll(listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION))
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+            needed.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        fun message(t:String)=Toast.makeText(this,t,Toast.LENGTH_LONG).show()
+        when{
+            needed.isNotEmpty()->if(ask)requestPermissions(needed.toTypedArray(),19) else message("Allow precise GPS and notifications to record.")
+            !getSystemService(NotificationManager::class.java).areNotificationsEnabled()->message("Enable recording notifications in Settings.")
+            !gps.isProviderEnabled(LocationManager.GPS_PROVIDER)->message("Enable phone location to record.")
+            else->runCatching{startForegroundService(Intent(this,TrailService::class.java))}.onFailure{message("Recording unavailable")}
+        }
+    }
+    private fun recorder(){row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})}
+    private fun trails(term:String){
+        recorder()
+        row().apply{
+            flex(action("Manage trails",true){open(TrailLibrary::class.java)})
+            flex(action("Hide overlay"){map.route=null;map.invalidate();trailFile=null;render()})
+        }
+        val files=File(filesDir,"routes").listFiles()?.filter{it.extension=="xjr"}?.sortedByDescending{it.lastModified()}.orEmpty()
+        if(files.isEmpty())sheet.addView(label("Import a GPX in Manage trails, or start a recording here.",14,soft))
+        for(file in files){
+            val name=runCatching{java.io.DataInputStream(file.inputStream()).use{it.readUTF()}}.getOrNull()?:continue
+            if(name.contains(term,true))card(name,if(file==trailFile)"Visible on map" else "Preview on this map"){loadTrail(file,true);render()}
+        }
+    }
+    private fun readout(){
+        if(wasActive!=Session.active){
+            wasActive=Session.active
+            if(section=="Trails" || section=="Live")render()
+        }
+        val f=live()
+        if(map.position!=f){map.position=f;map.invalidate()}
+        val l=last
+        val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
+        val battery=getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No precise fix"
+        telemetry.text=listOf(if(Session.active)"● REC" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
+        updateStatus()
+        val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
+        val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"
+        meter?.text="${f?.coord()?:"No fresh position"}\nSpeed   $mph      Course   $course\nGPS altitude   $altitude\n"+if(Session.active)"Recording   ·   ${Session.points.size} fixes" else "Recorder idle"
+    }
+    private val timer=object:Runnable{override fun run(){readout();telemetry.postDelayed(this,1000)}}
+    private fun listen(){
+        if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)
+            runCatching{gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this)}
+    }
+    override fun onLocationChanged(l:Location){
+        val f=l.rescueFix()?:return
+        if(!f.fresh(SystemClock.elapsedRealtime())||f.elapsed<=(last?.elapsedRealtimeNanos?.div(1000000)?:-1L))return
+        last=l
+        if(live()!=null && follow){
+            viewport.center=f.p;if(viewport.zoom<.002)viewport.zoom=.32
+        }
+        readout()
+    }
+    override fun onProviderDisabled(s:String){last=null;readout()}
+    override fun onProviderEnabled(s:String){}
+    override fun onStatusChanged(s:String?,code:Int,b:Bundle?){}
+    override fun onRequestPermissionsResult(code:Int,p:Array<out String>,results:IntArray){
+        super.onRequestPermissionsResult(code,p,results)
+        if(code==19){record(false);listen();return}
+        if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)locate()
+        else Toast.makeText(this,"Map browsing stays available without precise GPS.",Toast.LENGTH_LONG).show()
+    }
+    override fun onStart(){super.onStart();listen();timer.run()}
+    override fun onResume(){super.onResume();if(section!="Explore"||selected!=null)render()}
+    override fun onStop(){telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
+    override fun onDestroy(){ticket++;map.close();super.onDestroy()}
+    override fun onSaveInstanceState(b:Bundle){
+        anchor?.let{b.putDouble("anchorLat",it.lat);b.putDouble("anchorLon",it.lon)}
+        b.putString("tab",section);b.putString("q",query.text.toString());b.putString("filter",filter)
+        b.putString("place",selected?.save());b.putString("trail",trailFile?.name)
+        b.putDouble("lat",viewport.center.lat);b.putDouble("lon",viewport.center.lon);b.putDouble("zoom",viewport.zoom)
+        b.putBoolean("manual",manual);b.putBoolean("follow",follow);super.onSaveInstanceState(b)
+    }
+}

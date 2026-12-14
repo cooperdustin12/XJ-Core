@@ -8,9 +8,17 @@ import android.view.*
 import android.widget.*
 
 class Campfire:Activity(){
-    private val songs=listOf("Copper Ridge","Rain on the Tin","County Line","Cinders in June","Porch Light")
-        .mapIndexed{i,name->Station(name,"","","","Instrumental",112,"AAC","campfire/fire$i.m4a")}
-    private val lengths=listOf(115700,108400,92900,130400,94000)
+    private val catalog by lazy { assets.open("songs.psv").bufferedReader().useLines{lines->lines.map{it.split('|')}.toList()} }
+    private val songs by lazy { catalog.mapIndexed{i,row->Station(row[1],"","","","Folk / Rock",0,"MP3","campfire/fire$i.mp3")} }
+    private val lengths by lazy { catalog.map{it[2].toInt()} }
+    private lateinit var art:View
+    private fun credits(){
+        val info=label("Music written and performed by Josh Woodward\nhttps://www.joshwoodward.com\n\nCreative Commons Attribution 3.0 Unported\nhttps://creativecommons.org/licenses/by/3.0/\n\nOriginal audio from Jamendo. Embedded pictures omitted and source tags added.\n\n"+
+            catalog.joinToString("\n\n"){it[1]+"\nhttps://archive.org/details/jamendo-"+it[0]},15,Color.WHITE)
+        info.setLinkTextColor(mint)
+        android.text.util.Linkify.addLinks(info,android.text.util.Linkify.WEB_URLS)
+        android.app.AlertDialog.Builder(this).setTitle("Campfire  /  Credits").setView(ScrollView(this).apply{setBackgroundColor(ink);addView(info)}).setPositiveButton("Close",null).show()
+    }
     private val local get()=Airwaves.station?.local==true
     private val current get()=songs.indexOf(Airwaves.station).coerceAtLeast(0)
     private val gold=0xffffbf80.toInt()
@@ -53,7 +61,7 @@ class Campfire:Activity(){
         override fun run(){tick();bar.postDelayed(this,500)}
     }
     private val refresh:()->Unit={
-        song.text=songs[current].name
+        art.invalidate();bar.isEnabled=local; song.text=songs[current].name
         play.text=if(local && Airwaves.active)"Pause" else "Play"
         repeatAll.text=if(Airwaves.loop)"Repeat all  •" else "Repeat off"
         rows.forEachIndexed{i,v->v.setTextColor(if(local && i==current)gold else Color.WHITE)}
@@ -68,29 +76,30 @@ class Campfire:Activity(){
             setBackgroundColor(ink);addView(panel)
             setOnApplyWindowInsetsListener{v,w->v.setPadding(w.systemWindowInsetLeft,w.systemWindowInsetTop,w.systemWindowInsetRight,w.systemWindowInsetBottom);w}
         })
-        panel.addView(line(key("‹  Back"){finish()},label("Offline music",17,mint)))
+        panel.addView(line(key("‹  Back"){finish()},label("Offline",17,mint),key("Credits"){credits()}))
         val cover=FrameLayout(this)
-        cover.addView(object:View(this){
+        art=object:View(this){
             override fun onDraw(c:Canvas){
                 val w=width.toFloat();val h=height.toFloat()
                 val p=Paint(Paint.ANTI_ALIAS_FLAG)
-                p.shader=LinearGradient(0f,0f,0f,h,0xff553d50.toInt(),0xffff9855.toInt(),Shader.TileMode.CLAMP)
+                p.shader=LinearGradient(0f,0f,0f,h,Color.HSVToColor(floatArrayOf((210f+current*17)%360,.55f,.36f)),Color.HSVToColor(floatArrayOf((28f+current*34)%360,.59f,.98f)),Shader.TileMode.CLAMP)
                 c.drawRect(0f,0f,w,h,p);p.shader=null;p.color=gold
-                c.drawCircle(.77f*w,.39f*h,.23f*h,p)
+                c.drawCircle((.75f-current*.055f)*w,.30f*h,.23f*h,p)
                 for(k in 0..2){
                     p.color=listOf(0xff89504b.toInt(),0xff493b40.toInt(),ink)[k]
                     val ridge=Path();ridge.moveTo(0f,h)
                     for(j in 0..60){
-                        val y=h*(.36f+k*.17f+.11f*kotlin.math.sin(j*.15f+k*3)+.025f*kotlin.math.cos(j*.61f))
+                        val y=h*(.36f+k*.17f+.11f*kotlin.math.sin(j*.15f+k*3+current*.7f)+.025f*kotlin.math.cos(j*.61f))
                         ridge.lineTo(w*j/60,y)
                     }
                     ridge.lineTo(w,h);ridge.close();c.drawPath(ridge,p)
                 }
             }
-        })
-        cover.addView(label("After the Last Bar",26,Color.WHITE).apply{setTypeface(null,Typeface.BOLD)},FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+        }
+        cover.addView(art)
+        cover.addView(label("Campfire Sessions",26,Color.WHITE).apply{setTypeface(null,Typeface.BOLD)},FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
         panel.addView(cover,-1,dp(130))
-        panel.addView(label("CAMPFIRE   /   5 instrumentals   ·   9 min",13,gold))
+        panel.addView(label("Josh Woodward   /   10 songs   ·   42 min",13,gold))
         song=label("",23,Color.WHITE);panel.addView(song)
         clock=label("",14,mint);panel.addView(clock)
         bar=SeekBar(this).apply{
@@ -113,7 +122,7 @@ class Campfire:Activity(){
         repeatAll=key(""){Airwaves.loop=!Airwaves.loop;refresh()}
         panel.addView(line(key("Shuffle play"){begin(songs.shuffled(),0)},repeatAll))
         songs.forEachIndexed{i,s->
-            val row=key("0${i+1}     ${s.name}     ·     ${stamp(lengths[i])}"){begin(songs,i)}
+            val row=key("${(i+1).toString().padStart(2,'0')}     ${s.name}     ·     ${stamp(lengths[i])}"){begin(songs,i)}
             row.gravity=Gravity.CENTER_VERTICAL;rows.add(row);panel.addView(row)
         }
     }

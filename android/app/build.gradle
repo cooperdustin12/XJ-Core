@@ -3,15 +3,15 @@ plugins {
  id 'org.jetbrains.kotlin.android' version '2.1.20'
 }
 android {
- androidResources { noCompress += ["m4a"] }
+ androidResources { noCompress += ["mp3"] }
  namespace 'dev.xjcore.trail'
  compileSdk 35
  defaultConfig {
   applicationId = project.hasProperty('sideBySide') ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 20
-  versionName '0.9.1'
+  versionCode 21
+  versionName '0.9.2'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -21,7 +21,7 @@ android {
 }
 
 tasks.named('preBuild').configure {
- doFirst { if (!(0..4).every { file('src/main/assets/campfire/fire'+it+'.m4a').isFile() }) throw new GradleException('Run python3 tools/campfire.py from android first.') }
+ doFirst { if (!(0..9).every { file('src/main/assets/campfire/fire'+it+'.mp3').isFile() }) throw new GradleException('Run python3 tools/campfire.py from android first.') }
  doFirst { if (!file('src/main/assets/world.db').isFile()) throw new GradleException('Run python3 tools/music.py from android first.') }
  doFirst {
   if (!['source.txt','search.db','car.gz'].every { file('src/main/assets/wv/'+it).isFile() }) {

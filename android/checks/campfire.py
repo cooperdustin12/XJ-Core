@@ -1,20 +1,26 @@
-"""Check decoded tracks and optionally compare against the packaged APK."""
+"""Validate complete credited audio, optional APK and original downloads."""
 from pathlib import Path
-import subprocess, json, sys, zipfile, hashlib
-apk=zipfile.ZipFile(sys.argv[1]) if len(sys.argv)>1 else None
+import json,sys,zipfile,subprocess
+root=Path('app/src/main/assets')
+rows=(root/'songs.psv').read_text().splitlines()
+assert len(rows)==10
+apk=zipfile.ZipFile(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1]!='-' else None
+def decode(p):
+    return subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',p,'-map','0:a','-f','hash','-'])
 seen=set()
-for i,duration in enumerate([115.7,108.4,92.9,130.4,94]):
-    name=f'assets/campfire/fire{i}.m4a'
-    path=Path('app/src/main')/name
-    meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',path]))
-    track=meta['streams'][0]
-    assert track['codec_name']=='aac' and track['channels']==2
-    assert abs(float(meta['format']['duration'])-duration)<0.1
-    pcm=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',path,'-f','s16le','-'])
-    assert any(pcm)
-    seen.add(hashlib.sha256(pcm).digest())
+for i,row in enumerate(rows):
+    album,title,ms,name,digest=row.split('|')
+    path=root/f'campfire/fire{i}.mp3'
+    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-of','json',path]))['format']
+    tags=info['tags']
+    assert tags['title']==title and tags['artist']=='Josh Woodward'
+    assert tags['copyright']=='http://creativecommons.org/licenses/by/3.0/'
+    assert abs(float(info['duration'])*1000-int(ms))<100 and int(ms)>180000
     if apk:
-        assert apk.getinfo(name).compress_type==zipfile.ZIP_STORED
-        assert apk.read(name)==path.read_bytes()
-    print(meta['format']['tags']['title'],duration)
-assert len(seen)==5
+        key='assets/'+str(path.relative_to(root))
+        assert apk.getinfo(key).compress_type==zipfile.ZIP_STORED and apk.read(key)==path.read_bytes()
+    pcm=decode(path)
+    if len(sys.argv)>2:assert pcm==decode(Path(sys.argv[2])/name),title
+    seen.add(pcm)
+    print(title,ms,flush=True)
+assert len(seen)==len(rows)

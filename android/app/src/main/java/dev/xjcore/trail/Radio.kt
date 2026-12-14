@@ -53,6 +53,7 @@ class Radio:Activity(){
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
         val rows=assets.open("radio.psv").bufferedReader().useLines{lines->lines.map{it.split('|')}.toList()}
+        val pairs=RadioPairs(rows)
         var section=b?.getString("tab")?:prefs.getString("tab","All")!!
         val root=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL;setBackgroundColor(ink)
@@ -140,10 +141,10 @@ class Radio:Activity(){
                 }
                 val info=card.getChildAt(0) as LinearLayout
                 fun field(index:Int)=info.getChildAt(index) as TextView
-                field(0).apply{text="$service    /    $ch";setTextColor(color)}
+                field(0).apply{text="$service    /    "+pairs.title(r);setTextColor(color)}
                 field(1).text="$f MHz"
                 field(2).apply{text=r[4];setTextColor(if(r[4].contains("custom"))0xffffca84.toInt() else color)}
-                field(3).text=desc
+                field(3).text=pairs.summary(r)
                 field(4).apply{
                     text=note(r).takeIf{it.isNotBlank()}?.let{"My note • $it"}?:"+ Private note"
                     setOnClickListener{edit(r)}
@@ -169,13 +170,14 @@ class Radio:Activity(){
             val channel=Regex("""\b(?:ch|channel)\s*(\d+)\b""").find(query.text.toString().lowercase())?.groupValues?.get(1)
             val terms=query.text.toString().trim().lowercase().replace("channel ","ch ").replace(Regex("""ch(?=\d)"""),"ch ").split(Regex("\\s+"))
             visible=rows.filter{r->
-                (channel==null || r[1]=="CH $channel") && (section=="All" || section=="WV" && r[4].startsWith("WV •") || section=="Notes" && note(r).isNotBlank() || section==r[0] || section=="Saved" && favorite(r)) &&
+                (channel==null || r[1]=="CH $channel") && (section=="All" || section=="WV" && r[4].startsWith("WV •") || section=="Notes" && note(r).isNotBlank() || section=="Inputs" && pairs.isInput(r) || section==r[0] || section=="Saved" && favorite(r)) &&
                 terms.all{t->val v=t.toDoubleOrNull()
                     val bounds=r[2].split("–")
                     (r.take(5).joinToString(" ")+" "+note(r)).lowercase().contains(t) ||
                     v!=null && (r[2].toDoubleOrNull()==v || bounds.size==2 && v in bounds[0].toDouble()..bounds[1].toDouble())
                 }
             }
+            visible=pairs.group(visible,section,query.text.toString())
             if(section=="WV" || section=="HAM" || section=="Aviation")visible=visible.sortedBy{!it[4].startsWith("WV •")}
             count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for sources"
             for(i in 0 until tabs.childCount){
@@ -192,7 +194,7 @@ class Radio:Activity(){
             render()
             if(visible.isNotEmpty())list.setSelectionFromTop(index.coerceAtMost(visible.lastIndex),top)
         }
-        for(s in listOf("All","WV","Saved","Notes")+services.keys)tabs.addView(action(if(s=="Saved") "Starred" else s){
+        for(s in listOf("All","WV","Saved","Notes")+services.keys.flatMap{if(it=="GMRS")listOf(it,"Inputs") else listOf(it)})tabs.addView(action(if(s=="Saved") "Starred" else s){
             section=s;prefs.edit().putString("tab",s).apply();render()
         }.apply{tag=s})
         query.addTextChangedListener(object:TextWatcher{

@@ -62,7 +62,7 @@ public class Nav {
  @Test public void hud(){screen(MainActivity.class,"Diag","HUD","Trails","Drive","Radio","SOS");}
  @Test public void drive(){screen(Drive.class,"Search","SOS","From GPS");}
  @Test public void emergency(){screen(Rescue.class,"911 • Dialer","Backtrack active recording","Hospital","Police","Fire Station","Pharmacy","Fuel","Drinking Water","Remember last good fix on this phone","Dim this screen to save battery");}
- @Test public void radio(){screen(Radio.class,"Rules","Clear","WV","Starred","Notes","GMRS","FRS","CB","HAM","Aviation","MURS","NOAA","All");}
+ @Test public void radio(){screen(Radio.class,"Rules","Clear","WV","Starred","Notes","GMRS","Inputs","FRS","CB","HAM","Aviation","MURS","NOAA","All");}
  @Test public void music(){screen(Music.class,"Offline music","Radio guide","Info","World","Stars","Recent","Country","Low data","Reset","Genre");}
  @Test public void local(){screen(Campfire.class,"Credits","Repeat off","Repeat all  •","My music","+ Add files","Campfire","Next","Previous","Shuffle play","Play");}
  @Test public void deviceList(){

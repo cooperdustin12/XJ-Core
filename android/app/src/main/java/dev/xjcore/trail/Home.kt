@@ -25,6 +25,7 @@ class Home:Activity(),LocationListener{
     private val pins by lazy{getSharedPreferences("roadPins",0)}
     private val hist by lazy{getSharedPreferences("nearbyHistory",0)}
     private val radio by lazy{getSharedPreferences("radio",0)}
+    private val pairs by lazy{RadioPairs(frequencies)}
     private val frequencies by lazy{assets.open("radio.psv").bufferedReader().useLines{seq->seq.map{it.split('|')}.toList()}}
     private val viewport=Viewport()
     private lateinit var map:FieldMap
@@ -468,26 +469,27 @@ class Home:Activity(),LocationListener{
         }
     }
     private fun radioPanel(term:String){
-        chips(listOf("WV","Starred","GMRS","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}
+        chips(listOf("WV","Starred","GMRS","Inputs","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}
         row().flex(action("Full guide  ·  Notes & sources"){open(Radio::class.java)})
         val words=term.lowercase().split(Regex("\\s+"))
-        val hits=frequencies.filter{r->
+        val hits=pairs.group(frequencies.filter{r->
             val name=r.take(3).joinToString("|")
             val txt=(r.take(5).joinToString(" ")+" "+radio.getString("note:"+name,"")).lowercase()
             val match=when(filter.ifBlank{if(term.isBlank())"WV" else "All"}){
                 "All"->true
                 "WV"->r[4].startsWith("WV")
+                "Inputs"->pairs.isInput(r)
                 "Starred"->radio.getBoolean(name,false)
                 else->r[0]==filter
             }
             match && words.all{it in txt}
-        }
+        },filter,term)
         sheet.addView(label("${hits.size} entries   ·   Tap to star   ·   Reference only",12,soft))
         fun more(start:Int){
             for(r in hits.drop(start).take(18)){
                 val k=r.take(3).joinToString("|")
                 val star=radio.getBoolean(k,false)
-                card((if(star)"★ " else "")+r[2]+" MHz   ·   "+r[1],r[0]+"  /  "+r[4]+"\n"+r[3]){
+                card((if(star)"★ " else "")+r[2]+" MHz   ·   "+pairs.title(r),r[0]+"  /  "+r[4]+"\n"+pairs.summary(r)){
                     radio.edit().putBoolean(k,!star).apply();render()
                 }
             }

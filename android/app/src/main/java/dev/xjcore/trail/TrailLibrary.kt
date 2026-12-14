@@ -48,6 +48,51 @@ class TrailLibrary:Activity(),LocationListener{
     private var pos:Mark?=null
     private var loc:Location?=null
     private var cue=Cue("Choose a route")
+    private var atlas:Atlas?=null
+    private val pack by lazy{File(filesDir,"offline.xjmap")}
+    private var loading=false
+    private var locating=false
+    private var factor=1.0
+    private var panX=0.0
+    private var panY=0.0
+    private var lastScale=1.0
+    private lateinit var info:TextView
+    private lateinit var locateButton:Button
+    private fun resetView(){panX=0.0;panY=0.0;factor=1.0}
+    private fun loadAtlas(uri:android.net.Uri?){
+        if(loading)return
+        loading=true
+        info.text="Checking offline map…"
+        Thread{
+            val tmp=File.createTempFile("atlas-", ".tmp",filesDir)
+            val result=runCatching{
+                if(uri!=null){
+                    requireNotNull(contentResolver.openInputStream(uri)).use{input->
+                        tmp.outputStream().use{output->
+                            val buf=ByteArray(32768)
+                            var total=0
+                            while(true){
+                                val n=input.read(buf);if(n<0)break
+                                total+=n;require(total<32000000)
+                                output.write(buf,0,n)
+                            }
+                        }
+                    }
+                }
+                val data=Atlas.read((if(uri==null)pack else tmp).inputStream())
+                if(uri!=null)check(tmp.renameTo(pack))
+                data
+            }
+            tmp.delete()
+            runOnUiThread{
+                loading=false
+                if(!isDestroyed){
+                    result.onSuccess{atlas=it;resetView()}.onFailure{toast("Unable to read map. Select an XJMAP file.")}
+                    showCue()
+                }
+            }
+        }.start()
+    }
     private var near=false
     private var overlays=true
     private lateinit var map:View
@@ -90,14 +135,48 @@ class TrailLibrary:Activity(),LocationListener{
         }
         title=root.label("TRAILS",20,colors[0])
         status=root.label("",16)
+        root.line().apply{
+            btn("Load map"){
+                if(!loading)runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),12)}.onFailure{toast("No picker")}
+            }
+            locateButton=btn("Live GPS"){
+                if(guide!=null || locating){resetView();near=true;showCue()}
+                else{
+                    locating=true
+                    if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION),6)
+                    else beginLive()
+                }
+            }
+            btn("−"){factor=max(.125,factor/2);map.invalidate()}
+            btn("+"){factor=min(512.0,factor*2);map.invalidate()}
+        }
         map=object:View(this){
+            var prevX=0f;var prevY=0f
+            override fun onTouchEvent(e:MotionEvent):Boolean{
+                when(e.actionMasked){
+                    MotionEvent.ACTION_DOWN->{parent.requestDisallowInterceptTouchEvent(true);prevX=e.x;prevY=e.y}
+                    MotionEvent.ACTION_MOVE->{
+                        panX-=(e.x-prevX)/density/lastScale
+                        panY+=(e.y-prevY)/density/lastScale
+                        prevX=e.x;prevY=e.y;invalidate()
+                    }
+                    else->parent.requestDisallowInterceptTouchEvent(false)
+                }
+                return true
+            }
             override fun onDraw(c:Canvas){drawTrace(c,width/density,height/density)}
         }
         root.addView(map,-1,dp(if(resources.configuration.screenWidthDp>=650)205 else 282))
+        info=root.label("",12,colors[1])
+        info.setOnClickListener{
+            if(!loading && pack.exists())AlertDialog.Builder(this).setMessage("Remove the offline basemap? Trails are kept.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Remove"){_,_->if(pack.delete()){atlas=null;showCue()}}.show()
+        }
         root.line().apply{
             follow=btn("Follow"){if(guide!=null)stopGuide() else startGuide()}
             btn("Reverse"){if(selected!=null){stopGuide();reverse=!reverse;refresh()}}
-            zoom=btn("Close up"){near=!near;showCue()}
+            zoom=btn("Close up"){near=!near;resetView();showCue()}
             btn("Layers"){overlays=!overlays;refresh()}
         }
         root.label("North up • arrows show straight bearings only. No road routing or terrain checks. Verify junctions and access. GPS guidance runs with Trails open.",13,0xffffcb83.toInt())
@@ -114,10 +193,13 @@ class TrailLibrary:Activity(),LocationListener{
             guide=Guide(path()).apply{index=b.getInt("index");fraction=b.getDouble("frac");blocked=b.getBoolean("gap");done=b.getBoolean("done")}
             near=b.getBoolean("near")
         }
+        locating=b?.getBoolean("locating")?:false
         refresh()
+        if(pack.exists())loadAtlas(null)
     }
     override fun onSaveInstanceState(b:Bundle){
         super.onSaveInstanceState(b)
+        b.putBoolean("locating",locating)
         b.putBoolean("reverse",reverse);b.putBoolean("near",near)
         guide?.let{b.putBoolean("follow",true);b.putInt("index",it.index);b.putDouble("frac",it.fraction);b.putBoolean("gap",it.blocked);b.putBoolean("done",it.done)}
     }
@@ -204,27 +286,37 @@ class TrailLibrary:Activity(),LocationListener{
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
         val uri=data?.data?:return
+        if(request==12)loadAtlas(uri)
         if(request==8 && result==RESULT_OK)load{requireNotNull(contentResolver.openInputStream(uri)).use{parseGpx(it)}}
+    }
+    private fun beginLive(){
+        if(!gps.isProviderEnabled(LocationManager.GPS_PROVIDER)){locating=false;toast("Enable phone location");return}
+        resetView();near=true;listen();showCue()
     }
     private fun startGuide(){
         if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION),5);return
         }
         if(!gps.isProviderEnabled(LocationManager.GPS_PROVIDER)){toast("Enable phone location");return}
-        guide=Guide(path());cue=Cue("Waiting for GPS");listen();refresh()
+        resetView();locating=false;pos=null;loc=null;guide=Guide(path());cue=Cue("Waiting for GPS");listen();refresh()
     }
     override fun onRequestPermissionsResult(code:Int,p:Array<out String>,results:IntArray){
         super.onRequestPermissionsResult(code,p,results)
+        if(code==6){
+            locating=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+            if(locating)beginLive() else toast("Precise location required")
+            return
+        }
         if(code==5 && selected!=null && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)startGuide()
         else toast("Precise location is needed to follow a trail")
     }
     private fun stopGuide(){
-        guide=null;pos=null;loc=null;near=false
+        resetView();locating=false;guide=null;pos=null;loc=null;near=false
         runCatching{gps.removeUpdates(this)}
         if(::follow.isInitialized)follow.text="Follow"
     }
     private fun listen(){
-        if(guide!=null)runCatching{gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this)}.onFailure{stopGuide();toast("GPS unavailable")}
+        if(guide!=null || locating)runCatching{gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this)}.onFailure{stopGuide();toast("GPS unavailable")}
     }
     override fun onStart(){super.onStart();listen();tick.run()}
     override fun onStop(){
@@ -235,6 +327,11 @@ class TrailLibrary:Activity(),LocationListener{
     }
     private fun good(l:Location?)=l!=null && l.hasAccuracy() && l.accuracy in 0.01f..15f && SystemClock.elapsedRealtimeNanos()-l.elapsedRealtimeNanos in 0L..6000000000L
     override fun onLocationChanged(l:Location){
+        if(guide==null && locating){
+            loc=l
+            if(good(l))pos=Mark(l.latitude,l.longitude)
+            showCue();return
+        }
         val g=guide?:return
         loc=l
         if(good(l)){
@@ -252,7 +349,13 @@ class TrailLibrary:Activity(),LocationListener{
         val target=cue.target
         val p=pos
         zoom.text=if(near)"Overview" else "Close up"
+        locateButton.text=if(guide!=null || locating)"Recenter" else "Live GPS"
+        val outside=p!=null && good(loc) && atlas?.covers(p)==false
+        if(!loading)info.text=if(atlas==null)"Load a local .xjmap pack for offline roads" else
+            (if(outside)"Outside map • " else "")+"© OpenStreetMap contributors • ODbL • "+android.text.format.Formatter.formatShortFileSize(this,pack.length())+" • Tap to remove"
         status.text=when{
+            locating->if(good(loc))"Live position • north up" else "Waiting for fresh GPS within 15 m"
+            selected==null && atlas!=null->"Drag to pan • Live GPS to center"
             selected==null->"Build your offline collection"
             guide==null->"Start  ○     Finish  ■     •     North up"
             !good(loc)||p==null->"Waiting for fresh GPS within 15 m"
@@ -266,20 +369,26 @@ class TrailLibrary:Activity(),LocationListener{
         val pen=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0xff21353a.toInt();strokeWidth=1f}
         for(x in 0..w.toInt() step 28)c.drawLine(x.toFloat(),0f,x.toFloat(),h,pen)
         for(y in 0..h.toInt() step 28)c.drawLine(0f,y.toFloat(),w,y.toFloat(),pen)
-        val r=routes[selected]?:return
-        val start=if(reverse)r.points.last() else r.points.first()
-        val end=if(reverse)r.points.first() else r.points.last()
+        val r=routes[selected]
         val live=pos?.takeIf{good(loc)}
+        val start=if(r==null)atlas?.center?:live?:return else if(reverse)r.points.last() else r.points.first()
+        val end=if(r==null)start else if(reverse)r.points.first() else r.points.last()
         val origin=if(near)live?:start else start
         var left=0.0;var right=0.0;var top=0.0;var bottom=0.0
         fun include(p:Mark){
             val x=origin.east(p);val y=origin.north(p)
             left=min(left,x);right=max(right,x);bottom=min(bottom,y);top=max(top,y)
         }
-        if(!near){r.points.forEach(::include);live?.let(::include)}
-        val s=if(near)min(w,h)/220.0 else min((w-62)/max(60.0,right-left),(h-60)/max(60.0,top-bottom))
+        if(!near){
+            if(r!=null)r.points.forEach(::include) else atlas?.let{include(it.sw);include(it.ne)}
+            live?.let(::include)
+        }
+        left+=panX;right+=panX;bottom+=panY;top+=panY
+        val s=factor*(if(near)min(w,h)/350.0 else min((w-62)/max(60.0,right-left),(h-60)/max(60.0,top-bottom)))
+        lastScale=s
         fun x(p:Mark)=(w/2+(origin.east(p)-(right+left)/2)*s).toFloat()
         fun y(p:Mark)=(h/2-(origin.north(p)-(top+bottom)/2)*s).toFloat()
+        atlas?.draw(c,origin,s,x(origin),y(origin),w,h)
         fun trace(route:Route,active:Boolean){
             val path=Path()
             route.points.forEachIndexed{i,p->if(i==0||p.gap)path.moveTo(x(p),y(p)) else path.lineTo(x(p),y(p))}
@@ -289,19 +398,22 @@ class TrailLibrary:Activity(),LocationListener{
             c.drawPath(path,pen)
         }
         if(overlays)routes.values.filter{it!==r}.forEach{trace(it,false)}
+        if(r!=null){
         trace(r,true)
         pen.color=r.color;pen.strokeWidth=2f
         c.drawCircle(x(start),y(start),10f,pen)
         pen.style=Paint.Style.FILL
         c.drawRect(x(end)-5,y(end)-5,x(end)+5,y(end)+5,pen)
+        }
+        pen.style=Paint.Style.FILL
         pen.color=Color.WHITE;pen.textSize=13f;c.drawText("↑ N",12f,20f,pen)
         val meters=10.0.pow(floor(log10(100/s)))
         c.drawRect(12f,h-12,12+(meters*s).toFloat(),h-10,pen)
-        c.drawText("${meters.toInt()} m",12f,h-17,pen)
+        c.drawText(if(meters<1)"<1 m" else "${meters.toInt()} m",12f,h-17,pen)
         live?.let{p->
             c.drawCircle(x(p),y(p),8f,pen)
             pen.color=0xff0986ab.toInt();c.drawCircle(x(p),y(p),5f,pen)
-            cue.target?.let{q->
+            if(guide!=null)cue.target?.let{q->
                 c.save();c.translate(w-35,35f)
                 pen.color=0xff061219.toInt();c.drawCircle(0f,0f,28f,pen)
                 c.rotate(p.heading(q).toFloat());pen.color=colors[0]

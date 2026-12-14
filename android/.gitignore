@@ -6,3 +6,7 @@ local.properties
 *.jks
 *.keystore
 *.apk
+
+# Private area extracts
+*.xjmap
+*.osm.pbf

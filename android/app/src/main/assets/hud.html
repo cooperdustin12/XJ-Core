@@ -1,14 +1,15 @@
 <!doctype html><html lang="en"><meta charset=utf-8>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>XJ Trail HUD</title>
+<title>XJ Trail instruments</title>
 <style>
-*{box-sizing:border-box}body{background:#0b1012;color:#eff4ed;margin:0;font:14px Arial,sans-serif;--lime:#caf66c;--line:#334043;--dim:#a4b1b1;--ice:#76f4e6;font-variant-numeric:tabular-nums}button,select{border:1px solid var(--line);border-radius:9px;background:#1a2225;color:inherit;font:inherit;font-weight:600;min-height:42px;padding:0 12px}button:active{background:#395052}main{padding:12px;max-width:1250px;margin:auto}header,.row,.tag{display:flex;align-items:center;gap:8px}header{margin:0 0 10px}header b{font-size:22px;letter-spacing:-1px;font-style:italic;color:var(--lime)}header span,.label,.tag{font:bold 10px Arial;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}header span{margin-right:auto}#state{color:var(--lime);letter-spacing:1px;font-size:11px;font-weight:bold}#edit{display:flex;align-items:center;gap:7px}
+*{box-sizing:border-box}body{background:#0b1012;color:#eff4ed;margin:0;font:14px Arial,sans-serif;--lime:#ffb55a;--line:#334043;--dim:#a4b1b1;--ice:#78dbe5;font-variant-numeric:tabular-nums}button,select{border:1px solid var(--line);border-radius:9px;background:#1a2225;color:inherit;font:inherit;font-weight:600;min-height:42px;padding:0 12px}button:active{background:#395052}main{padding:12px;max-width:1250px;margin:auto}header,.row,.tag{display:flex;align-items:center;gap:8px}header{margin:0 0 10px}header b{font-size:22px;letter-spacing:-1px;font-style:italic;color:var(--lime)}header span,.label,.tag{font:bold 10px Arial;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}header span{margin-right:auto}#state{color:var(--lime);letter-spacing:1px;font-size:11px;font-weight:bold}#edit{display:flex;align-items:center;gap:7px}
 #layout{display:grid;gap:10px;grid-template-areas:"dial" "route" "slots"}section,.tile{position:relative;background:#131b1e;border:1px solid #293438;border-radius:15px;overflow:hidden}#dial{grid-area:dial;min-height:208px;background:radial-gradient(ellipse at 50% 80%,#273329,#11191a 72%)}#route{grid-area:route;min-height:194px}canvas{position:absolute;width:100%;height:100%}#slots{grid-area:slots;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{display:flex;flex-direction:column;justify-content:center;align-items:start;text-align:left;min-height:83px;padding:11px 14px}.value{font-size:clamp(22px,6vw,31px);letter-spacing:-.8px;font-weight:bold;margin-top:6px;white-space:nowrap}.unit{font-size:12px;color:var(--dim);margin-left:5px;letter-spacing:0}.tag{position:absolute;left:14px;top:13px;right:14px;justify-content:space-between;pointer-events:none}.tag b{color:var(--ice)}#hint{margin:11px 3px;color:var(--dim);font-size:12px;line-height:1.45}#sheet{position:fixed;inset:0;background:#050709bc;z-index:2;overflow:auto;padding:14px}aside{max-width:440px;margin:auto;background:#162024;padding:18px;border-radius:18px;border:1px solid #415052}aside .row{justify-content:space-between;margin:8px 0}h2{margin:0;font-size:20px}label{display:flex;align-items:center;gap:9px;min-height:42px}select{width:65%}input{accent-color:var(--lime);width:19px;height:19px}#done{background:var(--lime);color:#122019}#course{color:var(--lime)}[hidden]{display:none!important}#layout.single{grid-template-areas:"dial" "route" "slots";grid-template-columns:1fr}#layout.single section{min-height:clamp(215px,45vh,380px)}
 @media(min-width:600px){#layout{grid-template-columns:1fr 1.18fr;grid-template-areas:"dial route" "slots slots"}#slots{grid-template-columns:repeat(4,minmax(0,1fr))}section{height:clamp(175px,calc(100vh - 214px),390px)}#dial,#route{min-height:165px}.value{font-size:clamp(21px,3.2vw,31px)}}
 @media(max-height:420px) and (min-width:600px){main{padding:6px 10px}header{margin-bottom:5px}.tile{min-height:64px;padding:6px 10px}.value{margin-top:3px}section{height:calc(100vh - 138px)}#dial,#route{min-height:145px}#hint{margin:5px}}
+body{background:#0b1015;--dim:#a2b5c2;--line:#2c3942}header b{letter-spacing:-1px}header span{letter-spacing:1.1px}header button{padding:0 10px;background:#151f28}main{padding:10px 13px}#dial{background:linear-gradient(160deg,#1b2b35,#101820 75%);border-color:#33424e}section,.tile{border-radius:12px;border-color:#27343d;background:#141f28}.value{font-weight:600;letter-spacing:-.6px}.label{font-size:10px;letter-spacing:1.25px}.tile{min-height:72px;padding:10px 13px}.tag{letter-spacing:1.2px}#route{min-height:163px}#dial{min-height:195px}#hint{margin:9px 3px}#layout{gap:9px}#edit{color:var(--lime)}@media(max-width:395px){header span{display:none}header b{margin-right:auto}header{gap:6px}.value{font-size:21px}}@media(min-width:600px){#route,#dial{min-height:155px}.tile{min-height:64px}}@media(max-height:369px){#dial,#route{min-height:144px}.tile{padding:6px 9px}}
 </style>
-<main><header><b>XJ</b><span>Trail HUD</span><div id="state">READY</div><button id="demo">Demo</button><button id="edit"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M0 4h16M0 12h16M5 1v6M11 9v6"/></svg>Edit</button></header>
+<main><header><b>XJ</b><span>Trail instruments</span><div id="state">READY</div><button id="demo">Demo</button><button id="edit"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M0 4h16M0 12h16M5 1v6M11 9v6"/></svg>Edit</button></header>
 <div id="layout">
 <section id="dial"><canvas id="gauge" aria-label="Speed and GPS course"></canvas></section>
 <section id="route"><canvas id="map" aria-label="North-up GPS path"></canvas><div class="tag">Trail trace <b id="scale"></b></div></section>
@@ -18,12 +19,12 @@
 <label><input id="showDial" type="checkbox"> Speed &amp; GPS course</label>
 <label><input id="showMap" type="checkbox"> North-up trail trace</label>
 <label><input id="metric" type="checkbox"> Metric units</label>
-<div id="choices"></div><button id="reset">Restore defaults</button></aside></div>
+<div id="choices"></div><p style="color:#afc3cc;font-size:13px">Edge angle is for stationary tests with the screen upright. Long edge down is 0°. Short edge down is 90°. It does not measure vehicle slope.</p><button id="reset">Restore defaults</button></aside></div>
 <script>
 'use strict'
-const $=id=>document.getElementById(id),lime='#caf66c',ice='#76f4e6',dim='#a4b1b1'
+const $=id=>document.getElementById(id),lime='#ffb55a',ice='#78dbe5',dim='#a4b1b1'
 const defaults={dial:true,map:true,metric:false,keys:['clock','distance','elapsed','accuracy']}
-const labels={clock:'Local time',distance:'Trip distance',elapsed:'Trip time',accuracy:'GPS accuracy',speed:'Speed',course:'GPS course',pitch:'Pitch · est.',roll:'Roll · est.',fixes:'GPS fixes',moving:'Moving time',none:'Hidden'}
+const labels={clock:'Local time',distance:'Trip distance',elapsed:'Trip time',accuracy:'GPS accuracy',speed:'Speed',course:'GPS course',edge:'Edge angle',pitch:'Pitch · est.',roll:'Roll · est.',fixes:'GPS fixes',moving:'Moving time',none:'Hidden'}
 let cfg=JSON.parse(JSON.stringify(defaults)),data={active:false},demo=false,trail=[],sim=[],start=0
 try{cfg=JSON.parse(localStorage.hud41)||cfg}catch(e){}
 const copy=x=>JSON.parse(JSON.stringify(x))
@@ -64,18 +65,29 @@ function line(c,x,y,a,b,col,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c
 const dir=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]
 const bearing=d=>d==null?'—':dir(d)+' '+(Math.round(d)%360)+'°'
 function gauge(speed,course){
- let [c,w,h]=surface('gauge'),x=w/2,cy=h*.75,r=Math.min(h*.62,w*.425)
- for(let i=0;i<=60;i++){
- let a=Math.PI*(1+i/60),u=Math.cos(a),v=Math.sin(a),len=i%5?6:13
- line(c,x+r*u,cy+r*v,x+(r-len)*u,cy+(r-len)*v,speed!=null&&i<=speed*0.6?lime:'#425151',i%5?2:3)
+ const [c,w,h]=surface('gauge'),x=w/2,y=h*.46,r=Math.min(h*.39,w*.31)
+ // A decorative ridge silhouette under the dial, never terrain data.
+ for(let j=0;j<3;j++){
+  c.beginPath();c.moveTo(0,h)
+  for(let n=0;n<=120;n++){
+   const z=n*.052,level=.56+j*.09+.095*Math.sin(z*2+2*j)+.045*Math.cos(z*6+j)+.015*Math.sin(z*27)
+   c.lineTo(n*w/120,level*h)
+  }
+  c.lineTo(w,h);c.fillStyle=['#233642','#1a2c38','#101b24'][j];c.fill()
  }
- text(c,'S P E E D',x,cy-r*.74,10,dim)
- text(c,speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),x,cy-r*.35,r*.68)
- text(c,cfg.metric?'KM/H':'MPH',x,cy+r*.055,11,lime)
- let b=h-17
- if(h<210)b=h-12
- text(c,'GPS  /  '+bearing(course),x,b,13,course==null?dim:lime)
- for(let i=0;i<5;i++)for(let k of [-1,1])line(c,x+k*(69+i*10),b-3,x+k*(69+i*10),b+3,'#455651')
+ const start=.78*Math.PI,span=1.44*Math.PI
+ function arc(end,color,width){c.beginPath();c.arc(x,y,r,start,start+span*end);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ arc(1,'#455661',4)
+ if(speed!=null)arc(Math.min(1,speed/100),lime,4)
+ for(let i=0;i<=50;i++){
+  let a=start+span*i/50,u=Math.cos(a),v=Math.sin(a),k=i%5?4:9
+  line(c,x+(r-6)*u,y+(r-6)*v,x+(r-6-k)*u,y+(r-6-k)*v,i%5?'#637987':'#bacbd4',i%5?1:1.8)
+ }
+ text(c,speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),x,y-2,r*.76)
+ text(c,cfg.metric?'KM/H':'MPH',x,y+r*.47,11,lime)
+ const b=h-17
+ text(c,course==null?'NO COURSE':bearing(course),x,b,12,course==null?dim:ice)
+ for(let k of [-1,1])line(c,x+k*53,b,x+k*(w*.46),b,'#35434c')
 }
 function vehicle(c,x,y,d){
  c.save();c.translate(x,y);c.rotate((d||0)*Math.PI/180)
@@ -95,7 +107,7 @@ function route(path,d){
  for(let i=0;i<w;i+=26)line(c,i,0,i,h,'#1c3036')
  for(let i=0;i<h;i+=26)line(c,0,i,w,i,'#1c3036')
  text(c,'N',22,52,11,ice);line(c,22,32,22,43,ice,2)
- if(!path.length){$('scale').textContent='NORTH UP';text(c,'Awaiting a GPS trail',cx,cy,15,dim);return}
+ if(!path.length){$('scale').textContent='NORTH UP';vehicle(c,cx,cy,null);text(c,'Awaiting GPS trail',cx,cy+36,13,dim);return}
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity
  for(let [x,y] of path){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y)}
  const s=Math.min((w-100)/Math.max(60,r-l),(h-95)/Math.max(60,t-b))
@@ -118,7 +130,7 @@ function render(){
  path=[]
  for(let i=0;i<=n;i++)path.push([i*4+Math.sin(i*.071)*58,1.65*i+Math.sin(i*.043)*113+Math.sin(i*.12)*22])
  let [x,y]=path[n],[a,b]=path[n-1]
- v={speed:12+3*Math.sin(sec*.32),course:(Math.atan2(x-a,y-b)*180/Math.PI+360)%360,elapsed:1125+sec,distance:10540+sec*11,accuracy:4,pitch:4*Math.sin(sec*.4),roll:5*Math.cos(sec*.3),fixes:562,moving:956+sec}
+ v={speed:12+3*Math.sin(sec*.32),course:(Math.atan2(x-a,y-b)*180/Math.PI+360)%360,elapsed:1125+sec,distance:10540+sec*11,accuracy:4,edge:45+18*Math.sin(sec*.4),pitch:4*Math.sin(sec*.4),roll:5*Math.cos(sec*.3),fixes:562,moving:956+sec}
  }
  $('demo').disabled=!!data.active;$('demo').hidden=!!data.active;$('demo').textContent=demo?'Exit demo':'Demo'
  $('state').textContent=demo?'SIMULATED':v.active?(v.fresh?'● LIVE':v.fixes?'GPS STALE':'ACQUIRING'):'READY'
@@ -127,7 +139,7 @@ function render(){
  if(cfg.dial)gauge(speed,d)
  if(cfg.map)route(path,d)
  const angle=k=>k==null?'—':k.toFixed(1)+'°'
- let vals={clock:[new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})],distance:[dist==null?'—':(dist/(cfg.metric?1000:1609.344)).toFixed(2),cfg.metric?'km':'mi'],elapsed:[duration(v.elapsed||0)],moving:[duration(v.moving||0)],speed:[speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),cfg.metric?'km/h':'mph'],course:[bearing(d)],accuracy:[v.accuracy==null?'—':'±'+Math.round(v.accuracy*(cfg.metric?1:3.28084)),cfg.metric?'m':'ft'],pitch:[angle(v.pitch)],roll:[angle(v.roll)],fixes:[v.fixes||0]}
+ let vals={clock:[new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})],distance:[dist==null?'—':(dist/(cfg.metric?1000:1609.344)).toFixed(2),cfg.metric?'km':'mi'],elapsed:[duration(v.elapsed||0)],moving:[duration(v.moving||0)],speed:[speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),cfg.metric?'km/h':'mph'],course:[bearing(d)],accuracy:[v.accuracy==null?'—':'±'+Math.round(v.accuracy*(cfg.metric?1:3.28084)),cfg.metric?'m':'ft'],edge:[angle(v.edge)],pitch:[angle(v.pitch)],roll:[angle(v.roll)],fixes:[v.fixes||0]}
  cfg.keys.forEach((k,i)=>{if(k==='none')return;let [value,unit]=vals[k];$('v'+i).innerHTML=value+(unit?'<span class="unit">'+unit+'</span>':'')})
  $('hint').textContent=demo?'Simulated readings • nothing recorded.':!v.active?'Start a trail for live readings. Tap a tile to customize.':(v.mount?'Mount':'Phone')+' tilt • '+v.health+'   /   '+(d==null?'Course requires movement and a fresh fix.':'GPS course • north up • trace only.')
 }

@@ -48,12 +48,13 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         c.scale(d,d)
         val w=width/d;val h=height/d
         if(w<=0 || h<=0)return
-        c.drawColor(0xff101f29.toInt())
+        c.drawColor(0xff101c24.toInt())
         val status=tiles.draw(this,c,view.center,view.zoom,w/2,h/2,w,h)
         fun x(p:Mark)=(w/2+view.center.east(p)*view.zoom).toFloat()
         fun y(p:Mark)=(h/2-view.center.north(p)*view.zoom).toFloat()
         val ink=Paint(1)
-        ink.color=0xffc6dce2.toInt();ink.strokeWidth=1f
+        ink.color=0xffffbd6a.toInt();ink.strokeWidth=1.5f
+        ink.style=Paint.Style.STROKE;c.drawCircle(w/2,h/2,10f,ink);ink.style=Paint.Style.FILL
         c.drawLine(w/2-6,h/2,w/2+6,h/2,ink);c.drawLine(w/2,h/2-6,w/2,h/2+6,ink)
         route?.let{r->
             val path=Path()
@@ -65,17 +66,17 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         pins.indices.reversed().forEach{i->
             val p=pins[i].p
             ink.color=0xff071520.toInt();c.drawCircle(x(p),y(p),15f,ink)
-            ink.color=0xffa4f4cd.toInt();c.drawCircle(x(p),y(p),13f,ink)
+            ink.color=0xffffb55a.toInt();c.drawCircle(x(p),y(p),13f,ink)
             ink.color=0xff07221d.toInt();c.drawText((i+1).toString(),x(p),y(p)+4,ink)
         }
         position?.let{f->
             ink.color=0x443691ff;c.drawCircle(x(f.p),y(f.p),(f.accuracy*view.zoom).toFloat(),ink)
             ink.color=Color.WHITE;c.drawCircle(x(f.p),y(f.p),9f,ink)
-            ink.color=0xff2e96ff.toInt();c.drawCircle(x(f.p),y(f.p),6f,ink)
+            ink.color=0xff23cbe1.toInt();c.drawCircle(x(f.p),y(f.p),6f,ink)
         }
-        ink.textAlign=Paint.Align.LEFT;ink.textSize=11f
+        ink.textAlign=Paint.Align.LEFT;ink.textSize=10f;ink.typeface=Typeface.DEFAULT
         ink.color=0xee0d1920.toInt();c.drawRect(0f,h-20,w,h,ink)
-        ink.color=Color.WHITE;c.drawText("© OpenStreetMap contributors • ODbL",8f,h-6,ink)
+        ink.color=0xffa9bac4.toInt();c.drawText("© OpenStreetMap contributors • ODbL",8f,h-6,ink)
         if(status.isNotEmpty())c.drawText(status,12f,20f,ink)
         val span=listOf(10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000).lastOrNull{it*view.zoom<74}?:10
         ink.textAlign=Paint.Align.RIGHT

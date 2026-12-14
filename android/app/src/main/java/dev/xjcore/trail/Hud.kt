@@ -51,6 +51,7 @@ class Hud(ctx:Activity):WebView(ctx){
                 v.put("accuracy",f.accuracy.toDouble())
                 direction(p,Session.course,true)?.let{v.put("course",it)}
             }
+            Session.tilt.edgeAngle(now)?.let{v.put("edge",it)}
             if(health=="Tracking")v.put("pitch",Session.tilt.pitch).put("roll",Session.tilt.roll)
         }else{
             lastCount=-1

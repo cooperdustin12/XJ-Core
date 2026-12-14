@@ -27,6 +27,8 @@ class MainActivity : Activity() {
         recordButton.visibility=if(show)View.VISIBLE else View.GONE
         val nav=switcher.getChildAt(2) as LinearLayout
         nav.getChildAt(0).alpha=if(show)1f else .55f
+        if(show)for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==0)0xffffb55a.toInt() else 0xffd5e2ea.toInt())
+        else for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==4)0xff83caff.toInt() else mint)
         nav.getChildAt(1).alpha=if(show).55f else 1f
         if(show)hud.tick()
     }
@@ -119,7 +121,7 @@ class MainActivity : Activity() {
         val nav=LinearLayout(this)
         fun tab(label:String,fn:()->Unit)=Button(this).apply{
             text=label
-            textSize=14f
+            textSize=12f
             isAllCaps=false
             setTextColor(mint)
             setBackgroundColor(ink)
@@ -141,12 +143,12 @@ class MainActivity : Activity() {
                 begin()
             }
         }
-        recordButton.setBackgroundColor(0xffcaf66c.toInt())
+        recordButton.setBackgroundColor(0xffffb55a.toInt())
         recordButton.setTextColor(ink)
         switcher.addView(nav)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   HORIZON     •     0.9.5      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.9.6      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

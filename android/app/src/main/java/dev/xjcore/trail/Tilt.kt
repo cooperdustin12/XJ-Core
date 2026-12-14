@@ -45,6 +45,12 @@ class Tilt {
         mounted=true
         return true
     }
+    // Phone on its long edge. Avoid the singularity of roll at vertical pitch.
+    fun edgeAngle(now:Long):Double?{
+        val v=up?:return null
+        if(status(now) !in listOf("Tracking","Near vertical • roll uncertain") || abs(v.z)>.17)return null
+        return Math.toDegrees(atan2(abs(v.y),abs(v.x)))
+    }
     val pitch get()=Math.toDegrees(asin((up?.dot(forward)?:0.0).coerceIn(-1.0,1.0)))
     val roll get()=up?.let{ Math.toDegrees(atan2(-it.dot(right),it.dot(vertical))) }?:0.0
     fun feed(t:Long,isGyro:Boolean,v:Vec){

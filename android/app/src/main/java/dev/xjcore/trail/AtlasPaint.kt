@@ -7,7 +7,7 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float){
     val sy=s*.111195
     fun x(v:Int)=(x0+(v-origin.lon*1e6)*sx).toFloat()
     fun y(v:Int)=(y0-(v-origin.lat*1e6)*sy).toFloat()
-    val colors=intArrayOf(0xff164764.toInt(),0xff297095.toInt(),0xffa88f60.toInt(),0xff536875.toInt(),0xffb6a888.toInt(),Color.WHITE,0xff193e34.toInt(),0xff394852.toInt(),0xffaf9fb3.toInt())
+    val colors=intArrayOf(0xff164764.toInt(),0xff297095.toInt(),0xffeda955.toInt(),0xff546a77.toInt(),0xff8397a1.toInt(),Color.WHITE,0xff193b32.toInt(),0xff27333b.toInt(),0xffaf9fb3.toInt())
     val pen=Paint(Paint.ANTI_ALIAS_FLAG)
     val path=Path()
     val labels=ArrayList<Shape>()
@@ -26,6 +26,11 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float){
         pen.style=if(k==0 || k==6 || k==7)Paint.Style.FILL else Paint.Style.STROKE
         pen.pathEffect=if(k==2 || k==8)dotted else null
         pen.strokeWidth=when(k){4->if(s>.1)3f else 1.6f;3->if(s>.15)2f else 1f;else->1.1f}
+        if(k==4 && s>.015){
+            val roadWidth=pen.strokeWidth
+            pen.strokeWidth=roadWidth+2f;pen.color=0xff091318.toInt()
+            c.drawPath(path,pen);pen.strokeWidth=roadWidth
+        }
         pen.color=colors[k]
         c.drawPath(path,pen)
     }
@@ -49,7 +54,7 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float){
         val box=RectF(px-half,py-13,px+half,py+5)
         if(box.left<0 || box.right>w || box.top<0 || box.bottom>h || taken.any{RectF.intersects(it,box)})continue
         taken.add(box);used.add(f.label)
-        pen.color=0xff0d1920.toInt();pen.style=Paint.Style.STROKE;pen.strokeWidth=3f
+        pen.color=0xff0d161e.toInt();pen.style=Paint.Style.STROKE;pen.strokeWidth=3f
         c.drawText(text,px,py,pen)
         pen.color=if(f.kind==5)Color.WHITE else 0xffd1deda.toInt();pen.style=Paint.Style.FILL
         c.drawText(text,px,py,pen)

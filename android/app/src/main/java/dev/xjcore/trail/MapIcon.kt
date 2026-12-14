@@ -24,6 +24,8 @@ class MapIcon(private val key:String,private val size:Int,color:Int):Drawable(){
         }
         fun ring(x:Int,y:Int,r:Int)=c.drawCircle(x.toFloat(),y.toFloat(),r.toFloat(),pen)
         when(key){
+            "Gauge"->{c.drawArc(2f,3f,22f,23f,145f,250f,false,pen);line(12,14,17,9);ring(12,14,1);line(7,19,17,19)}
+            "Emergency"->{ring(12,12,10);line(7,12,17,12);line(12,7,12,17)}
             "Explore"->{line(2,5,9,2,15,5,22,2,22,19,15,22,9,19,2,22,2,5);line(9,2,9,19);line(15,5,15,22)}
             "Saved"->line(5,3,19,3,19,21,12,16,5,21,5,3)
             "Trails"->{line(2,20,10,4,14,12,17,7,22,20,2,20);line(7,10,10,12,13,10)}

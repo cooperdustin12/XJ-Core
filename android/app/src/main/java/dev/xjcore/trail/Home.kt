@@ -17,10 +17,10 @@ import org.json.JSONArray
 import kotlin.math.*
 
 class Home:Activity(),LocationListener{
-    private val mint=0xff9bf2ce.toInt()
-    private val ink=0xff0b131b.toInt()
-    private val soft=0xffadbfcc.toInt()
-    private val slate=0xff192933.toInt()
+    private val mint=0xffffb55a.toInt()
+    private val ink=0xff0b1015.toInt()
+    private val soft=0xffabbac4.toInt()
+    private val slate=0xff1b252e.toInt()
     private val gps by lazy{getSystemService(LocationManager::class.java)}
     private val pins by lazy{getSharedPreferences("roadPins",0)}
     private val hist by lazy{getSharedPreferences("nearbyHistory",0)}
@@ -56,7 +56,7 @@ class Home:Activity(),LocationListener{
     private var anchor:Mark?=null
     private var trailFile:File?=null
     private fun dp(n:Int)=(resources.displayMetrics.density*n).roundToInt()
-    private fun shape(color:Int)=GradientDrawable().apply{setColor(color);cornerRadius=dp(10).toFloat()}
+    private fun shape(color:Int)=GradientDrawable().apply{setColor(color);cornerRadius=dp(12).toFloat()}
     private fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL}
     private fun label(s:String,size:Int=14,color:Int=Color.WHITE)=TextView(this).apply{
         text=s;textSize=size.toFloat();setTextColor(color);gravity=Gravity.CENTER_VERTICAL
@@ -95,22 +95,32 @@ class Home:Activity(),LocationListener{
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root=box().apply{setBackgroundColor(ink);setPadding(dp(12),dp(10),dp(12),dp(12))}
         val head=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
-        head.flex(label("XJ Drive",23).apply{typeface=Typeface.DEFAULT_BOLD})
+        head.flex(label("XJ   /   DRIVE",19,mint).apply{typeface=Typeface.DEFAULT_BOLD})
         head.addView(action("Close"){dialog.dismiss()})
         root.addView(head)
         val about=box(false).apply{
             gravity=Gravity.CENTER_VERTICAL
-            flex(label(release,14,mint))
+            flex(label(release,13,soft))
             addView(action("About",true){aboutDrive()})
         }
         root.addView(about)
         val list=box()
         fun group(name:String){
-            list.addView(label(name,12,mint).apply{letterSpacing=.12f;setPadding(dp(10),dp(18),0,dp(6))})
+            list.addView(label(name,12,mint).apply{letterSpacing=.12f;setPadding(dp(10),dp(22),0,dp(6))})
         }
         fun item(name:String,detail:String,go:()->Unit){
             val tile=box(false).apply{
-                background=shape(slate);gravity=Gravity.CENTER_VERTICAL
+                gravity=Gravity.CENTER_VERTICAL
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                val symbol=when(name){
+                    "Dashboard"->"Gauge";"Live telemetry","Diagnostics"->"Live"
+                    "Trails","Trail library"->"Trails";"Saved places"->"Saved"
+                    "Drive"->"Drive";"Emergency"->"Emergency";"Radio guide"->"Radio"
+                    "Internet music","Offline music"->"Music";else->"Explore"
+                }
+                addView(ImageView(this@Home).apply{
+                    setImageDrawable(MapIcon(symbol,dp(21),if(symbol=="Emergency")0xffff8676.toInt() else soft))
+                },dp(38),dp(26))
                 isFocusable=true
                 val copy=box()
                 copy.addView(label(name,16).apply{typeface=Typeface.DEFAULT_BOLD;setPadding(dp(10),dp(8),0,0)})
@@ -119,7 +129,8 @@ class Home:Activity(),LocationListener{
                 addView(label("›",24,mint).apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO})
                 setOnClickListener{dialog.dismiss();go()}
             }
-            list.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(4)})
+            list.addView(tile,-1,-2)
+            list.addView(View(this).apply{setBackgroundColor(slate)},LinearLayout.LayoutParams(-1,dp(1)).apply{marginStart=dp(48)})
         }
         group("DRIVE & RECORD")
         item("Dashboard","Live gauges and customizable tiles"){open(MainActivity::class.java)}
@@ -197,7 +208,9 @@ class Home:Activity(),LocationListener{
         })
         query=EditText(this).apply{
             setSingleLine();textSize=15f;setHintTextColor(soft);setTextColor(Color.WHITE)
-            background=shape(slate);setPadding(dp(14),0,dp(8),0);minHeight=dp(46)
+            background=shape(slate);setPadding(dp(12),0,dp(8),0);minHeight=dp(48)
+            setCompoundDrawablesWithIntrinsicBounds(MapIcon("Nearby",dp(18),soft),null,null,null)
+            compoundDrawablePadding=dp(9)
             imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener{_,_,_->hide();true}
         }
@@ -206,7 +219,7 @@ class Home:Activity(),LocationListener{
         top.addView(clearSearch)
         top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
         root.addView(top)
-        telemetry=label("",12,soft).apply{gravity=Gravity.CENTER;minHeight=dp(27)}
+        telemetry=label("",11,soft).apply{gravity=Gravity.CENTER;minHeight=dp(26);letterSpacing=.04f}
         root.addView(telemetry)
         val wide=resources.configuration.screenWidthDp>resources.configuration.screenHeightDp
         landscape=wide
@@ -229,9 +242,9 @@ class Home:Activity(),LocationListener{
             }.apply{background=null;textSize=22f;contentDescription=if(z>1)"Zoom in" else "Zoom out"})
         }
         frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL or Gravity.END).apply{rightMargin=dp(7)})
-        val panel=box().apply{setPadding(dp(9),0,dp(9),0)}
+        val panel=box().apply{setPadding(dp(12),0,dp(12),0);setBackgroundColor(0xff111920.toInt())}
         lower=panel
-        status=label("",13,soft).apply{minHeight=dp(32)}
+        status=label("",12,soft).apply{minHeight=dp(32)}
         // Keep dashboard access outside scrolling results and clear of map status messages.
         panel.addView(box(false).apply{
             setPadding(0,dp(8),0,dp(8))
@@ -239,6 +252,8 @@ class Home:Activity(),LocationListener{
             flex(status)
             addView(action("Dashboard",true){open(MainActivity::class.java)}.apply{
                 minHeight=dp(48);contentDescription="Dashboard, open full HUD"
+                setCompoundDrawablesWithIntrinsicBounds(MapIcon("Gauge",dp(20),ink),null,null,null)
+                compoundDrawablePadding=dp(7)
             })
         })
         sheet=box()
@@ -310,7 +325,7 @@ class Home:Activity(),LocationListener{
     private fun live()=last?.rescueFix()?.takeIf{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=25}
     private fun reference()=if(follow&&!manual)live()?.p?:viewport.center else viewport.center
     private fun updateStatus(){
-        val source=if(!follow||manual||live()==null)"Map center" else "GPS position"
+        val source=if(!follow||manual||live()==null)"MAP CENTER" else "GPS POSITION"
         status.text=when{
             selected!=null->"PIN   /   "+selected!!.p.coords()
             section=="Explore"||section=="Saved"->"$source\n"+reference().coords()
@@ -332,7 +347,7 @@ class Home:Activity(),LocationListener{
             lp.height=if(compact)dp(if(resources.configuration.fontScale>1.2f)162 else 126) else 0
             lower.layoutParams=lp
         }
-        query.hint=when(section){"Radio"->"Town, MHz or call sign";"Trails"->"Find a trail";"Saved"->"Search saved places";else->"Search offline map"}
+        query.hint=when(section){"Radio"->"Town, MHz or call sign";"Trails"->"Find a trail";"Saved"->"Search saved places";else->"Search places"}
         for(i in 0 until pages.childCount){
             val tab=pages.getChildAt(i) as TextView
             val on=tab.text.toString()==section
@@ -398,7 +413,8 @@ class Home:Activity(),LocationListener{
                             else->{val pos=viewport.center;focus(Place("Map pin",pos.coords(),pos))}
                         }
                     }.apply{
-                        minHeight=dp(50);textSize=13f;setPadding(dp(7),0,dp(7),0)
+                        minHeight=dp(52);textSize=13f;setPadding(dp(6),0,dp(6),0)
+                        background=shape(0xff202c35.toInt())
                         setCompoundDrawablesWithIntrinsicBounds(MapIcon(name,dp(18),mint),null,null,null)
                     })
                 }
@@ -521,8 +537,8 @@ class Home:Activity(),LocationListener{
         if(map.position!=f){map.position=f;map.invalidate()}
         val l=last
         val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
-        val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No GPS fix"
-        telemetry.text=listOfNotNull(if(Session.active)"● Recording" else "West Virginia offline",quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
+        val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "GPS unavailable"
+        telemetry.text=listOfNotNull(if(Session.active)"● Recording" else "WV OFFLINE",quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
         updateStatus()
         val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
         val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"

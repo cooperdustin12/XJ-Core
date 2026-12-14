@@ -40,7 +40,7 @@ public class Nav {
  @Test public void menu(){
   var t=Robolectric.buildActivity(Home.class).setup();
   var v=t.get().getWindow().getDecorView();
-  for(String s:new String[]{"About","Dashboard","Instruments","Live telemetry","Diagnostics","Explore","Saved places","Trails","Trail library","Drive","Emergency","All West Virginia","Radio guide","Internet music","Offline music","Close"}){
+  for(String s:new String[]{"About","Dashboard","Instruments","Vehicle intelligence","Live telemetry","Diagnostics","Explore","Saved places","Trails","Trail library","Drive","Emergency","All West Virginia","Radio guide","Internet music","Offline music","Close"}){
    tap(v,"Menu");var dialog=ShadowDialog.getLatestDialog();tap(dialog.getWindow().getDecorView(),s);
    if(s.equals("About")){tap(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"Copy version details");dismiss();dialog.dismiss();}
   }

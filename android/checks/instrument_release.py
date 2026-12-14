@@ -10,6 +10,6 @@ assert dump("aapt","dump","permissions",old)==dump("aapt","dump","permissions",n
 assert 'dev.xjcore.trail.Instruments' in dump('aapt','dump','xmltree',new,'AndroidManifest.xml') or '.Instruments' in dump('aapt','dump','xmltree',new,'AndroidManifest.xml')
 with zipfile.ZipFile(old) as a,zipfile.ZipFile(new) as b:
     def assets(z):return {s for s in z.namelist() if s.startswith('assets/')}
-    assert assets(a)==assets(b)
+    assert assets(a)<=assets(b) and assets(b)-assets(a)<=set(['assets/relief.bin','assets/relief.webp'])
     for name in assets(a):assert a.read(name)==b.read(name),name
     print("PASS signature, permissions, Instruments and",len(assets(b)),"identical assets")

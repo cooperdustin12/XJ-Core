@@ -140,6 +140,7 @@ class Home:Activity(),LocationListener{
         item("Diagnostics","Calibration, trip history and exports"){
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }
+        item("Vehicle intelligence","Parked vibration and experimental RPM"){open(Vehicle::class.java)}
         group("MAP & TRAILS")
         item("Explore","Search the map and nearby places"){show("Explore")}
         item("Saved places","Favorites and recent destinations"){show("Saved")}
@@ -233,6 +234,26 @@ class Home:Activity(),LocationListener{
             moved={follow=false;manual=true;updateStatus()}
         }
         frame.addView(map)
+        val layer=action("Terrain"){ }
+        layer.setPadding(dp(10),0,dp(10),0)
+        fun toggle(){
+            map.terrain=!map.terrain
+            layer.text=if(map.terrain)"✓ Terrain" else "Terrain"
+            map.invalidate()
+        }
+        layer.setOnClickListener{
+            if(map.relief!=null)toggle() else {
+                layer.isEnabled=false;layer.text="Loading…"
+                Thread{
+                    val result=runCatching{Relief(assets)}.getOrNull()
+                    runOnUiThread{if(!isDestroyed){
+                        layer.isEnabled=true;map.relief=result
+                        if(result!=null)toggle() else layer.text="Retry terrain"
+                    }}
+                }.start()
+            }
+        }
+        frame.addView(layer,FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
         val controls=box().apply{
             background=shape(slate);elevation=dp(3).toFloat()
             addView(action(""){locate()}.apply{
@@ -528,6 +549,11 @@ class Home:Activity(),LocationListener{
             flex(action("Manage trails",true){open(TrailLibrary::class.java)})
             flex(action("Hide overlay"){map.route=null;map.invalidate();trailFile=null;render()})
         }
+        map.route?.let{r->row().flex(action("Elevation profile"){
+            val dem=map.relief
+            if(dem==null)Toast.makeText(this,"Tap Terrain on the map first",Toast.LENGTH_SHORT).show()
+            else dem.profile(this,r)
+        })}
         val files=File(filesDir,"routes").listFiles()?.filter{it.extension=="xjr"}?.sortedByDescending{it.lastModified()}.orEmpty()
         if(files.isEmpty())sheet.addView(label("Import a GPX in Manage trails, or start a recording here.",14,soft))
         for(file in files){

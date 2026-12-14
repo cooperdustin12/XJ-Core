@@ -8,6 +8,13 @@ import kotlin.math.*
 class FieldMap(ctx:Context,val view:Viewport):View(ctx){
     private val tiles=WestVirginia(ctx.assets)
     private val d=resources.displayMetrics.density
+    var relief:Relief?=null
+    var terrain=false
+    private val line=Path()
+    private var cached:Route?=null
+    private var anchor:Mark?=null
+    private var scale=0.0
+    private var sizeKey=0L
     var pins=listOf<Place>()
     var route:Route?=null
     var position:RescueFix?=null
@@ -49,6 +56,7 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         val w=width/d;val h=height/d
         if(w<=0 || h<=0)return
         c.drawColor(0xff101c24.toInt())
+        if(terrain)relief?.draw(c,view.center,view.zoom,w,h)
         val status=tiles.draw(this,c,view.center,view.zoom,w/2,h/2,w,h)
         fun x(p:Mark)=(w/2+view.center.east(p)*view.zoom).toFloat()
         fun y(p:Mark)=(h/2-view.center.north(p)*view.zoom).toFloat()
@@ -57,9 +65,24 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         ink.style=Paint.Style.STROKE;c.drawCircle(w/2,h/2,10f,ink);ink.style=Paint.Style.FILL
         c.drawLine(w/2-6,h/2,w/2+6,h/2,ink);c.drawLine(w/2,h/2-6,w/2,h/2+6,ink)
         route?.let{r->
-            val path=Path()
-            r.points.forEachIndexed{i,p->if(i==0||p.gap)path.moveTo(x(p),y(p)) else path.lineTo(x(p),y(p))}
-            ink.color=r.color;ink.strokeWidth=4f;ink.style=Paint.Style.STROKE;c.drawPath(path,ink)
+            val size=width.toLong()*100000+height
+            if(cached!==r || anchor!=view.center || scale!=view.zoom || sizeKey!=size){
+                line.rewind()
+                val factor=111195*view.zoom
+                val horizontal=factor*cos(Math.toRadians(view.center.lat))
+                var lastX=0f;var lastY=0f
+                for(i in r.points.indices){
+                    val p=r.points[i]
+                    val xx=(w/2+((p.lon-view.center.lon+540)%360-180)*horizontal).toFloat()
+                    val yy=(h/2-(p.lat-view.center.lat)*factor).toFloat()
+                    if(i==0||p.gap)line.moveTo(xx,yy)
+                    else if(i==r.points.lastIndex || r.points[i+1].gap || abs(xx-lastX)>=.5f || abs(yy-lastY)>=.5f)line.lineTo(xx,yy)
+                    else continue
+                    lastX=xx;lastY=yy
+                }
+                cached=r;anchor=view.center;scale=view.zoom;sizeKey=size
+            }
+            ink.color=r.color;ink.strokeWidth=4f;ink.style=Paint.Style.STROKE;c.drawPath(line,ink)
         }
         ink.style=Paint.Style.FILL
         ink.textAlign=Paint.Align.CENTER;ink.textSize=12f;ink.typeface=Typeface.DEFAULT_BOLD
@@ -77,6 +100,11 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         ink.textAlign=Paint.Align.LEFT;ink.textSize=10f;ink.typeface=Typeface.DEFAULT
         ink.color=0xee0d1920.toInt();c.drawRect(0f,h-20,w,h,ink)
         ink.color=0xffa9bac4.toInt();c.drawText("© OpenStreetMap contributors • ODbL",8f,h-6,ink)
+        if(terrain){
+            val value=relief?.feet(view.center)
+            ink.color=Style.ink;c.drawRect(0f,h-38,188f,h-20,ink)
+            ink.color=Style.amber;c.drawText((value?.let{"≈ $it ft"}?:"Outside grid")+"   •   USGS / Mapzen",8f,h-25,ink)
+        }
         if(status.isNotEmpty())c.drawText(status,12f,20f,ink)
         val span=listOf(10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000).lastOrNull{it*view.zoom<74}?:10
         ink.textAlign=Paint.Align.RIGHT

@@ -1,4 +1,6 @@
-# XJ Home 0.9.3 preview
+# XJ Home 0.9.4 preview
+
+Open **Menu** in the upper left for a grouped index. Its header displays the installed Android version name and build code. **About** adds the package and Android release. Copy version details includes no location or trip data. Close returns to the previous map state.
 
 Tap **Dashboard** beside the map status to open the original configurable HUD. Android Back returns to the map. Live also provides Dashboard and Diagnostics. The dashboard requires no active trip for setup or Demo. Run `python3 checks/dashboard.py path/to/app.apk` to check entry points and packaging.
 

@@ -80,6 +80,89 @@ class Home:Activity(),LocationListener{
         sheet.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(6)})
     }
     private fun open(cls:Class<*>)=startActivity(Intent(this,cls))
+    @Suppress("DEPRECATION")
+    private val release by lazy {
+        val info=packageManager.getPackageInfo(packageName,0)
+        val code=if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()
+        "Version ${info.versionName}  ·  Build $code"
+    }
+    private fun menu(){
+        hide()
+        val dialog=Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root=box().apply{setBackgroundColor(ink);setPadding(dp(12),dp(10),dp(12),dp(12))}
+        val head=box(false).apply{gravity=Gravity.CENTER_VERTICAL}
+        head.flex(label("XJ Drive",23).apply{typeface=Typeface.DEFAULT_BOLD})
+        head.addView(action("Close"){dialog.dismiss()})
+        root.addView(head)
+        val about=box(false).apply{
+            gravity=Gravity.CENTER_VERTICAL
+            flex(label(release,14,mint))
+            addView(action("About",true){aboutDrive()})
+        }
+        root.addView(about)
+        val list=box()
+        fun group(name:String){
+            list.addView(label(name,12,mint).apply{letterSpacing=.12f;setPadding(dp(10),dp(18),0,dp(6))})
+        }
+        fun item(name:String,detail:String,go:()->Unit){
+            val tile=box(false).apply{
+                background=shape(slate);gravity=Gravity.CENTER_VERTICAL
+                isFocusable=true
+                val copy=box()
+                copy.addView(label(name,16).apply{typeface=Typeface.DEFAULT_BOLD;setPadding(dp(10),dp(8),0,0)})
+                copy.addView(label(detail,13,soft).apply{setPadding(dp(10),0,0,dp(8))})
+                flex(copy)
+                addView(label("›",24,mint).apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO})
+                setOnClickListener{dialog.dismiss();go()}
+            }
+            list.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(4)})
+        }
+        group("DRIVE & RECORD")
+        item("Dashboard","Live gauges and customizable tiles"){open(MainActivity::class.java)}
+        item("Live telemetry","Record a trail and watch the sensors"){show("Live")}
+        item("Diagnostics","Calibration, trip history and exports"){
+            startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
+        }
+        group("MAP & TRAILS")
+        item("Explore","Search the map and nearby places"){show("Explore")}
+        item("Saved places","Favorites and recent destinations"){show("Saved")}
+        item("Trails","Browse saved routes on the map"){show("Trails")}
+        item("Trail library","Manage recordings and import GPX"){open(TrailLibrary::class.java)}
+        item("Drive","Plan a route with offline road guidance"){open(Drive::class.java)}
+        item("Emergency","Location and SOS tools"){rescue()}
+        group("RADIO & MUSIC")
+        item("Radio guide","Frequencies and West Virginia stations"){show("Radio")}
+        item("Internet music","Stream international stations"){open(Music::class.java)}
+        item("Offline music","Play Campfire Sessions without service"){open(Campfire::class.java)}
+        root.addView(ScrollView(this).apply{addView(list)},LinearLayout.LayoutParams(-1,0,1f))
+        dialog.setContentView(root)
+        dialog.show()
+        dialog.window?.apply{
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setLayout(min(dp(480),resources.displayMetrics.widthPixels-dp(16)),WindowManager.LayoutParams.MATCH_PARENT)
+        }
+    }
+    private fun aboutDrive(){
+        val name=applicationInfo.loadLabel(packageManager).toString()
+        val summary="$name\n$release\n$packageName\nAndroid ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        val info=box().apply{
+            setBackgroundColor(ink);setPadding(dp(12),dp(12),dp(12),dp(12))
+            addView(label(name,21))
+            addView(label(release,17,mint))
+            addView(label("PACKAGE",12,soft))
+            addView(label(packageName,14).apply{setTextIsSelectable(true)})
+            addView(label("DEVICE SOFTWARE",12,soft))
+            addView(label(summary.substringAfterLast('\n')))
+            addView(label("Copy includes only the app name, version, build, package and Android version.",13,soft))
+            addView(action("Copy version details",true){
+                getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("XJ Drive",summary))
+                if(Build.VERSION.SDK_INT<33)Toast.makeText(this@Home,"Version details copied",Toast.LENGTH_SHORT).show()
+            })
+        }
+        AlertDialog.Builder(this).setTitle("About XJ Drive").setView(ScrollView(this).apply{addView(info)})
+            .setPositiveButton("Done",null).show()
+    }
     private fun hide(){
         query.clearFocus()
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(query.windowToken,0)
@@ -101,7 +184,7 @@ class Home:Activity(),LocationListener{
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         }
         val top=box(false).apply{setPadding(dp(8),dp(5),dp(8),dp(5));gravity=Gravity.CENTER_VERTICAL}
-        top.addView(label("XJ",21,mint).apply{typeface=Typeface.DEFAULT_BOLD})
+        top.addView(action("Menu"){menu()}.apply{minHeight=dp(48)})
         query=EditText(this).apply{
             setSingleLine();textSize=15f;setHintTextColor(soft);setTextColor(Color.WHITE)
             background=shape(slate);setPadding(dp(14),0,dp(8),0);minHeight=dp(46)

@@ -114,7 +114,7 @@ class Home:Activity(),LocationListener{
                 gravity=Gravity.CENTER_VERTICAL
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 val symbol=when(name){
-                    "Dashboard"->"Gauge";"Live telemetry","Diagnostics"->"Live"
+                    "Dashboard","Instruments"->"Gauge";"Live telemetry","Diagnostics"->"Live"
                     "Trails","Trail library"->"Trails";"Saved places"->"Saved"
                     "Drive"->"Drive";"Emergency"->"Emergency";"Radio guide"->"Radio"
                     "Internet music","Offline music"->"Music";else->"Explore"
@@ -136,6 +136,7 @@ class Home:Activity(),LocationListener{
         group("DRIVE & RECORD")
         item("Dashboard","Live gauges and customizable tiles"){open(MainActivity::class.java)}
         item("Live telemetry","Record a trail and watch the sensors"){show("Live")}
+        item("Instruments","Satellites, motion and device report"){open(Instruments::class.java)}
         item("Diagnostics","Calibration, trip history and exports"){
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }

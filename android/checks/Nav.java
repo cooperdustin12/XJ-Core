@@ -40,7 +40,7 @@ public class Nav {
  @Test public void menu(){
   var t=Robolectric.buildActivity(Home.class).setup();
   var v=t.get().getWindow().getDecorView();
-  for(String s:new String[]{"About","Dashboard","Live telemetry","Diagnostics","Explore","Saved places","Trails","Trail library","Drive","Emergency","All West Virginia","Radio guide","Internet music","Offline music","Close"}){
+  for(String s:new String[]{"About","Dashboard","Instruments","Live telemetry","Diagnostics","Explore","Saved places","Trails","Trail library","Drive","Emergency","All West Virginia","Radio guide","Internet music","Offline music","Close"}){
    tap(v,"Menu");var dialog=ShadowDialog.getLatestDialog();tap(dialog.getWindow().getDecorView(),s);
    if(s.equals("About")){tap(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"Copy version details");dismiss();dialog.dismiss();}
   }
@@ -58,6 +58,7 @@ public class Nav {
   tap(root,"‹ Back");Assert.assertTrue(a.isFinishing());
   c.pause().stop().destroy();
  }
+ @Test public void instruments(){screen(Instruments.class,"System","Hardware","Motion","Clear both references","Sky");}
  @Test public void trails(){screen(TrailLibrary.class,"Import GPX","Save trip","Load map","−","+","Find place","All WV","SOS","Map info","Layers");}
  @Test public void hud(){screen(MainActivity.class,"Diag","HUD","Trails","Drive","Radio","SOS");}
  @Test public void drive(){screen(Drive.class,"Search","SOS","From GPS");}

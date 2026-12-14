@@ -16,6 +16,20 @@ import java.util.Locale
 import kotlin.math.*
 
 class MainActivity : Activity() {
+    private lateinit var hud:Hud
+    private lateinit var switcher:LinearLayout
+    private lateinit var recordButton:Button
+    private var dash=true
+    private fun navigate(show:Boolean){
+        dash=show
+        hud.visibility=if(show)View.VISIBLE else View.GONE
+        switcher.getChildAt(0).visibility=if(show)View.GONE else View.VISIBLE
+        recordButton.visibility=if(show)View.VISIBLE else View.GONE
+        val nav=switcher.getChildAt(2) as LinearLayout
+        nav.getChildAt(0).alpha=if(show)1f else .55f
+        nav.getChildAt(1).alpha=if(show).55f else 1f
+        if(show)hud.tick()
+    }
     private val gps by lazy { getSystemService(LocationManager::class.java) }
     private val log get()=Session.selected?:File(filesDir,"track.csv")
     private lateinit var history:Button
@@ -41,9 +55,11 @@ class MainActivity : Activity() {
                 val gpsState=if(Session.fixTime==0L)"Waiting for GPS" else if(now-Session.fixTime>6000000000L)"GPS stale • last fix shown" else "GPS live"
                 panel.text=listOf(gpsState,Session.gyro.display(now),Session.accel.display(now),Session.baseline.message).joinToString("\n")
             }
+            if(dash)hud.tick()
             panel.postDelayed(this,250)
         }
     }
+    private var resumeHud=false
     private var exporting=false
     private lateinit var status: TextView
     private lateinit var stats: TextView
@@ -89,8 +105,44 @@ class MainActivity : Activity() {
                 v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i
             }
         }
-        setContentView(scroll)
-        left.label("XJ   /   HORIZON     •     0.4.0      +      OFFLINE",14,mint)
+        scroll.setOnApplyWindowInsetsListener(null)
+        switcher=box().apply{
+            setBackgroundColor(ink)
+            setOnApplyWindowInsetsListener{v,i->
+                v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom)
+                i
+            }
+        }
+        hud=Hud(this)
+        switcher.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        switcher.addView(hud,LinearLayout.LayoutParams(-1,0,1f))
+        val nav=LinearLayout(this)
+        fun tab(label:String,fn:()->Unit)=Button(this).apply{
+            text=label
+            textSize=14f
+            isAllCaps=false
+            setTextColor(mint)
+            setBackgroundColor(ink)
+            setPadding(0,0,0,0)
+            setOnClickListener{fn()}
+            nav.addView(this,LinearLayout.LayoutParams(0,dp(52),1f))
+        }
+        tab("Trail HUD"){navigate(true)}
+        tab("Diagnostics"){navigate(false)}
+        recordButton=tab("Start trail"){
+            if(recording)stopService(Intent(this,TrailService::class.java))
+            else {
+                navigate(false)
+                resumeHud=true
+                begin()
+            }
+        }
+        recordButton.setBackgroundColor(0xffcaf66c.toInt())
+        recordButton.setTextColor(ink)
+        switcher.addView(nav)
+        setContentView(switcher)
+        navigate(state?.getBoolean("dash")?:true)
+        left.label("XJ   /   HORIZON     •     0.4.1      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)
@@ -210,6 +262,9 @@ class MainActivity : Activity() {
         if(info.reboundMeters>0)detail.append(String.format(Locale.US,
             "\nGPS rebound excluded  •  %.1f m",info.reboundMeters))
         start.text=if(recording)"Stop & save" else "Start new trail"
+        recordButton.text=if(recording)"Stop & save" else "Start trail"
+        recordButton.isEnabled=!exporting
+        if(resumeHud && recording){resumeHud=false;navigate(true)}
         start.isEnabled=!exporting
         clear.isEnabled=!exporting&&!recording&&log.exists()
         save.isEnabled=!exporting&&!recording&&points.isNotEmpty()
@@ -272,7 +327,7 @@ class MainActivity : Activity() {
         if(Session.message.isNotEmpty())Session.listener?.invoke()
     }
     override fun onStop(){panel.removeCallbacks(pulse);Session.listener=null;super.onStop()}
-    override fun onSaveInstanceState(out:Bundle){out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
+    override fun onSaveInstanceState(out:Bundle){out.putBoolean("dash",dash);out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
         if(request!=9 && request!=10 && request!=11)return

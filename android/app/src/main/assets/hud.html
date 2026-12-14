@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset=utf-8>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>XJ Trail HUD</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1012;color:#eff4ed;margin:0;font:14px Arial,sans-serif;--lime:#caf66c;--line:#334043;--dim:#a4b1b1;--ice:#76f4e6;font-variant-numeric:tabular-nums}button,select{border:1px solid var(--line);border-radius:9px;background:#1a2225;color:inherit;font:inherit;font-weight:600;min-height:42px;padding:0 12px}button:active{background:#395052}main{padding:12px;max-width:1250px;margin:auto}header,.row,.tag{display:flex;align-items:center;gap:8px}header{margin:0 0 10px}header b{font-size:22px;letter-spacing:-1px;font-style:italic;color:var(--lime)}header span,.label,.tag{font:bold 10px Arial;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}header span{margin-right:auto}#state{color:var(--lime);letter-spacing:1px;font-size:11px;font-weight:bold}#edit{display:flex;align-items:center;gap:7px}
+#layout{display:grid;gap:10px;grid-template-areas:"dial" "route" "slots"}section,.tile{position:relative;background:#131b1e;border:1px solid #293438;border-radius:15px;overflow:hidden}#dial{grid-area:dial;min-height:208px;background:radial-gradient(ellipse at 50% 80%,#273329,#11191a 72%)}#route{grid-area:route;min-height:194px}canvas{position:absolute;width:100%;height:100%}#slots{grid-area:slots;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{display:flex;flex-direction:column;justify-content:center;align-items:start;text-align:left;min-height:83px;padding:11px 14px}.value{font-size:clamp(22px,6vw,31px);letter-spacing:-.8px;font-weight:bold;margin-top:6px;white-space:nowrap}.unit{font-size:12px;color:var(--dim);margin-left:5px;letter-spacing:0}.tag{position:absolute;left:14px;top:13px;right:14px;justify-content:space-between;pointer-events:none}.tag b{color:var(--ice)}#hint{margin:11px 3px;color:var(--dim);font-size:12px;line-height:1.45}#sheet{position:fixed;inset:0;background:#050709bc;z-index:2;overflow:auto;padding:14px}aside{max-width:440px;margin:auto;background:#162024;padding:18px;border-radius:18px;border:1px solid #415052}aside .row{justify-content:space-between;margin:8px 0}h2{margin:0;font-size:20px}label{display:flex;align-items:center;gap:9px;min-height:42px}select{width:65%}input{accent-color:var(--lime);width:19px;height:19px}#done{background:var(--lime);color:#122019}#course{color:var(--lime)}[hidden]{display:none!important}#layout.single{grid-template-areas:"dial" "route" "slots";grid-template-columns:1fr}#layout.single section{min-height:clamp(215px,45vh,380px)}
+@media(min-width:600px){#layout{grid-template-columns:1fr 1.18fr;grid-template-areas:"dial route" "slots slots"}#slots{grid-template-columns:repeat(4,minmax(0,1fr))}section{height:clamp(175px,calc(100vh - 214px),390px)}#dial,#route{min-height:165px}.value{font-size:clamp(21px,3.2vw,31px)}}
+@media(max-height:420px) and (min-width:600px){main{padding:6px 10px}header{margin-bottom:5px}.tile{min-height:64px;padding:6px 10px}.value{margin-top:3px}section{height:calc(100vh - 138px)}#dial,#route{min-height:145px}#hint{margin:5px}}
+</style>
+<main><header><b>XJ</b><span>Trail HUD</span><div id="state">READY</div><button id="demo">Demo</button><button id="edit"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M0 4h16M0 12h16M5 1v6M11 9v6"/></svg>Edit</button></header>
+<div id="layout">
+<section id="dial"><canvas id="gauge" aria-label="Speed and GPS course"></canvas></section>
+<section id="route"><canvas id="map" aria-label="North-up GPS path"></canvas><div class="tag">Trail trace <b id="scale"></b></div></section>
+<div id="slots"></div></div>
+<div id="hint"></div></main>
+<div id="sheet" hidden><aside><div class="row"><h2>Customize HUD</h2><button id="done">Done</button></div>
+<label><input id="showDial" type="checkbox"> Speed &amp; GPS course</label>
+<label><input id="showMap" type="checkbox"> North-up trail trace</label>
+<label><input id="metric" type="checkbox"> Metric units</label>
+<div id="choices"></div><button id="reset">Restore defaults</button></aside></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),lime='#caf66c',ice='#76f4e6',dim='#a4b1b1'
+const defaults={dial:true,map:true,metric:false,keys:['clock','distance','elapsed','accuracy']}
+const labels={clock:'Local time',distance:'Trip distance',elapsed:'Trip time',accuracy:'GPS accuracy',speed:'Speed',course:'GPS course',pitch:'Pitch · est.',roll:'Roll · est.',fixes:'GPS fixes',moving:'Moving time',none:'Hidden'}
+let cfg=JSON.parse(JSON.stringify(defaults)),data={active:false},demo=false,trail=[],sim=[],start=0
+try{cfg=JSON.parse(localStorage.hud41)||cfg}catch(e){}
+const copy=x=>JSON.parse(JSON.stringify(x))
+function setup(){
+ $('showMap').checked=cfg.map;$('showDial').checked=cfg.dial;$('metric').checked=cfg.metric
+ $('choices').replaceChildren();$('slots').replaceChildren()
+ cfg.keys.forEach((k,i)=>{
+ let r=document.createElement('div');r.className='row';r.textContent='Slot '+(i+1)
+ let s=document.createElement('select');s.setAttribute('aria-label',r.textContent)
+ for(let [id,name] of Object.entries(labels))s.add(new Option(name,id,false,id===k))
+ s.onchange=()=>{cfg.keys[i]=s.value;save()};r.append(s);$('choices').append(r)
+ if(k==='none')return
+ let b=document.createElement('button');b.className='tile';b.innerHTML='<span class="label">'+labels[k]+'</span><span class="value" id="v'+i+'"></span>'
+ b.onclick=()=>{$('sheet').hidden=false;s.focus()};$('slots').append(b)
+ })
+ $('dial').hidden=!cfg.dial;$('route').hidden=!cfg.map;$('layout').className=cfg.dial&&cfg.map?'':'single'
+}
+function save(){if(!cfg.map&&!cfg.dial&&cfg.keys.every(k=>k==='none'))cfg.dial=true
+ try{localStorage.hud41=JSON.stringify(cfg)}catch(e){}setup();render()}
+$('showDial').onchange=e=>{cfg.dial=e.target.checked;save()}
+$('showMap').onchange=e=>{cfg.map=e.target.checked;save()}
+$('metric').onchange=e=>{cfg.metric=e.target.checked;save()}
+$('reset').onclick=()=>{cfg=copy(defaults);save()}
+$('edit').onclick=()=>$('sheet').hidden=false
+$('done').onclick=()=>$('sheet').hidden=true
+$('demo').onclick=()=>{if(data.active)return;demo=!demo;start=Date.now();render()}
+window.live=(v)=>{data=v;if(v.active)demo=false;if(v.path)trail=v.path;render()}
+function surface(id){
+ let c=$(id),w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio,3)
+ if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+ let ctx=c.getContext('2d');ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h)
+ return [ctx,w,h]
+}
+function text(c,t,x,y,size,color='#f4f7f1',weight=700){
+ c.fillStyle=color;c.font=weight+' '+size+'px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)
+}
+function line(c,x,y,a,b,col,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+const dir=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]
+const bearing=d=>d==null?'—':dir(d)+' '+(Math.round(d)%360)+'°'
+function gauge(speed,course){
+ let [c,w,h]=surface('gauge'),x=w/2,cy=h*.75,r=Math.min(h*.62,w*.425)
+ for(let i=0;i<=60;i++){
+ let a=Math.PI*(1+i/60),u=Math.cos(a),v=Math.sin(a),len=i%5?6:13
+ line(c,x+r*u,cy+r*v,x+(r-len)*u,cy+(r-len)*v,speed!=null&&i<=speed*0.6?lime:'#425151',i%5?2:3)
+ }
+ text(c,'S P E E D',x,cy-r*.74,10,dim)
+ text(c,speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),x,cy-r*.35,r*.68)
+ text(c,cfg.metric?'KM/H':'MPH',x,cy+r*.055,11,lime)
+ let b=h-17
+ if(h<210)b=h-12
+ text(c,'GPS  /  '+bearing(course),x,b,13,course==null?dim:lime)
+ for(let i=0;i<5;i++)for(let k of [-1,1])line(c,x+k*(69+i*10),b-3,x+k*(69+i*10),b+3,'#455651')
+}
+function vehicle(c,x,y,d){
+ c.save();c.translate(x,y);c.rotate((d||0)*Math.PI/180)
+ let g=c.createRadialGradient(0,0,3,0,0,34);g.addColorStop(0,'#66ffea77');g.addColorStop(1,'#66ffea00');c.fillStyle=g;c.fillRect(-35,-35,70,70)
+ if(d==null){c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.strokeStyle=ice;c.stroke();text(c,'XJ',0,0,11,ice);c.restore();return}
+ c.beginPath();c.moveTo(-16,-24);c.lineTo(0,-37);c.lineTo(16,-24);c.strokeStyle=lime;c.lineWidth=3;c.stroke()
+ c.fillStyle='#0b2226';c.strokeStyle=ice;c.lineWidth=1.4
+ for(let i of [-1,1])for(let j of [-1,1]){c.fillRect(i*11-2,j*11-5,4,10);c.strokeRect(i*11-2,j*11-5,4,10)}
+ c.fillRect(-10,-19,20,38);c.strokeRect(-10,-19,20,38)
+ c.fillStyle='#347e79';c.fillRect(-8,-10,16,6);c.fillRect(-8,11,16,4)
+ for(let j=-6;j<9;j+=4)line(c,j,-2,j,9,ice,.6)
+ line(c,-8,-16,8,-16,lime,2);c.restore()
+}
+function route(path,d){
+ const [c,w,h]=surface('map'),cx=w/2,cy=h/2
+ c.fillStyle='#101b20';c.fillRect(0,0,w,h)
+ for(let i=0;i<w;i+=26)line(c,i,0,i,h,'#1c3036')
+ for(let i=0;i<h;i+=26)line(c,0,i,w,i,'#1c3036')
+ text(c,'N',22,52,11,ice);line(c,22,32,22,43,ice,2)
+ if(!path.length){$('scale').textContent='NORTH UP';text(c,'Awaiting a GPS trail',cx,cy,15,dim);return}
+ let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity
+ for(let [x,y] of path){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y)}
+ const s=Math.min((w-100)/Math.max(60,r-l),(h-95)/Math.max(60,t-b))
+ const pt=([x,y])=>[cx+(x-(r+l)/2)*s,cy+12-(y-(b+t)/2)*s]
+ c.lineJoin='round';c.lineCap='round';c.beginPath()
+ path.forEach((q,i)=>{let [x,y]=pt(q);if(!i||q[2])c.moveTo(x,y);else c.lineTo(x,y)})
+ for(let [width,col] of [[10,'#78efda18'],[4,ice]]){c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+ let [x,y]=pt(path[0]);c.fillStyle=lime;c.fillRect(x-4,y-4,8,8)
+ vehicle(c,...pt(path[path.length-1]),d)
+ let m=10**Math.floor(Math.log10(85/s));if(m*s<16)m*=5;else if(m*s<32)m*=2
+ line(c,14,h-14,14+m*s,h-14,dim,2)
+ $('scale').textContent=cfg.metric?m+' M':Math.round(m*3.28084)+' FT'
+ text(c,'AUTO',w-28,h-14,9,dim)
+}
+const duration=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(v=>String(v).padStart(2,'0')).join(':')
+function render(){
+ let v=data,path=trail
+ if(demo){
+ let sec=(Date.now()-start)/1000,n=215+Math.floor(sec*3)%75
+ path=[]
+ for(let i=0;i<=n;i++)path.push([i*4+Math.sin(i*.071)*58,1.65*i+Math.sin(i*.043)*113+Math.sin(i*.12)*22])
+ let [x,y]=path[n],[a,b]=path[n-1]
+ v={speed:12+3*Math.sin(sec*.32),course:(Math.atan2(x-a,y-b)*180/Math.PI+360)%360,elapsed:1125+sec,distance:10540+sec*11,accuracy:4,pitch:4*Math.sin(sec*.4),roll:5*Math.cos(sec*.3),fixes:562,moving:956+sec}
+ }
+ $('demo').disabled=!!data.active;$('demo').hidden=!!data.active;$('demo').textContent=demo?'Exit demo':'Demo'
+ $('state').textContent=demo?'SIMULATED':v.active?(v.fresh?'● LIVE':v.fixes?'GPS STALE':'ACQUIRING'):'READY'
+ $('state').style.color=demo||v.active&&!v.fresh?'#ffbc71':lime
+ let speed=v.speed==null?null:v.speed*2.236936,d=v.course,dist=v.distance
+ if(cfg.dial)gauge(speed,d)
+ if(cfg.map)route(path,d)
+ const angle=k=>k==null?'—':k.toFixed(1)+'°'
+ let vals={clock:[new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})],distance:[dist==null?'—':(dist/(cfg.metric?1000:1609.344)).toFixed(2),cfg.metric?'km':'mi'],elapsed:[duration(v.elapsed||0)],moving:[duration(v.moving||0)],speed:[speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),cfg.metric?'km/h':'mph'],course:[bearing(d)],accuracy:[v.accuracy==null?'—':'±'+Math.round(v.accuracy*(cfg.metric?1:3.28084)),cfg.metric?'m':'ft'],pitch:[angle(v.pitch)],roll:[angle(v.roll)],fixes:[v.fixes||0]}
+ cfg.keys.forEach((k,i)=>{if(k==='none')return;let [value,unit]=vals[k];$('v'+i).innerHTML=value+(unit?'<span class="unit">'+unit+'</span>':'')})
+ $('hint').textContent=demo?'Simulated readings • nothing recorded.':!v.active?'Start a trail for live readings. Tap a tile to customize.':(v.mount?'Mount':'Phone')+' tilt • '+v.health+'   /   '+(d==null?'Course requires movement and a fresh fix.':'GPS course • north up • trace only.')
+}
+setup();render();window.onresize=render;setInterval(()=>{if(demo)render()},350)
+</script></html>

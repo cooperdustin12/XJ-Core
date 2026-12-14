@@ -9,6 +9,8 @@ import java.io.File
 
 // All callbacks and session state run on the main looper.
 object Session {
+    var since=0L
+    var course:Float?=null
     var tilt=Tilt()
     var mountRequested=false
     var gyro=Channel("Gyro","°/s")
@@ -39,7 +41,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private fun screen(){
         val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
         val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
-        row("0.4.0,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.4.1,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
     }
     private fun startMotion(){
         Session.tilt=Tilt()
@@ -66,7 +68,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.4.0,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.4.1,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
         registerReceiver(displayEvents,android.content.IntentFilter().apply{
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -102,18 +104,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         if(gyro)window.add(t,v)
         try {
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.4.0,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.4.1,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
                 Session.tilt.bias=Vec(it[0],it[1],it[2])
                 if(Session.mountRequested){
                     Session.mountRequested=false
                     if(Session.tilt.mount(t)){
                         val up=Session.tilt.up!!
-                        row("0.4.0,mount_up,$t,${up.x},${up.y},${up.z},")
+                        row("0.4.1,mount_up,$t,${up.x},${up.y},${up.z},")
                         Session.baseline.message="Mount zero saved for this trail"
                     }else Session.baseline.message="Mount rejected • face screen upward and retry"
                 }
-                row("0.4.0,bias_rad_s,$t,${it.joinToString(",")},")
+                row("0.4.1,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -136,7 +138,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Horizon").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Trail HUD").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
             startForeground(31,note)
@@ -145,6 +147,8 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             log=File.createTempFile("ride-",".csv",filesDir)
             Session.selected=log
             Session.points.clear()
+            Session.since=SystemClock.elapsedRealtime()
+            Session.course=null
             Session.active=true
             startMotion()
             Session.show("Acquiring GPS • find open sky")
@@ -161,10 +165,11 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.4.0,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.4.1,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()
+        Session.course=loc.bearing.takeIf {loc.hasBearing() && it.isFinite() && (!loc.hasBearingAccuracy() || loc.bearingAccuracyDegrees<=35f)}
         Session.points.add(f)
         Session.show("Recording   •   ${Session.points.size} fixes")
     }

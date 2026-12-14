@@ -41,7 +41,23 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private fun screen(){
         val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
         val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
-        row("0.10.0,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.10.1,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+    }
+    private val extras=mapOf(
+        Sensor.TYPE_GRAVITY to "gravity_m_s2", Sensor.TYPE_LINEAR_ACCELERATION to "linear_m_s2",
+        Sensor.TYPE_MAGNETIC_FIELD to "magnetic_uT", Sensor.TYPE_PRESSURE to "pressure_hPa")
+    private val previous=mutableMapOf<Int,Long>()
+    private val satellites=object:GnssStatus.Callback(){
+        override fun onSatelliteStatusChanged(s:GnssStatus){
+            if(!Session.active || writer==null)return
+            val all=mutableSetOf<Pair<Int,Int>>();val used=mutableSetOf<Pair<Int,Int>>()
+            for(i in 0 until s.satelliteCount){
+                val id=s.getConstellationType(i) to s.getSvid(i)
+                all.add(id);if(s.usedInFix(i))used.add(id)
+            }
+            try{row("0.10.1,gnss_counts,${SystemClock.elapsedRealtimeNanos()},${all.size},${used.size},${s.satelliteCount},")}
+            catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
+        }
     }
     private fun startMotion(){
         Session.tilt=Tilt()
@@ -68,13 +84,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.10.0,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.10.1,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
         registerReceiver(displayEvents,android.content.IntentFilter().apply{
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         })
         screen()
+        previous.clear()
+        for(type in extras.keys)runCatching{
+            manager.getDefaultSensor(type)?.let{manager.registerListener(this,it,if(type==6)500000 else 100000)}
+        }
+        runCatching{gps.registerGnssStatusCallback(satellites,Handler(Looper.getMainLooper()))}
         writer?.flush()
     }
     private fun row(value:String){
@@ -85,6 +106,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
     }
     private fun stopGyro(){
+        runCatching{gps.unregisterGnssStatusCallback(satellites)}
         runCatching { unregisterReceiver(displayEvents) }
         runCatching { sensors?.unregisterListener(this) }
         runCatching { writer?.close() }.onFailure { Session.error="Motion file close failed" }
@@ -94,6 +116,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int){}
     override fun onSensorChanged(event:SensorEvent){
         if(!Session.active)return
+        val type=event.sensor.type
+        extras[type]?.let{kind->
+            val t=event.timestamp
+            val v=event.values
+            val pressure=type==Sensor.TYPE_PRESSURE
+            if(t-(previous[type]?:0L)<(if(pressure)450000000L else 90000000L) ||
+                v.size<(if(pressure)1 else 3) || v.any{!it.isFinite()})return
+            previous[type]=t
+            val fields=if(pressure)"${v[0]},," else "${v[0]},${v[1]},${v[2]}"
+            try{row("0.10.1,$kind,$t,$fields,")}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
+            return
+        }
         val gyro=event.sensor.type==Sensor.TYPE_GYROSCOPE
         val c=if(gyro)Session.gyro else Session.accel
         val v=event.values
@@ -104,18 +138,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         if(gyro)window.add(t,v)
         try {
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.10.0,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.10.1,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
                 Session.tilt.bias=Vec(it[0],it[1],it[2])
                 if(Session.mountRequested){
                     Session.mountRequested=false
                     if(Session.tilt.mount(t)){
                         val up=Session.tilt.up!!
-                        row("0.10.0,mount_up,$t,${up.x},${up.y},${up.z},")
+                        row("0.10.1,mount_up,$t,${up.x},${up.y},${up.z},")
                         Session.baseline.message="Mount zero saved for this trail"
                     }else Session.baseline.message="Mount rejected • face screen upward and retry"
                 }
-                row("0.10.0,bias_rad_s,$t,${it.joinToString(",")},")
+                row("0.10.1,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -165,7 +199,10 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.10.0,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.10.1,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            val alt=loc.altitude.takeIf{loc.hasAltitude() && it.isFinite()}?.toString().orEmpty()
+            val vertical=loc.verticalAccuracyMeters.takeIf{loc.hasVerticalAccuracy() && it.isFinite()}?.toString().orEmpty()
+            row("0.10.1,fix_quality,${loc.elapsedRealtimeNanos},$alt,$vertical,${loc.accuracy},${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()

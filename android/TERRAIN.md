@@ -11,3 +11,11 @@ Menu → Vehicle intelligence runs in the foreground. Test parked only with a se
 PulseCheck.kt replays motion CSVs using timestamps and tests synthetic rate limits. Run with Pulse.kt on the JVM. The datasets used to tune these checks are private. Results are in-sample. Repeat independently before relying on thresholds. Compare against synchronized OBD readings later. Test unavailable sensors, screen lock and returning to the view. The prior recording schema is preserved. The new spectrum and events are not persisted to track exports.
 
 Comparative backlog from public onX feature descriptions: offline region selection, route editing, 3D terrain, land access data, dated condition reports. Require provenance, update times and offline availability indicators before exposing access or closure information.
+
+## 0.10.1
+
+Terrain → Areas can save one 3-by-3 block of zoom 12 Terrarium tiles around a WV crosshair. This sends tile IDs to AWS only on explicit request. A validated replacement is saved in app-private storage. Show saved returns to its center. Base shading remains unchanged. Detail elevations (~30 m grid spacing) feed the crosshair and profile. At close zoom, contours also use that grid. The 500/200/100 ft line intervals reflect scale, not surveyed accuracy. Expect discontinuities at grid edges.
+
+Trails → Plan route uses straight segments between crosshair positions. Undo, fit, preview profile and name up to 100 points. Confirm access and actual road alignment independently. Exit leaves a resumable in-memory draft. Save before closing. Land ownership and seasonal restrictions are not included.
+
+The motion CSV keeps seven columns. Optional gravity_m_s2, linear_m_s2, magnetic_uT rows use x/y/z in phone axes. pressure_hPa uses x only. fix_quality x/y/z are ellipsoid altitude, vertical accuracy and horizontal accuracy in meters. gnss_counts x/y/z are distinct satellites reported, distinct satellites used, and signal count at callback time. Missing fields mean unavailable. Match by elapsed_ns rather than row order. No ECU data. The ZIP includes location data in track.gpx.

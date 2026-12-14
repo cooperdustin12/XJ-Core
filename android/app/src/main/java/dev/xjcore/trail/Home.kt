@@ -16,6 +16,7 @@ import java.util.Locale
 import org.json.JSONArray
 import kotlin.math.*
 
+private val downloading=java.util.concurrent.atomic.AtomicBoolean()
 class Home:Activity(),LocationListener{
     private val mint=Style.amber
     private val ink=Style.ink
@@ -235,9 +236,14 @@ class Home:Activity(),LocationListener{
         }
         frame.addView(map)
         val layer=action("Terrain"){ }
+        val detailFile=File(filesDir,"terrain12.dat")
+        val areas=action("Areas"){terrainArea(detailFile)}
+        areas.visibility=View.GONE
+        areas.setPadding(dp(9),0,dp(9),0)
         layer.setPadding(dp(10),0,dp(10),0)
         fun toggle(){
             map.terrain=!map.terrain
+            areas.visibility=if(map.terrain)View.VISIBLE else View.GONE
             layer.text=if(map.terrain)"✓ Terrain" else "Terrain"
             map.invalidate()
         }
@@ -245,7 +251,7 @@ class Home:Activity(),LocationListener{
             if(map.relief!=null)toggle() else {
                 layer.isEnabled=false;layer.text="Loading…"
                 Thread{
-                    val result=runCatching{Relief(assets)}.getOrNull()
+                    val result=runCatching{Relief(assets).also{it.detail=runCatching{Detail.read(detailFile)}.getOrNull()}}.getOrNull()
                     runOnUiThread{if(!isDestroyed){
                         layer.isEnabled=true;map.relief=result
                         if(result!=null)toggle() else layer.text="Retry terrain"
@@ -253,7 +259,7 @@ class Home:Activity(),LocationListener{
                 }.start()
             }
         }
-        frame.addView(layer,FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
+        frame.addView(box(false).apply{addView(layer);addView(areas)},FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
         val controls=box().apply{
             background=shape(slate);elevation=dp(3).toFloat()
             addView(action(""){locate()}.apply{
@@ -301,6 +307,9 @@ class Home:Activity(),LocationListener{
         }
         setContentView(root)
         if(b!=null){
+            b.getDoubleArray("plan")?.let{for(i in it.indices step 2)draft.add(Mark(it[i],it[i+1]))}
+            planning=b.getBoolean("planning")
+            if(b.getBoolean("terrain"))layer.performClick()
             if(b.containsKey("anchorLat"))anchor=Mark(b.getDouble("anchorLat"),b.getDouble("anchorLon"))
             viewport.center=Mark(b.getDouble("lat"),b.getDouble("lon"));viewport.zoom=b.getDouble("zoom")
             manual=b.getBoolean("manual");follow=b.getBoolean("follow")
@@ -383,6 +392,7 @@ class Home:Activity(),LocationListener{
             tab.setCompoundDrawablesWithIntrinsicBounds(null,MapIcon(tab.text.toString(),dp(21),tint),null,null)
         }
         updateStatus();map.invalidate()
+        if(section!="Trails" && planning){planning=false;map.route=null;map.pins=emptyList()}
         val p=selected
         if(p!=null){
             map.pins=listOf(p)
@@ -407,6 +417,7 @@ class Home:Activity(),LocationListener{
             }
             return
         }
+
         if(section=="Radio"){radioPanel(term);return}
         if(section=="Trails"){trails(term);return}
         if(section=="Live"){
@@ -543,7 +554,75 @@ class Home:Activity(),LocationListener{
         }
     }
     private fun recorder(){row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})}
+    private fun terrainArea(file:File){
+        val dem=map.relief?:return
+        val point=viewport.center
+        val old=dem.detail
+        val dialog=AlertDialog.Builder(this).setTitle("Offline terrain")
+            .setMessage((if(old!=null)"One area saved • "+(if(old.feet(point)!=null)"inside" else "outside")+" crosshair coverage" else "Statewide base ready")+
+                "\n\nSave roughly 14 × 14 miles around the crosshair. Zoom in to see finer contours. The request sends tile locations to AWS. A successful download replaces the previous detail area.\n\nApproximate terrain only. No road access or clearance information. USGS via Mapzen / AWS.")
+            .setNegativeButton("Close",null)
+        if(old!=null)dialog.setNeutralButton("Show saved"){_,_->
+            follow=false;manual=true;viewport.center=Mark((old.north+old.south)/2,(old.west+old.east)/2)
+            viewport.zoom=.28;map.invalidate();updateStatus()
+        }
+        dialog.setPositiveButton(if(old==null)"Download" else "Replace"){_,_->
+            if(dem.base.feet(point)==null){notice("Center the map inside the WV grid");return@setPositiveButton}
+            if(!downloading.compareAndSet(false,true)){notice("Download already running");return@setPositiveButton}
+            notice("Downloading nine elevation tiles…")
+            Thread{
+                val result=try{runCatching{Detail.download(point,file)}.getOrNull()}finally{downloading.set(false)}
+                runOnUiThread{if(!isDestroyed){
+                    if(result==null)notice("Download failed • existing terrain retained")
+                    else{dem.detail=result;map.invalidate();notice("Area saved • zoom in for detail")}
+                }}
+            }.start()
+        }.show()
+    }
+    private fun notice(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
+    private val draft=mutableListOf<Mark>()
+    private var planning=false
+    private fun planner(){
+        val line=if(draft.size>=2)Route("Draft",Style.amber,draft.toList()) else null
+        map.route=line;map.pins=draft.mapIndexed{i,p->Place("Point ${i+1}","Planned waypoint",p)}
+        map.invalidate()
+        sheet.addView(label("Straight lines   •   ${draft.size} points   •   %.2f mi".format(Locale.US,(line?.length?:0.0)/1609.344),15,mint))
+        sheet.addView(label("Pan to a point and add it. Check roads and access separately.",13,soft))
+        row().apply{
+            flex(action("Add here",true){
+                val p=viewport.center
+                if(draft.size>=100)notice("100 point limit")
+                else if(draft.lastOrNull()?.distance(p)?.let{it<2}==true)notice("Move the crosshair first")
+                else{draft.add(p);render()}
+            })
+            flex(action("Undo"){if(draft.isNotEmpty()){draft.removeAt(draft.lastIndex);render()}})
+            flex(action("Exit"){planning=false;map.route=null;map.pins=emptyList();render()})
+        }
+        if(line!=null)row().apply{
+            flex(action("Fit"){map.fit(line.points);updateStatus()})
+            flex(action("Profile"){map.relief?.profile(this@Home,line)?:notice("Enable Terrain first")})
+            flex(action("Save plan",true){
+                val name=EditText(this@Home).apply{hint="Route name";filters=arrayOf(InputFilter.LengthFilter(52))}
+                AlertDialog.Builder(this@Home).setTitle("Save straight-line plan").setView(name)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->
+                        val dir=File(filesDir,"routes").apply{mkdirs()}
+                        val file=File(dir,"${java.util.UUID.randomUUID()}.xjr")
+                        val tmp=File(dir,file.name+".tmp")
+                        runCatching{
+                            line.copy(name="Plan • "+name.text.toString().trim().ifBlank{"Untitled"}).write(tmp.outputStream())
+                            check(tmp.renameTo(file))
+                        }.onSuccess{
+                            draft.clear();planning=false;map.pins=emptyList();loadTrail(file,true);render()
+                        }.onFailure{tmp.delete();notice("Could not save plan")}
+                    }.show()
+            })
+        }
+    }
     private fun trails(term:String){
+        if(planning){planner();return}
+        row().flex(action(if(draft.isEmpty())"Plan route" else "Resume plan"){
+            follow=false;manual=true;planning=true;trailFile=null;render()
+        })
         recorder()
         row().apply{
             flex(action("Manage trails",true){open(TrailLibrary::class.java)})
@@ -605,6 +684,8 @@ class Home:Activity(),LocationListener{
     override fun onStop(){Airwaves.forget(playerChanged);telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
     override fun onDestroy(){ticket++;map.close();super.onDestroy()}
     override fun onSaveInstanceState(b:Bundle){
+        b.putBoolean("terrain",map.terrain);b.putBoolean("planning",planning)
+        b.putDoubleArray("plan",draft.flatMap{listOf(it.lat,it.lon)}.toDoubleArray())
         anchor?.let{b.putDouble("anchorLat",it.lat);b.putDouble("anchorLon",it.lon)}
         b.putString("tab",section);b.putString("q",query.text.toString());b.putString("filter",filter)
         b.putString("place",selected?.save());b.putString("trail",trailFile?.name)

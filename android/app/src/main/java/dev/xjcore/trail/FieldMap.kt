@@ -102,7 +102,11 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         ink.color=0xffa9bac4.toInt();c.drawText("© OpenStreetMap contributors • ODbL",8f,h-6,ink)
         if(terrain){
             val value=relief?.feet(view.center)
-            ink.color=Style.ink;c.drawRect(0f,h-38,188f,h-20,ink)
+            val step=relief?.interval(view.zoom)?:0
+            val detail=relief?.detail?.feet(view.center)!=null
+            val label=if(step==0)"Zoom in for contours" else "$step ft contours"
+            ink.color=Style.ink;c.drawRect(0f,h-53,211f,h-20,ink)
+            ink.color=Color.WHITE;c.drawText(label+"  •  "+(if(detail)"Detail elevation" else "Base grid"),8f,h-40,ink)
             ink.color=Style.amber;c.drawText((value?.let{"≈ $it ft"}?:"Outside grid")+"   •   USGS / Mapzen",8f,h-25,ink)
         }
         if(status.isNotEmpty())c.drawText(status,12f,20f,ink)

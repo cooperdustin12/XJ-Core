@@ -136,7 +136,7 @@ class Instruments:Activity(), SensorEventListener {
         }.start()
     }
     private fun inventory()=buildString{
-        appendLine("XJ Drive 0.10.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
+        appendLine("XJ Drive 0.10.1 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
         val pm=packageManager
         for((name,id) in mapOf("USB host" to "android.hardware.usb.host","Bluetooth" to "android.hardware.bluetooth","BLE" to "android.hardware.bluetooth_le","Wi-Fi" to "android.hardware.wifi","GPS" to "android.hardware.location.gps"))
             appendLine("$name   "+if(pm.hasSystemFeature(id))"Reported" else "Not reported")

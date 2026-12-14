@@ -10,17 +10,29 @@ class Relief(assets:AssetManager){
     private val grid=ByteBuffer.wrap(assets.open("relief.bin").use{it.readBytes()}).asShortBuffer()
     private val image=assets.open("relief.webp").use{BitmapFactory.decodeStream(it)}!!
     private val brush=Paint(Paint.FILTER_BITMAP_FLAG)
-    fun feet(p:Mark):Int?{
-        val x=(p.lon+82.8)*2400/5.3;val y=(40.8-p.lat)*2200/3.9
-        if(x !in 0.0..2400.0 || y !in 0.0..2200.0)return null
-        val i=x.toInt().coerceAtMost(2399);val j=y.toInt().coerceAtMost(2199)
-        fun row(k:Int)=grid[k*2401+i]*(1-(x-i))+grid[k*2401+i+1]*(x-i)
-        return ((row(j)*(1-(y-j))+row(j+1)*(y-j))*3.28084).roundToInt()
-    }
+    val base=Topo(-82.8,40.8,5.3/2400,3.9/2200,2401,2201){grid[it].toDouble()}
+    var detail:Topo?=null
+    fun feet(p:Mark)=detail?.feet(p)?:base.feet(p)
+    private val curves=Path()
+    private val line=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0x99eed29e.toInt();style=Paint.Style.STROKE;strokeWidth=.8f}
+    private var last:List<Any?>?=null
+    fun interval(s:Double)=when{ s>=.20->100;s>=.08->200;s>=.032->500;else->0 }
     fun draw(c:Canvas,o:Mark,s:Double,w:Float,h:Float){
         val x=s*111195*cos(Math.toRadians(o.lat));val y=s*111195
         c.drawBitmap(image,null,RectF((w/2+(-82.8-o.lon)*x).toFloat(),(h/2+(o.lat-40.8)*y).toFloat(),
             (w/2+(-77.5-o.lon)*x).toFloat(),(h/2+(o.lat-36.9)*y).toFloat()),brush)
+        val step=interval(s)
+        if(step==0)return
+        val local=detail.takeIf{s>=.20}
+        val key=listOf(o,s,w,h,local)
+        if(last!=key){
+            curves.rewind()
+            val trace={a:Float,b:Float,x:Float,y:Float->curves.moveTo(a,b);curves.lineTo(x,y)}
+            base.lines(o,s,w,h,step,local,trace)
+            local?.lines(o,s,w,h,step,null,trace)
+            last=key
+        }
+        c.drawPath(curves,line)
     }
     fun profile(ctx:Activity,r:Route){
         val samples=mutableListOf<Pair<Double,Int?>>()
@@ -58,6 +70,6 @@ class Relief(assets:AssetManager){
                 c.drawPath(path,paint)
             }
         }
-        dialog.setMessage("Approx. $lo – $hi ft   •   start → finish\nSampled terrain, ~200 m grid. Gaps indicate breaks or missing coverage. Short slopes and road cuts may be missed.\nUSGS via Mapzen / AWS Terrain Tiles").setView(chart).show()
+        dialog.setMessage("Approx. $lo – $hi ft   •   start → finish\nSampled terrain, ~200 m base, ~30 m in detail area. Gaps indicate breaks or missing coverage. Short slopes and road cuts may be missed.\nUSGS via Mapzen / AWS Terrain Tiles").setView(chart).show()
     }
 }

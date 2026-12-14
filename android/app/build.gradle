@@ -9,8 +9,8 @@ android {
   applicationId = project.hasProperty('sideBySide') ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 18
-  versionName '0.8.0'
+  versionCode 19
+  versionName '0.9.0'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -20,6 +20,7 @@ android {
 }
 
 tasks.named('preBuild').configure {
+ doFirst { if (!file('src/main/assets/world.db').isFile()) throw new GradleException('Run python3 tools/music.py from android first.') }
  doFirst {
   if (!['source.txt','search.db','car.gz'].every { file('src/main/assets/wv/'+it).isFile() }) {
    throw new GradleException('Generate offline WV assets first. See android/DRIVE.md.')

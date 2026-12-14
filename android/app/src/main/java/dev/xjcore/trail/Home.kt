@@ -29,6 +29,12 @@ class Home:Activity(),LocationListener{
     private val viewport=Viewport()
     private lateinit var map:FieldMap
     private lateinit var sheet:LinearLayout
+    private lateinit var mini:LinearLayout
+    private lateinit var song:TextView
+    private val playerChanged:()->Unit={
+        mini.visibility=if(Airwaves.active)View.VISIBLE else View.GONE
+        song.text="♫  "+Airwaves.station?.name.orEmpty()+"   ·   "+Airwaves.state
+    }
     private lateinit var pages:LinearLayout
     private lateinit var query:EditText
     private lateinit var status:TextView
@@ -135,10 +141,17 @@ class Home:Activity(),LocationListener{
         }else{
             body.addView(frame,LinearLayout.LayoutParams(-1,0,1.2f));body.addView(panel,LinearLayout.LayoutParams(-1,0,1f))
         }
+        mini=box(false).apply{
+            visibility=View.GONE
+            song=action(""){open(Music::class.java)}.apply{maxLines=1;ellipsize=TextUtils.TruncateAt.END}
+            flex(song)
+            addView(action("Stop"){Airwaves.command(this@Home,"stop")})
+        }
+        root.addView(mini)
         pages=box(false).apply{setPadding(dp(4),dp(6),dp(4),dp(6))}
         root.addView(pages)
-        for(s in listOf("Explore","Saved","Trails","Radio","Live")){
-            pages.flex(action(s){show(s)}.apply{textSize=13f;setPadding(0,0,0,0)})
+        for(s in listOf("Explore","Saved","Trails","Radio","Music","Live")){
+            pages.flex(action(s){if(s=="Music")open(Music::class.java) else show(s)}.apply{textSize=13f;setPadding(0,0,0,0)})
         }
         setContentView(root)
         if(b!=null){
@@ -381,7 +394,7 @@ class Home:Activity(),LocationListener{
         val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
         val battery=getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No precise fix"
-        telemetry.text=listOf(if(Session.active)"● REC" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
+        telemetry.text=listOf(if(Session.active)"● REC" else if(Airwaves.active)"♫ STREAM" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
         updateStatus()
         val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
         val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"
@@ -410,9 +423,9 @@ class Home:Activity(),LocationListener{
         if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)locate()
         else Toast.makeText(this,"Map browsing stays available without precise GPS.",Toast.LENGTH_LONG).show()
     }
-    override fun onStart(){super.onStart();listen();timer.run()}
+    override fun onStart(){super.onStart();Airwaves.listen(playerChanged);listen();timer.run()}
     override fun onResume(){super.onResume();if(section!="Explore"||selected!=null)render()}
-    override fun onStop(){telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
+    override fun onStop(){Airwaves.forget(playerChanged);telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
     override fun onDestroy(){ticket++;map.close();super.onDestroy()}
     override fun onSaveInstanceState(b:Bundle){
         anchor?.let{b.putDouble("anchorLat",it.lat);b.putDouble("anchorLon",it.lon)}

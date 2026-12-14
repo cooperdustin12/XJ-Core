@@ -1,0 +1,163 @@
+package dev.xjcore.trail
+
+import android.app.*
+import android.content.*
+import android.media.*
+import android.media.session.*
+import android.os.*
+import org.json.JSONArray
+
+// Player state and all callbacks run on the main looper. No automatic playback on launch.
+object Airwaves {
+    var queue=listOf<Station>()
+    var index=0
+    var state="Stopped"
+    var active=false
+    private val listeners=mutableSetOf<()->Unit>()
+    val station get()=queue.getOrNull(index)
+    fun listen(fn:()->Unit){listeners+=fn;fn()}
+    fun forget(fn:()->Unit){listeners-=fn}
+    fun update(msg:String,playing:Boolean){
+        state=msg;active=playing;listeners.toList().forEach{it()}
+    }
+    fun command(ctx:Context,action:String){
+        if(action=="stop"){
+            ctx.stopService(Intent(ctx,StreamService::class.java))
+            update("Stopped",false)
+            return
+        }
+        if(queue.isEmpty())return
+        runCatching{ctx.startForegroundService(Intent(ctx,StreamService::class.java).setAction(action))}
+            .onFailure{update("Could not start audio",false)}
+    }
+    fun history(ctx:Context):List<String> = runCatching{
+        val a=JSONArray(ctx.getSharedPreferences("tuner",0).getString("recent","[]"))
+        List(a.length()){a.getString(it)}
+    }.getOrDefault(emptyList())
+}
+
+class StreamService:Service(){
+    private val handler=Handler(Looper.getMainLooper())
+    private val manager by lazy{getSystemService(AudioManager::class.java)}
+    private val alerts by lazy{getSystemService(NotificationManager::class.java)}
+    private lateinit var session:MediaSession
+    private var player:MediaPlayer?=null
+    private var ending=false
+    private var attempts=0
+    private val attrs=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    private val focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs)
+        .setOnAudioFocusChangeListener{change->
+            if(change==AudioManager.AUDIOFOCUS_LOSS || change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)end("Paused • tap play to rejoin")
+        }.build()
+    private val disconnect=object:BroadcastReceiver(){
+        override fun onReceive(ctx:Context,i:Intent){end("Audio disconnected")}
+    }
+    override fun onCreate(){
+        super.onCreate()
+        alerts.createNotificationChannel(NotificationChannel("music","Internet music",NotificationManager.IMPORTANCE_LOW))
+        session=MediaSession(this,"XJ Music").apply{
+            setCallback(object:MediaSession.Callback(){
+                override fun onStop(){end("Stopped")}
+                override fun onPause(){end("Paused • tap play to rejoin")}
+                override fun onSkipToNext(){change(1)}
+                override fun onSkipToPrevious(){change(-1)}
+            })
+            isActive=true
+        }
+        val filter=IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(disconnect,filter,Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(disconnect,filter)
+    }
+    private fun show(msg:String){
+        val station=Airwaves.station?:return
+        fun control(id:Int,s:String)=PendingIntent.getService(this,id,Intent(this,StreamService::class.java).setAction(s),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open=PendingIntent.getActivity(this,40,Intent(this,Music::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),PendingIntent.FLAG_IMMUTABLE)
+        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,station.name)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST,station.origin()+" • "+msg).build())
+        session.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+            .setState(if(msg=="Live")PlaybackState.STATE_PLAYING else PlaybackState.STATE_BUFFERING,PlaybackState.PLAYBACK_POSITION_UNKNOWN,1f).build())
+        val n=Notification.Builder(this,"music").setContentTitle(station.name).setContentText(msg+" • "+station.origin())
+            .setContentIntent(open).setSmallIcon(android.R.drawable.ic_media_play).setOnlyAlertOnce(true).setOngoing(true)
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_previous,"Previous",control(41,"prev")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Stop",control(42,"stop")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_next,"Next",control(43,"next")).build())
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0,1,2)).build()
+        startForeground(38,n)
+        Airwaves.update(msg,true)
+    }
+    override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int{
+        if(i?.action=="stop" || Airwaves.queue.isEmpty()){end("Stopped");return START_NOT_STICKY}
+        change(when(i?.action){"next"->1;"prev"->-1;else->0})
+        return START_NOT_STICKY
+    }
+    private fun change(delta:Int){
+        if(Airwaves.queue.isEmpty())return
+        ending=false
+        attempts=0
+        Airwaves.index=Math.floorMod(Airwaves.index+delta,Airwaves.queue.size)
+        show("Connecting")
+        if(manager.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){end("Audio in use");return}
+        connect()
+    }
+    private fun clearPlayer(){
+        handler.removeCallbacksAndMessages(null)
+        val old=player;player=null
+        old?.release()
+    }
+    private fun fail(){
+        clearPlayer()
+        if(attempts++==0){
+            show("Reconnecting")
+            handler.postDelayed({if(!ending)connect()},1800)
+        }else end("Unavailable • try another station")
+    }
+    private fun connect(){
+        clearPlayer()
+        val station=Airwaves.station?:return end("Stopped")
+        runCatching{
+            val p=MediaPlayer()
+            player=p
+            p.setAudioAttributes(attrs)
+            p.setOnErrorListener{mp,_,_->if(mp===player)fail();true}
+            p.setOnCompletionListener{mp->if(mp===player)fail()}
+            p.setOnPreparedListener{mp->
+                if(mp===player){
+                    handler.removeCallbacksAndMessages(null)
+                    runCatching{mp.start()}.onSuccess{
+                        show("Live")
+                        val recent=(listOf(station.url)+Airwaves.history(this)).distinct().take(40)
+                        getSharedPreferences("tuner",0).edit().putString("recent",JSONArray(recent).toString()).apply()
+                    }.onFailure{fail()}
+                }
+            }
+            p.setOnInfoListener{mp,what,_->
+                if(mp===player)when(what){
+                    MediaPlayer.MEDIA_INFO_BUFFERING_START->{
+                        show("Buffering")
+                        handler.postDelayed({if(mp===player)fail()},20000)
+                    }
+                    MediaPlayer.MEDIA_INFO_BUFFERING_END->{handler.removeCallbacksAndMessages(null);show("Live")}
+                }
+                false
+            }
+            require(station.url.startsWith("https://"))
+            p.setDataSource(station.url)
+            p.prepareAsync()
+            handler.postDelayed({if(p===player)fail()},18000)
+        }.onFailure{fail()}
+    }
+    private fun end(msg:String){
+        if(ending)return
+        ending=true;clearPlayer();Airwaves.update(msg,false)
+        stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()
+    }
+    override fun onDestroy(){
+        clearPlayer()
+        manager.abandonAudioFocusRequest(focus)
+        session.release();unregisterReceiver(disconnect)
+        if(!ending)Airwaves.update("Stopped",false)
+        super.onDestroy()
+    }
+    override fun onBind(i:Intent?)=null
+}

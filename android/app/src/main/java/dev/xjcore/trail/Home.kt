@@ -142,6 +142,7 @@ class Home:Activity(),LocationListener{
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }
         item("Vehicle intelligence","Parked vibration and experimental RPM"){open(Vehicle::class.java)}
+        item("Export diagnostics","Latest trail ZIP • includes GPS coordinates"){quickExport()}
         group("MAP & TRAILS")
         item("Explore","Search the map and nearby places"){show("Explore")}
         item("Saved places","Favorites and recent destinations"){show("Saved")}
@@ -201,6 +202,7 @@ class Home:Activity(),LocationListener{
     }
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        pendingZip=b?.getString("pendingZip")
         val root=box().apply{
             setBackgroundColor(ink)
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
@@ -553,7 +555,13 @@ class Home:Activity(),LocationListener{
             else->runCatching{startForegroundService(Intent(this,TrailService::class.java))}.onFailure{message("Recording unavailable")}
         }
     }
-    private fun recorder(){row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})}
+    private fun recorder(){
+        row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})
+        if(!Session.active && latestRide(filesDir)!=null){
+            row().flex(action("Export diagnostics",true){quickExport()})
+            sheet.addView(label("Latest trail • includes precise GPS coordinates",12,soft))
+        }
+    }
     private fun terrainArea(file:File){
         val dem=map.relief?:return
         val point=viewport.center
@@ -683,7 +691,29 @@ class Home:Activity(),LocationListener{
     override fun onResume(){super.onResume();if(section!="Explore"||selected!=null)render()}
     override fun onStop(){Airwaves.forget(playerChanged);telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
     override fun onDestroy(){ticket++;map.close();super.onDestroy()}
+    private var pendingZip:String?=null
+    fun chooseZip(ride:File){
+        pendingZip=ride.name
+        runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_TITLE,"XJ-${ride.nameWithoutExtension}.zip"),107)}
+            .onFailure{pendingZip=null;notice("No document picker available")}
+    }
+    override fun onActivityResult(request:Int,result:Int,data:Intent?){
+        super.onActivityResult(request,result,data)
+        if(request!=107)return
+        val ride=File(filesDir,pendingZip?:return)
+        pendingZip=null
+        if(result!=RESULT_OK)return
+        val uri=data?.data?:return
+        val app=applicationContext
+        Thread{
+            val ok=runCatching{requireNotNull(app.contentResolver.openOutputStream(uri)).use{app.exportRide(ride,it)}}.isSuccess
+            runOnUiThread{notice(if(ok)"Diagnostics ZIP saved" else "Export failed • recordings retained")}
+        }.start()
+    }
     override fun onSaveInstanceState(b:Bundle){
+        b.putString("pendingZip",pendingZip)
         b.putBoolean("terrain",map.terrain);b.putBoolean("planning",planning)
         b.putDoubleArray("plan",draft.flatMap{listOf(it.lat,it.lon)}.toDoubleArray())
         anchor?.let{b.putDouble("anchorLat",it.lat);b.putDouble("anchorLon",it.lon)}

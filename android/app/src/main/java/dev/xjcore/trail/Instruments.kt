@@ -77,7 +77,7 @@ class Instruments:Activity(), SensorEventListener {
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
 
         Thread{
-            val data=runCatching{inventory()}.getOrElse{"Inventory unavailable"}
+            val data=runCatching{hardwareInventory()}.getOrElse{"Inventory unavailable"}
             runOnUiThread{if(!isDestroyed){report=data;set("Device report",data)}}
         }.start()
     }
@@ -134,31 +134,6 @@ class Instruments:Activity(), SensorEventListener {
             val ok=runCatching{requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use{it.write(content)}}.isSuccess
             runOnUiThread{toast(if(ok)"Report saved" else "Unable to save report")}
         }.start()
-    }
-    private fun inventory()=buildString{
-        appendLine("XJ Drive 0.10.1 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
-        val pm=packageManager
-        for((name,id) in mapOf("USB host" to "android.hardware.usb.host","Bluetooth" to "android.hardware.bluetooth","BLE" to "android.hardware.bluetooth_le","Wi-Fi" to "android.hardware.wifi","GPS" to "android.hardware.location.gps"))
-            appendLine("$name   "+if(pm.hasSystemFeature(id))"Reported" else "Not reported")
-        if(Build.VERSION.SDK_INT>=31)runCatching{
-            val c=lm.gnssCapabilities
-            appendLine("Raw GNSS measurements   "+c.hasMeasurements())
-            appendLine("Navigation messages   "+c.hasNavigationMessages())
-        }
-        val all=sm.getSensorList(Sensor.TYPE_ALL)
-        appendLine("\nSENSORS   /   ${all.size}")
-        for(s in all.sortedBy{it.name}){
-            appendLine("\n${s.name} • ${s.vendor}")
-            appendLine(s.stringType)
-            appendLine("Range ${s.maximumRange} • Step ${s.resolution} • ${s.power} mA")
-            if(s.minDelay>0)appendLine("Min interval ${s.minDelay} μs • nominal ceiling "+(1e6/s.minDelay).f()+" Hz")
-            else appendLine("Event driven")
-        }
-        appendLine("\nAUDIO DECODERS • reported, untested")
-        runCatching{for(c in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filterNot{it.isEncoder}){
-            val types=c.supportedTypes.filter{it.startsWith("audio/")}
-            if(types.isNotEmpty())appendLine("\n"+types.joinToString()+"\n"+c.name)
-        }}.onFailure{appendLine("Decoder list unavailable")}
     }
     private val listener=object:LocationListener{
         override fun onLocationChanged(l:Location){if(active&&tab==1)fix=l}
@@ -289,3 +264,31 @@ class Instruments:Activity(), SensorEventListener {
         }
     }
 }
+
+internal fun Context.hardwareInventory()=buildString{
+        val lm=getSystemService(LocationManager::class.java)
+        val sm=getSystemService(SensorManager::class.java)
+        appendLine("XJ Drive 0.10.2 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
+        val pm=packageManager
+        for((name,id) in mapOf("USB host" to "android.hardware.usb.host","Bluetooth" to "android.hardware.bluetooth","BLE" to "android.hardware.bluetooth_le","Wi-Fi" to "android.hardware.wifi","GPS" to "android.hardware.location.gps"))
+            appendLine("$name   "+if(pm.hasSystemFeature(id))"Reported" else "Not reported")
+        if(Build.VERSION.SDK_INT>=31)runCatching{
+            val c=lm.gnssCapabilities
+            appendLine("Raw GNSS measurements   "+c.hasMeasurements())
+            appendLine("Navigation messages   "+c.hasNavigationMessages())
+        }
+        val all=sm.getSensorList(Sensor.TYPE_ALL)
+        appendLine("\nSENSORS   /   ${all.size}")
+        for(s in all.sortedBy{it.name}){
+            appendLine("\n${s.name} • ${s.vendor}")
+            appendLine(s.stringType)
+            appendLine("Range ${s.maximumRange} • Step ${s.resolution} • ${s.power} mA")
+            if(s.minDelay>0)appendLine("Min interval ${s.minDelay} μs • nominal ceiling "+String.format(Locale.US,"%.1f",1e6/s.minDelay)+" Hz")
+            else appendLine("Event driven")
+        }
+        appendLine("\nAUDIO DECODERS • reported, untested")
+        runCatching{for(c in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filterNot{it.isEncoder}){
+            val types=c.supportedTypes.filter{it.startsWith("audio/")}
+            if(types.isNotEmpty())appendLine("\n"+types.joinToString()+"\n"+c.name)
+        }}.onFailure{appendLine("Decoder list unavailable")}
+    }

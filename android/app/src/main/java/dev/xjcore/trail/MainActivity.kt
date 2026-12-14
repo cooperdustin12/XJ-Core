@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         switcher.addView(pageHeader("Instruments"),0)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   DIAGNOSTICS     •     0.10.1      +      OFFLINE",14,mint)
+        left.label("XJ   /   DIAGNOSTICS     •     0.10.2      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
         clear.isEnabled=!exporting&&!recording&&log.exists()
         save.isEnabled=!exporting&&!recording&&points.isNotEmpty()
         motion.isEnabled=!recording&&!exporting&&log.motion().exists()
-        bundle.isEnabled=motion.isEnabled
+        bundle.isEnabled=motion.isEnabled || (!recording && !exporting && log.length()>0)
         mount.visibility=if(recording)View.VISIBLE else View.GONE
         horizon.invalidate()
         zero.visibility=if(recording)View.VISIBLE else View.GONE
@@ -342,14 +342,14 @@ class MainActivity : Activity() {
         val uri=data?.data?:return
         if(result!=RESULT_OK)return
         if(request==10 || request==11){
-            val fixes=points.toList()
-            val source=log.motion()
+            val ride=log
+            val source=ride.motion()
             exporting=true
             refresh()
             Thread {
                 val ok=runCatching {
                     requireNotNull(contentResolver.openOutputStream(uri)).use{output->
-                        if(request==11)writeSession(output,source,fixes)
+                        if(request==11)exportRide(ride,output)
                         else source.inputStream().use{input->input.copyTo(output)}
                     }
                 }.isSuccess

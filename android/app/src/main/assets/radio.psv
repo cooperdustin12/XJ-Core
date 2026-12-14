@@ -1,148 +1,192 @@
-FRS|CH 1|462.5625|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 1|462.5625|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 2|462.5875|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 2|462.5875|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 3|462.6125|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 3|462.6125|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 4|462.6375|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 4|462.6375|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 5|462.6625|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 5|462.6625|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 6|462.6875|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 6|462.6875|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 7|462.7125|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 7|462.7125|Direct • shared with FRS. Up to 5 W ERP for mobile, base and handheld.
-FRS|CH 8|467.5625|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 8|467.5625|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 9|467.5875|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 9|467.5875|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 10|467.6125|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 10|467.6125|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 11|467.6375|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 11|467.6375|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 12|467.6625|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 12|467.6625|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 13|467.6875|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 13|467.6875|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 14|467.7125|Direct handheld voice • shared with GMRS. 0.5 W ERP maximum.
-GMRS|CH 14|467.7125|Handheld only • shared with FRS. Maximum 0.5 W ERP.
-FRS|CH 15|462.5500|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 15|462.5500|Direct or repeater output • paired input 467.5500 MHz.
-GMRS|Input 15|467.5500|Repeater input for 462.5500 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 16|462.5750|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 16|462.5750|Direct or repeater output • paired input 467.5750 MHz.
-GMRS|Input 16|467.5750|Repeater input for 462.5750 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 17|462.6000|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 17|462.6000|Direct or repeater output • paired input 467.6000 MHz.
-GMRS|Input 17|467.6000|Repeater input for 462.6000 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 18|462.6250|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 18|462.6250|Direct or repeater output • paired input 467.6250 MHz.
-GMRS|Input 18|467.6250|Repeater input for 462.6250 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 19|462.6500|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 19|462.6500|Direct or repeater output • paired input 467.6500 MHz.
-GMRS|Input 19|467.6500|Repeater input for 462.6500 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 20|462.6750|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 20|462.6750|Direct or repeater output • paired input 467.6750 MHz.
-GMRS|Input 20|467.6750|Repeater input for 462.6750 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 21|462.7000|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 21|462.7000|Direct or repeater output • paired input 467.7000 MHz.
-GMRS|Input 21|467.7000|Repeater input for 462.7000 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-FRS|CH 22|462.7250|Direct handheld voice • shared with GMRS. 2 W ERP maximum.
-GMRS|CH 22|462.7250|Direct or repeater output • paired input 467.7250 MHz.
-GMRS|Input 22|467.7250|Repeater input for 462.7250 MHz. Mobile and handheld use through a repeater or brief permitted tests only.
-CB|CH 1|26.965|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 2|26.975|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 3|26.985|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 4|27.005|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 5|27.015|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 6|27.025|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 7|27.035|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 8|27.055|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 9|27.065|Emergency or traveler assistance only. Monitoring is not guaranteed.
-CB|CH 10|27.075|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 11|27.085|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 12|27.105|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 13|27.115|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 14|27.125|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 15|27.135|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 16|27.155|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 17|27.165|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 18|27.175|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 19|27.185|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 20|27.205|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 21|27.215|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 22|27.225|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 23|27.255|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 24|27.235|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 25|27.245|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 26|27.265|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 27|27.275|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 28|27.285|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 29|27.295|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 30|27.305|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 31|27.315|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 32|27.325|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 33|27.335|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 34|27.345|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 35|27.355|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 36|27.365|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 37|27.375|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 38|27.385|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 39|27.395|Shared citizens band voice channel. AM, FM or single sideband.
-CB|CH 40|27.405|Shared citizens band voice channel. AM, FM or single sideband.
-MURS|CH 1|151.820|Shared VHF voice or data • maximum 2 W transmitter output.
-MURS|CH 2|151.880|Shared VHF voice or data • maximum 2 W transmitter output.
-MURS|CH 3|151.940|Shared VHF voice or data • maximum 2 W transmitter output.
-MURS|CH 4|154.570|Shared VHF voice or data • maximum 2 W transmitter output.
-MURS|CH 5|154.600|Shared VHF voice or data • maximum 2 W transmitter output.
-NOAA|Weather|162.400|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.425|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.450|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.475|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.500|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.525|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-NOAA|Weather|162.550|Receive only • National Weather Service forecasts and alerts. Check local coverage.
-HAM|2200 m|0.1357–0.1378|LF • special notification and location rules
-HAM|630 m|0.472–0.479|MF • special notification and location rules
-HAM|160 m|1.8–2|MF • low band amateur activity
-HAM|80 m|3.5–3.6|HF • Morse and digital
-HAM|75 m|3.6–4|HF • voice segment
-HAM|60 m|5.3515–5.3665|HF • secondary use with special power and bandwidth rules
-HAM|40 m|7–7.3|HF • Morse, digital and voice segments
-HAM|30 m|10.1–10.15|HF • Morse and digital, no voice
-HAM|20 m|14–14.35|HF • Morse, digital and voice segments
-HAM|17 m|18.068–18.168|HF • Morse, digital and voice segments
-HAM|15 m|21–21.45|HF • Morse, digital and voice segments
-HAM|12 m|24.89–24.99|HF • Morse, digital and voice segments
-HAM|10 m|28–29.7|HF • includes FM and satellite segments
-HAM|6 m|50–54|VHF • weak signal, FM and repeaters
-HAM|2 m|144–148|VHF • local simplex, satellites and repeaters
-HAM|1.25 m|219–220|VHF • restricted fixed digital forwarding only
-HAM|1.25 m|222–225|VHF • voice, digital and repeaters
-HAM|70 cm|420–450|UHF • geographic limits, repeaters and simplex
-HAM|33 cm|902–928|UHF • regional restrictions apply
-HAM|23 cm|1240–1300|UHF • shared spectrum
-HAM|13 cm|2300–2310|Microwave • lower segment
-HAM|13 cm|2390–2450|Microwave • upper segment
-HAM|5 cm|5650–5925|Microwave • shared spectrum
-HAM|3 cm|10000–10500|Microwave • 10 GHz band
-HAM|1.2 cm|24000–24250|Microwave • 24 GHz band
-HAM|6 mm|47000–47200|Millimeter wave • 47 GHz
-HAM|4 mm|76000–81000|Millimeter wave • radio astronomy protections
-HAM|2.5 mm|122250–123000|Millimeter wave • shared spectrum
-HAM|2 mm|134000–141000|Millimeter wave • sharing restrictions
-HAM|1 mm|241000–250000|Millimeter wave • sharing restrictions
-HAM|Sub-mm|>275000|Above 275 GHz • protected services apply
-HAM|60 m|5.332|Channel center • special operating rules. Check §97.303(h) before use.
-HAM|60 m|5.348|Channel center • special operating rules. Check §97.303(h) before use.
-HAM|60 m|5.373|Channel center • special operating rules. Check §97.303(h) before use.
-HAM|60 m|5.405|Channel center • special operating rules. Check §97.303(h) before use.
-HAM|Calling|146.520|2 m FM simplex calling • voluntary ARRL convention.
-HAM|Calling|446.000|70 cm FM simplex • voluntary ARRL convention.
-HAM|Calling|144.200|2 m weak signal calling • voluntary ARRL convention.
-HAM|Calling|50.125|6 m SSB calling • voluntary ARRL convention.
-HAM|Calling|222.100|1.25 m SSB and CW calling • voluntary ARRL convention.
-HAM|Calling|432.100|70 cm calling • voluntary ARRL convention.
-HAM|Calling|3.885|75 m AM calling • voluntary ARRL convention.
-HAM|Calling|7.290|40 m AM calling • voluntary ARRL convention.
-HAM|Calling|14.286|20 m AM calling • voluntary ARRL convention.
+FRS|CH 1|462.5625|Direct on a 462 MHz interstitial frequency. Shares GMRS 1 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 1|462.5625|462 MHz interstitial • shared with FRS 1. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 2|462.5875|Direct on a 462 MHz interstitial frequency. Shares GMRS 2 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 2|462.5875|462 MHz interstitial • shared with FRS 2. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 3|462.6125|Direct on a 462 MHz interstitial frequency. Shares GMRS 3 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 3|462.6125|462 MHz interstitial • shared with FRS 3. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 4|462.6375|Direct on a 462 MHz interstitial frequency. Shares GMRS 4 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 4|462.6375|462 MHz interstitial • shared with FRS 4. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 5|462.6625|Direct on a 462 MHz interstitial frequency. Shares GMRS 5 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 5|462.6625|462 MHz interstitial • shared with FRS 5. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 6|462.6875|Direct on a 462 MHz interstitial frequency. Shares GMRS 6 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 6|462.6875|462 MHz interstitial • shared with FRS 6. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 7|462.7125|Direct on a 462 MHz interstitial frequency. Shares GMRS 7 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 7|462.7125|462 MHz interstitial • shared with FRS 7. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 8|467.5625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 8 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 8|467.5625|467 MHz interstitial • shared with FRS 8. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 9|467.5875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 9 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 9|467.5875|467 MHz interstitial • shared with FRS 9. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 10|467.6125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 10 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 10|467.6125|467 MHz interstitial • shared with FRS 10. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 11|467.6375|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 11 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 11|467.6375|467 MHz interstitial • shared with FRS 11. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 12|467.6625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 12 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 12|467.6625|467 MHz interstitial • shared with FRS 12. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 13|467.6875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 13 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 13|467.6875|467 MHz interstitial • shared with FRS 13. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 14|467.7125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 14 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 14|467.7125|467 MHz interstitial • shared with FRS 14. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 15|462.5500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 15 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 15|462.5500|Main channel • simplex or repeater output. Paired input 467.5500 MHz. Also shared with FRS 15. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 15|467.5500|Uplink to a repeater heard on 462.5500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 16|462.5750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 16 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 16|462.5750|Main channel • simplex or repeater output. Paired input 467.5750 MHz. Also shared with FRS 16. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 16|467.5750|Uplink to a repeater heard on 462.5750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 17|462.6000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 17 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 17|462.6000|Main channel • simplex or repeater output. Paired input 467.6000 MHz. Also shared with FRS 17. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 17|467.6000|Uplink to a repeater heard on 462.6000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 18|462.6250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 18 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 18|462.6250|Main channel • simplex or repeater output. Paired input 467.6250 MHz. Also shared with FRS 18. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 18|467.6250|Uplink to a repeater heard on 462.6250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 19|462.6500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 19 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 19|462.6500|Main channel • simplex or repeater output. Paired input 467.6500 MHz. Also shared with FRS 19. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 19|467.6500|Uplink to a repeater heard on 462.6500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 20|462.6750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 20 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 20|462.6750|Main channel • simplex or repeater output. Paired input 467.6750 MHz. Also shared with FRS 20. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 20|467.6750|Uplink to a repeater heard on 462.6750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 21|462.7000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 21 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 21|462.7000|Main channel • simplex or repeater output. Paired input 467.7000 MHz. Also shared with FRS 21. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 21|467.7000|Uplink to a repeater heard on 462.7000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+FRS|CH 22|462.7250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 22 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
+GMRS|CH 22|462.7250|Main channel • simplex or repeater output. Paired input 467.7250 MHz. Also shared with FRS 22. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+GMRS|Input 22|467.7250|Uplink to a repeater heard on 462.7250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
+CB|CH 1|26.965|Lowest US CB channel. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 2|26.975|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 3|26.985|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 4|27.005|4×4 and off-road trail groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 5|27.015|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 6|27.025|“Super Bowl” long-distance activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 key
+CB|CH 7|27.035|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 8|27.055|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 9|27.065|Emergency traffic or traveler assistance only. No routine chats. Monitoring is not guaranteed.|FCC rule|95.931 95.963
+CB|CH 10|27.075|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 11|27.085|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 12|27.105|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 13|27.115|RV and recreational boating groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 14|27.125|Handheld walkie-talkie users. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 15|27.135|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 16|27.155|Single-sideband activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 17|27.165|Highway traffic reports in some regions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 18|27.175|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 19|27.185|Truckers exchanging traffic and road conditions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 20|27.205|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 21|27.215|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 22|27.225|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 23|27.255|Higher in frequency than channels 24 and 25. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 24|27.235|20 kHz below channel 23 despite the higher channel number. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 25|27.245|Between channels 24 and 23 in frequency order. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 26|27.265|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 27|27.275|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 28|27.285|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 29|27.295|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 30|27.305|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 31|27.315|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 32|27.325|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 33|27.335|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 34|27.345|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 35|27.355|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
+CB|CH 36|27.365|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 37|27.375|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 38|27.385|Lower sideband (LSB) contacts. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 39|27.395|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+CB|CH 40|27.405|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+MURS|CH 1|151.820|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
+MURS|CH 2|151.880|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
+MURS|CH 3|151.940|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
+MURS|CH 4|154.570|Direct VHF • 2 W output limit. Occupied bandwidth up to 20 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
+MURS|CH 5|154.600|Direct VHF • 2 W output limit. Occupied bandwidth up to 20 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
+NOAA|Weather|162.400|Charleston WXJ84 • Moorefield WXM73. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.425|Hinton WXM72. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.450|Sutton WXM74 • Backbone Mountain KXI73. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.475|Morgantown KWN35 • Gilbert WXM75. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.500|Garfield WXM70 • Greggs Knob KWN36. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.525|Monterville KXI74. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.550|Beckley WXM71 • Clarksburg WXJ85. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+HAM|2200 m|0.1357–0.1378|LF • special notification and location rules|US band overview|97.301 97.303 97.305
+HAM|630 m|0.472–0.479|MF • special notification and location rules|US band overview|97.301 97.303 97.305
+HAM|160 m|1.8–2|MF • low band amateur activity|US band overview|97.301 97.303 97.305
+HAM|80 m|3.5–3.6|HF • Morse and digital|US band overview|97.301 97.303 97.305
+HAM|75 m|3.6–4|HF • voice segment|US band overview|97.301 97.303 97.305
+HAM|60 m|5.3515–5.3665|HF • secondary use with special power and bandwidth rules|US band overview|97.301 97.303 97.305
+HAM|40 m|7–7.3|HF • Morse, digital and voice segments|US band overview|97.301 97.303 97.305
+HAM|30 m|10.1–10.15|HF • Morse and digital, no voice|US band overview|97.301 97.303 97.305
+HAM|20 m|14–14.35|HF • Morse, digital and voice segments|US band overview|97.301 97.303 97.305
+HAM|17 m|18.068–18.168|HF • Morse, digital and voice segments|US band overview|97.301 97.303 97.305
+HAM|15 m|21–21.45|HF • Morse, digital and voice segments|US band overview|97.301 97.303 97.305
+HAM|12 m|24.89–24.99|HF • Morse, digital and voice segments|US band overview|97.301 97.303 97.305
+HAM|10 m|28–29.7|HF • includes FM and satellite segments|US band overview|97.301 97.303 97.305
+HAM|6 m|50–54|VHF • weak signal, FM and repeaters|US band overview|97.301 97.303 97.305
+HAM|2 m|144–148|VHF • local simplex, satellites and repeaters|US band overview|97.301 97.303 97.305
+HAM|1.25 m|219–220|Restricted digital forwarding between fixed stations. Coordination and geographic conditions apply.|US band overview|97.301 97.303 97.305
+HAM|1.25 m|222–225|VHF • voice, digital and repeaters|US band overview|97.301 97.303 97.305
+HAM|70 cm|420–450|UHF • geographic limits, repeaters and simplex|US band overview|97.301 97.303 97.305
+HAM|33 cm|902–928|UHF • regional restrictions apply|US band overview|97.301 97.303 97.305
+HAM|23 cm|1240–1300|UHF • shared spectrum|US band overview|97.301 97.303 97.305
+HAM|13 cm|2300–2310|Microwave • lower segment|US band overview|97.301 97.303 97.305
+HAM|13 cm|2390–2450|Microwave • upper segment|US band overview|97.301 97.303 97.305
+HAM|5 cm|5650–5925|Microwave • shared spectrum|US band overview|97.301 97.303 97.305
+HAM|3 cm|10000–10500|Microwave • 10 GHz band|US band overview|97.301 97.303 97.305
+HAM|1.2 cm|24000–24250|Microwave • 24 GHz band|US band overview|97.301 97.303 97.305
+HAM|6 mm|47000–47200|Millimeter wave • 47 GHz|US band overview|97.301 97.303 97.305
+HAM|4 mm|76000–81000|Millimeter wave • radio astronomy protections|US band overview|97.301 97.303 97.305
+HAM|2.5 mm|122250–123000|Millimeter wave • shared spectrum|US band overview|97.301 97.303 97.305
+HAM|2 mm|134000–141000|Millimeter wave • sharing restrictions|US band overview|97.301 97.303 97.305
+HAM|1 mm|241000–250000|Millimeter wave • sharing restrictions|US band overview|97.301 97.303 97.305
+HAM|Sub-mm|>275000|Above 275 GHz • protected services apply|US band overview|97.301 97.303 97.305
+HAM|60 m|5.332|Discrete center frequency. USB reference 5.3305 MHz. Maximum occupied bandwidth 2.8 kHz.|FCC channel|97.301 97.303 97.305
+HAM|60 m|5.348|Discrete center frequency. USB reference 5.3465 MHz. Maximum occupied bandwidth 2.8 kHz.|FCC channel|97.301 97.303 97.305
+HAM|60 m|5.373|Discrete center frequency. USB reference 5.3715 MHz. Maximum occupied bandwidth 2.8 kHz.|FCC channel|97.301 97.303 97.305
+HAM|60 m|5.405|Discrete center frequency. USB reference 5.4035 MHz. Maximum occupied bandwidth 2.8 kHz.|FCC channel|97.301 97.303 97.305
+HAM|Calling|146.520|2 m FM simplex calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|446.000|70 cm FM simplex • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|144.200|2 m weak signal calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|50.125|6 m SSB calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|222.100|1.25 m SSB and CW calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|432.100|70 cm calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|3.885|75 m AM calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|7.290|40 m AM calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+HAM|Calling|14.286|20 m AM calling • voluntary ARRL convention.|ARRL convention|97.301 97.303 97.305 arrl
+Aviation|Distress|121.500|VHF aviation emergency and distress. No routine traffic.|FCC allocation|87.187
+Aviation|Distress|243.000|UHF aviation emergency and distress. No routine traffic.|FCC allocation|87.187
+Aviation|Search & rescue|3.023|HF coordination between participating aircraft and ground stations during search and rescue.|FCC allocation|87.187
+Aviation|Search & rescue|5.680|HF coordination between participating aircraft and ground stations during search and rescue.|FCC allocation|87.187
+Aviation|Search & rescue|123.100|VHF coordination between participating aircraft and ground stations during search and rescue.|FCC allocation|87.187
+Aviation|UNICOM|122.700|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|122.725|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|122.800|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|122.975|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|123.000|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|123.050|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|123.075|Airport advisory service where assigned without a full-time tower or full-time FAA flight service station. Check the published local CTAF.|FCC allocation|87.217 aim
+Aviation|UNICOM|122.950|Airport service requests at fields with a full-time control tower or full-time FAA flight service station. Separate from tower control.|FCC allocation|87.217
+Aviation|Fixed wing|122.750|Air-to-air communications between private fixed-wing aircraft.|FCC allocation|87.187
+Aviation|Helicopter|123.025|Helicopter air-to-air traffic. Also listed for air traffic control.|FCC allocation|87.187 87.173
+Aviation|MULTICOM|122.900|Self-announcements at published CTAF fields without a tower, flight service station or UNICOM. Also used for authorized search and rescue.|FCC + FAA procedure|87.241 87.187 aim
+Aviation|MULTICOM|122.925|Aircraft coordination for forestry, fire suppression, wildlife management and environmental monitoring.|FCC allocation|87.241
+Aviation|MULTICOM|122.850|Aeronautical coordination. Aviation support for airport-area services is secondary here.|FCC allocation|87.241 87.323
+Aviation|Aviation support|122.775|Airport service organizations communicating with aircraft in the airport area. Local restrictions apply.|FCC allocation|87.323
+Aviation|Aviation support|121.950|Training, soaring, lighter-than-air and balloon coordination. FAA coordination required for assignment.|FCC allocation|87.323
+Aviation|Aviation support|123.300|Training, soaring, lighter-than-air and balloon coordination. Available to aviation support mobile stations.|FCC allocation|87.323
+Aviation|Aviation support|123.500|Training, soaring, lighter-than-air and balloon coordination. Available to aviation support mobile stations.|FCC allocation|87.323
+Aviation|En route|122.825|Local en route station service for aircraft approaching or departing a specific airport.|FCC allocation|87.263
+Aviation|En route|122.875|Local en route station service for aircraft approaching or departing a specific airport.|FCC allocation|87.263
+Aviation|Flight test|123.125|Aircraft manufacturers only. Itinerant assignments only.|FCC allocation|87.303
+Aviation|Flight test|123.150|Aircraft manufacturers only. Itinerant assignments only.|FCC allocation|87.303
+Aviation|Flight test|123.175|Flight test stations. Itinerant assignments only.|FCC allocation|87.303
+Aviation|Flight test|123.200|Flight test stations. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.225|Flight test stations. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.250|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.275|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.325|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.350|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.375|Flight test stations. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.400|Flight test stations. Itinerant assignments only.|FCC allocation|87.303
+Aviation|Flight test|123.425|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.450|Flight test stations. Mobile operations within 320 km of the associated flight test land station only. No general domestic chat designation.|FCC allocation|87.303
+Aviation|Flight test|123.475|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.525|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.550|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
+Aviation|Flight test|123.575|Aircraft manufacturers only. Itinerant assignments only.|FCC allocation|87.303
+Aviation|KCRW Tower|125.700|Charleston, WV • Yeager Airport. Runway operations, takeoffs and landings.|Airport listing • verify locally|crw
+Aviation|KCRW Ground|121.800|Charleston, WV • Yeager Airport. Taxi and surface movement coordination.|Airport listing • verify locally|crw
+Aviation|KCRW ATIS|127.600|Charleston, WV • Yeager Airport. Recorded terminal weather and airport information.|Airport listing • verify locally|crw

@@ -15,8 +15,18 @@ class Radio:Activity(){
     private val mint=0xff8defd0.toInt()
     private val pale=0xffbecfd7.toInt()
     private val ink=0xff0a1117.toInt()
+    private val sources=mapOf(
+        "aim" to ("FAA AIM • 4-1-9" to "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html"),
+        "nws" to ("NWS • West Virginia" to "https://www.weather.gov/nwr/stations?State=WV"),
+        "arrl" to ("ARRL • Band plan" to "https://www.arrl.org/band-plan"),
+        "crw" to ("AirNav • KCRW" to "https://www.airnav.com/airport/KCRW"),
+        "cb" to ("CB World • customary use" to "https://www.wearecb.com/cb-radio-frequencies-channels.html"),
+        "key" to ("Key & Carrier • community guide" to "https://keyandcarrier.com/tools/cb-channels/")
+    )
+    private fun source(code:String)=sources[code]?:("47 CFR §$code" to "https://www.law.cornell.edu/cfr/text/47/$code")
     private val services=linkedMapOf(
-        "GMRS" to "Individual license required • eligible family covered. Main channels up to 50 W output for mobile, base and repeater, 15 W fixed. Check station limits and repeater access. §§95.1705, 1763, 1767.",
+        "Aviation" to "Civil aviation listening guide only. Assignments vary by location. Consult current FAA charts and NOTAMs for operations. No authority to transmit.",
+        "GMRS" to "Individual license required • eligible family covered. Main channels up to 50 W output for mobile, base and repeater, 15 W fixed. Identify at the end of a transmission or series and every 15 minutes during extended exchanges. See §95.1751 for exceptions. §§95.1705, 1763, 1767.",
         "FRS" to "Family Radio Service • licensed by rule. Use a certified FRS handheld. No repeater operation. §§95.563, 567.",
         "CB" to "Citizens Band • licensed by rule. AM/FM 4 W carrier maximum or SSB 12 W peak envelope. §§95.931, 963, 967.",
         "HAM" to "Amateur license required • US Region 2 overview. Bands include restricted segments. Verify class, mode, location and power before transmitting. §§97.301–307, 313. ARRL conventions are voluntary.",
@@ -44,7 +54,7 @@ class Radio:Activity(){
             AlertDialog.Builder(this).setTitle("US radio  /  Field guide").setMessage(
                 "Offline reference only. No radio control, scanning or dispatch. Use authorized equipment and check current rules before transmitting. Shared channels offer no privacy. ERP means effective radiated power. Simplex means direct radio to radio.\n\n"+
                 services.entries.joinToString("\n\n"){it.key+"\n"+it.value}+
-                "\n\nSources • 47 CFR Parts 95 and 97 at ecfr.gov, ARRL Band Plan at arrl.org/band-plan and NOAA at weather.gov/nwr. Compiled Dec 2026.").setPositiveButton("Done",null).show()
+                "\n\nSources • 47 CFR Parts 87, 95 and 97 at ecfr.gov, ARRL Band Plan at arrl.org/band-plan and NOAA at weather.gov/nwr. Compiled Dec 2026.").setPositiveButton("Done",null).show()
         }
         root.addView(LinearLayout(this).apply{
             addView(action("‹ Back"){finish()})
@@ -62,13 +72,23 @@ class Radio:Activity(){
         root.addView(strip)
         val count=label("",13,pale).apply{setPadding(dp(4),dp(5),0,dp(6))}
         root.addView(count)
+        val notice=label("Listening reference only • Verify current FAA charts for flight.",13,0xffffca84.toInt())
+        root.addView(notice)
         val list=ListView(this).apply{divider=null;dividerHeight=dp(8);isVerticalScrollBarEnabled=true}
         root.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         fun key(r:List<String>)=r.take(3).joinToString("|")
         fun favorite(r:List<String>)=prefs.getBoolean(key(r),false)
         fun detail(r:List<String>){
             val (service,ch,f,desc)=r
-            AlertDialog.Builder(this).setTitle("$service   /   $ch").setMessage("$f MHz\n\n$desc\n\n"+services[service])
+            val refs=r[5].split(" ").map{source(it)}
+            val names=refs.map{it.first}.toTypedArray()
+            AlertDialog.Builder(this).setTitle("$service   /   $ch").setMessage("$f MHz\n${r[4]}\n\n$desc\n\n"+services[service]+"\n\n"+names.joinToString(" • "))
+                .setNegativeButton("Sources"){_,_->
+                    AlertDialog.Builder(this).setTitle("Open online in browser").setItems(names){_,i->
+                        runCatching{startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(refs[i].second)))}
+                            .onFailure{Toast.makeText(this,"Browser unavailable",Toast.LENGTH_SHORT).show()}
+                    }.setNegativeButton("Close",null).show()
+                }
                 .setPositiveButton("Done",null).setNeutralButton("Copy MHz"){_,_->
                     getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MHz",f))
                 }.show()
@@ -81,7 +101,7 @@ class Radio:Activity(){
             override fun getView(i:Int,old:View?,parent:ViewGroup):View{
                 val r=getItem(i)
                 val (service,ch,f,desc)=r
-                val color=when(service){"NOAA"->0xff94cbff.toInt();"HAM"->0xffcdb4ff.toInt();"CB"->0xffffca84.toInt();else->mint}
+                val color=when(service){"Aviation"->0xff94d9ff.toInt();"NOAA"->0xff94cbff.toInt();"HAM"->0xffcdb4ff.toInt();"CB"->0xffffca84.toInt();else->mint}
                 val card=LinearLayout(this@Radio).apply{
                     background=shape(0xff16222b.toInt());setPadding(dp(15),dp(12),dp(4),dp(13))
                 }
@@ -89,6 +109,7 @@ class Radio:Activity(){
                     orientation=LinearLayout.VERTICAL
                     addView(label("$service    /    $ch",13,color).apply{letterSpacing=.09f})
                     addView(label("$f MHz",21,Color.WHITE).apply{typeface=Typeface.create("sans-serif-medium",0)})
+                    addView(label(r[4],12,if(r[4].contains("custom"))0xffffca84.toInt() else color))
                     addView(label(desc,14,pale))
                     isFocusable=true;setOnClickListener{detail(r)}
                 }
@@ -96,7 +117,7 @@ class Radio:Activity(){
                 card.addView(action(if(favorite(r))"★" else "☆"){
                     prefs.edit().putBoolean(key(r),!favorite(r)).apply()
                     if(section=="Saved")visible=visible.filter{favorite(it)}
-                    count.text="${visible.size} entries    •    Offline US guide    •    Tap for rules"
+                    count.text="${visible.size} entries    •    Offline US guide    •    Tap for sources"
                     notifyDataSetChanged()
                 }.apply{
                     textSize=24f;minWidth=dp(48);setTextColor(if(favorite(r))0xffffce73.toInt() else pale)
@@ -107,17 +128,18 @@ class Radio:Activity(){
         }
         list.adapter=adapter
         fun render(){
+            notice.visibility=if(section=="Aviation")View.VISIBLE else View.GONE
             val channel=Regex("""\b(?:ch|channel)\s*(\d+)\b""").find(query.text.toString().lowercase())?.groupValues?.get(1)
             val terms=query.text.toString().trim().lowercase().replace("channel ","ch ").replace(Regex("""ch(?=\d)"""),"ch ").split(Regex("\\s+"))
             visible=rows.filter{r->
                 (channel==null || r[1]=="CH $channel") && (section=="All" || section==r[0] || section=="Saved" && favorite(r)) &&
                 terms.all{t->val v=t.toDoubleOrNull()
                     val bounds=r[2].split("–")
-                    r.joinToString(" ").lowercase().contains(t) ||
+                    r.take(5).joinToString(" ").lowercase().contains(t) ||
                     v!=null && (r[2].toDoubleOrNull()==v || bounds.size==2 && v in bounds[0].toDouble()..bounds[1].toDouble())
                 }
             }
-            count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for rules"
+            count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for sources"
             for(i in 0 until tabs.childCount){
                 val t=tabs.getChildAt(i) as TextView
                 val on=t.text.toString()==section

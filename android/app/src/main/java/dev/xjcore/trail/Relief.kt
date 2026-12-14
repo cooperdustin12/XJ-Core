@@ -3,20 +3,20 @@ import android.app.*
 import android.graphics.*
 import android.content.res.AssetManager
 import android.view.View
-import java.nio.ByteBuffer
+
 import kotlin.math.*
 
 class Relief(assets:AssetManager){
-    private val grid=ByteBuffer.wrap(assets.open("relief.bin").use{it.readBytes()}).asShortBuffer()
-    private val image=assets.open("relief.webp").use{BitmapFactory.decodeStream(it)}!!
+    private val grid=Grid.load{assets.open("relief.bin")}
+    private val image=assets.open("relief.webp").use{BitmapFactory.decodeStream(it,null,BitmapFactory.Options().apply{inPreferredConfig=Bitmap.Config.RGB_565})}!!
     private val brush=Paint(Paint.FILTER_BITMAP_FLAG)
-    val base=Topo(-82.8,40.8,5.3/2400,3.9/2200,2401,2201){grid[it].toDouble()}
+    val base=Topo(-82.8,40.8,1.0/1200,1.0/1200,Grid.W,Grid.H){grid[it].toDouble()}
     var detail:Topo?=null
     fun feet(p:Mark)=detail?.feet(p)?:base.feet(p)
     private val curves=Path()
     private val line=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0x99eed29e.toInt();style=Paint.Style.STROKE;strokeWidth=.8f}
     private var last:List<Any?>?=null
-    fun interval(s:Double)=when{ s>=.20->100;s>=.08->200;s>=.032->500;else->0 }
+    fun interval(s:Double)=when{ s>=.20->100;s>=.08->200;s>=.045->500;else->0 }
     fun draw(c:Canvas,o:Mark,s:Double,w:Float,h:Float){
         val x=s*111195*cos(Math.toRadians(o.lat));val y=s*111195
         c.drawBitmap(image,null,RectF((w/2+(-82.8-o.lon)*x).toFloat(),(h/2+(o.lat-40.8)*y).toFloat(),
@@ -70,6 +70,6 @@ class Relief(assets:AssetManager){
                 c.drawPath(path,paint)
             }
         }
-        dialog.setMessage("Approx. $lo – $hi ft   •   start → finish\nSampled terrain, ~200 m base, ~30 m in detail area. Gaps indicate breaks or missing coverage. Short slopes and road cuts may be missed.\nUSGS via Mapzen / AWS Terrain Tiles").setView(chart).show()
+        dialog.setMessage("Approx. $lo – $hi ft   •   start → finish\nSampled terrain, ~90 m base, ~30 m in detail area. Gaps indicate breaks or missing coverage. Short slopes and road cuts may be missed.\nUSGS via Mapzen / AWS Terrain Tiles").setView(chart).show()
     }
 }

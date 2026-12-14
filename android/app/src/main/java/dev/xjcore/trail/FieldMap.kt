@@ -10,6 +10,7 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
     private val d=resources.displayMetrics.density
     var relief:Relief?=null
     var terrain=false
+    var showExtent=false
     private val line=Path()
     private var cached:Route?=null
     private var anchor:Mark?=null
@@ -61,6 +62,12 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
         fun x(p:Mark)=(w/2+view.center.east(p)*view.zoom).toFloat()
         fun y(p:Mark)=(h/2-view.center.north(p)*view.zoom).toFloat()
         val ink=Paint(1)
+        if(terrain && showExtent)relief?.detail?.let{area->
+            val nw=Mark(area.north,area.west);val se=Mark(area.south,area.east)
+            ink.color=0x304adfa2;c.drawRect(x(nw),y(nw),x(se),y(se),ink)
+            ink.style=Paint.Style.STROKE;ink.strokeWidth=2f;ink.color=0xff71efbc.toInt()
+            c.drawRect(x(nw),y(nw),x(se),y(se),ink)
+        }
         ink.color=0xffffbd6a.toInt();ink.strokeWidth=1.5f
         ink.style=Paint.Style.STROKE;c.drawCircle(w/2,h/2,10f,ink);ink.style=Paint.Style.FILL
         c.drawLine(w/2-6,h/2,w/2+6,h/2,ink);c.drawLine(w/2,h/2-6,w/2,h/2+6,ink)
@@ -106,7 +113,7 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
             val detail=relief?.detail?.feet(view.center)!=null
             val label=if(step==0)"Zoom in for contours" else "$step ft contours"
             ink.color=Style.ink;c.drawRect(0f,h-53,211f,h-20,ink)
-            ink.color=Color.WHITE;c.drawText(label+"  •  "+(if(detail)"Detail elevation" else "Base grid"),8f,h-40,ink)
+            ink.color=Color.WHITE;c.drawText(label+"  •  "+(if(detail)"Detail elevation" else "WV grid"),8f,h-40,ink)
             ink.color=Style.amber;c.drawText((value?.let{"≈ $it ft"}?:"Outside grid")+"   •   USGS / Mapzen",8f,h-25,ink)
         }
         if(status.isNotEmpty())c.drawText(status,12f,20f,ink)

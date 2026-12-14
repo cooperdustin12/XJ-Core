@@ -234,17 +234,20 @@ class Home:Activity(),LocationListener{
         val frame=FrameLayout(this)
         map=FieldMap(this,viewport).apply{
             choose={focus(it)}
-            moved={follow=false;manual=true;updateStatus()}
+            moved={showExtent=false;follow=false;manual=true;updateStatus()}
         }
         frame.addView(map)
         val layer=action("Terrain"){ }
+        val terrainPrefs=getSharedPreferences("terrainDisplay",0)
         val detailFile=File(filesDir,"terrain12.dat")
         val areas=action("Areas"){terrainArea(detailFile)}
         areas.visibility=View.GONE
         areas.setPadding(dp(9),0,dp(9),0)
         layer.setPadding(dp(10),0,dp(10),0)
         fun toggle(){
+            map.showExtent=false
             map.terrain=!map.terrain
+            terrainPrefs.edit().putBoolean("enabled",map.terrain).apply()
             areas.visibility=if(map.terrain)View.VISIBLE else View.GONE
             layer.text=if(map.terrain)"✓ Terrain" else "Terrain"
             map.invalidate()
@@ -308,6 +311,7 @@ class Home:Activity(),LocationListener{
             pages.flex(action(s){if(s=="Music")open(Music::class.java) else show(s)}.apply{textSize=11f;minHeight=dp(54);compoundDrawablePadding=dp(4);setPadding(0,dp(4),0,dp(4))})
         }
         setContentView(root)
+        if(b==null && terrainPrefs.getBoolean("enabled",true))layer.performClick()
         if(b!=null){
             b.getDoubleArray("plan")?.let{for(i in it.indices step 2)draft.add(Mark(it[i],it[i+1]))}
             planning=b.getBoolean("planning")
@@ -566,9 +570,37 @@ class Home:Activity(),LocationListener{
         val dem=map.relief?:return
         val point=viewport.center
         val old=dem.detail
+        if(old!=null){
+            val center=Mark((old.north+old.south)/2,(old.west+old.east)/2)
+            AlertDialog.Builder(this).setTitle("Offline terrain")
+                .setMessage("Included WV terrain   •   ~90 m grid\n\nSaved area   •   ~30 m grid\nCenter   "+center.coords()+
+                    "\n"+(if(old.feet(point)!=null)"Crosshair inside saved area" else "Crosshair outside saved area")+
+                    "\nApp storage   •   %.2f MiB".format(Locale.US,file.length()/1048576.0)+
+                    "\nUpdated   "+java.text.DateFormat.getDateInstance().format(java.util.Date(file.lastModified()))+
+                    "\n\nApproximate terrain only. USGS via Mapzen / AWS.")
+                .setPositiveButton("Show area"){_,_->
+                    follow=false;manual=true;map.fit(listOf(Mark(old.north,old.west),Mark(old.south,old.east)));map.showExtent=true;map.invalidate();updateStatus()
+                }.setNegativeButton("Delete…"){_,_->
+                    AlertDialog.Builder(this).setTitle("Delete saved detail area?")
+                        .setMessage("The included WV map, recordings, pins and trail plans will remain.")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->
+                            if(downloading.get())notice("Wait for the download to finish")
+                            else{
+                                android.util.AtomicFile(file).delete()
+                                if(file.exists())notice("Could not remove saved area")
+                                else{dem.detail=null;map.showExtent=false;map.invalidate();notice("Detail removed • statewide map retained")}
+                            }
+                        }.show()
+                }.setNeutralButton("Replace…"){_,_->downloadArea(file,dem,point)}.show()
+            return
+        }
+        downloadArea(file,dem,point)
+    }
+    private fun downloadArea(file:File,dem:Relief,point:Mark){
+        val old=dem.detail
         val dialog=AlertDialog.Builder(this).setTitle("Offline terrain")
-            .setMessage((if(old!=null)"One area saved • "+(if(old.feet(point)!=null)"inside" else "outside")+" crosshair coverage" else "Statewide base ready")+
-                "\n\nSave roughly 14 × 14 miles around the crosshair. Zoom in to see finer contours. The request sends tile locations to AWS. A successful download replaces the previous detail area.\n\nApproximate terrain only. No road access or clearance information. USGS via Mapzen / AWS.")
+            .setMessage((if(old!=null)"One area saved • "+(if(old.feet(point)!=null)"inside" else "outside")+" crosshair coverage" else "Included WV terrain • ~90 m grid")+
+                "\n\nSave a ~30 m grid covering roughly 14 × 14 miles around the crosshair. Zoom in to see finer contours. The request sends tile locations to AWS. A successful download replaces the previous detail area.\n\nApproximate terrain only. No road access or clearance information. USGS via Mapzen / AWS.")
             .setNegativeButton("Close",null)
         if(old!=null)dialog.setNeutralButton("Show saved"){_,_->
             follow=false;manual=true;viewport.center=Mark((old.north+old.south)/2,(old.west+old.east)/2)

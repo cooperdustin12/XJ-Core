@@ -22,7 +22,7 @@ fun parseFix(s: String): Fix? {
 
 fun List<Fix>.gpx() = buildString {
     appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Horizon 0.10.2" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
+    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Horizon 0.10.3" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
     for ((i,p) in this@gpx.withIndex()) {
         if(i>0 && p.t-this@gpx[i-1].t>15000) appendLine("</trkseg><trkseg>")
         appendLine("""<trkpt lat="${p.lat}" lon="${p.lon}"><time>${Instant.ofEpochMilli(p.t)}</time><extensions><xj:accuracy_m>${p.accuracy}</xj:accuracy_m>${p.speed?.let { "<xj:speed_mps>$it</xj:speed_mps>" } ?: ""}${p.gyro?.xml() ?: ""}</extensions></trkpt>""")

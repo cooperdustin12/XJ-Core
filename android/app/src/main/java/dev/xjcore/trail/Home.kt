@@ -132,7 +132,14 @@ class Home:Activity(),LocationListener{
         frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL or Gravity.END).apply{rightMargin=dp(7)})
         val panel=box().apply{setPadding(dp(9),0,dp(9),0)}
         status=label("",12,mint).apply{minHeight=dp(32)}
-        panel.addView(status)
+        // Keep dashboard access outside scrolling results and clear of map status messages.
+        panel.addView(box(false).apply{
+            gravity=Gravity.CENTER_VERTICAL
+            flex(status)
+            addView(action("Dashboard",true){open(MainActivity::class.java)}.apply{
+                minHeight=dp(48);contentDescription="Dashboard, open full HUD"
+            })
+        })
         sheet=box()
         scroll=ScrollView(this).apply{addView(sheet)}
         panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
@@ -251,7 +258,7 @@ class Home:Activity(),LocationListener{
         if(section=="Trails"){trails(term);return}
         if(section=="Live"){
             row().apply{
-                flex(action("Full HUD",true){open(MainActivity::class.java)})
+                flex(action("Dashboard · HUD",true){open(MainActivity::class.java)})
                 flex(action("Diagnostics"){startActivity(Intent(this@Home,MainActivity::class.java).putExtra("diag",true))})
             }
             recorder()

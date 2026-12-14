@@ -1,4 +1,6 @@
-# XJ Home 0.8.0 preview
+# XJ Home 0.9.3 preview
+
+Tap **Dashboard** beside the map status to open the original configurable HUD. Android Back returns to the map. Live also provides Dashboard and Diagnostics. The dashboard requires no active trip for setup or Demo. Run `python3 checks/dashboard.py path/to/app.apk` to check entry points and packaging.
 
 The launcher opens a shared offline WV map. Portrait places the panel below it. Landscape moves the panel alongside. Explore, Saved, Trails, Radio and Live share a viewport. The HUD, diagnostics, full radio guide, trail manager, detailed Drive and SOS remain dedicated screens with Android Back to return.
 

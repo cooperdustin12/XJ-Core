@@ -62,7 +62,7 @@ class Music:Activity(){
     private fun play(i:Int){
         hide()
         if(i !in items.indices)return
-        Airwaves.queue=items;Airwaves.index=i
+        Airwaves.pausedAt=0;Airwaves.queue=items;Airwaves.index=i
         Airwaves.command(this,"play")
     }
     private fun refreshPlayer(){
@@ -103,7 +103,7 @@ class Music:Activity(){
             root.setOnClickListener{play(i)}
             root.setOnLongClickListener{
                 AlertDialog.Builder(this@Music).setTitle(s.name).setMessage(listOf(s.origin(),s.region,s.language,s.tags,s.quality(),android.net.Uri.parse(s.url).host.orEmpty()).filter{it.isNotBlank()}.joinToString("\n"))
-                    .setPositiveButton("Play"){_,_->Airwaves.queue=listOf(s);Airwaves.index=0;Airwaves.command(this@Music,"play")}
+                    .setPositiveButton("Play"){_,_->Airwaves.pausedAt=0;Airwaves.queue=listOf(s);Airwaves.index=0;Airwaves.command(this@Music,"play")}
                     .setNegativeButton("Close",null).show()
                 true
             }
@@ -142,6 +142,7 @@ class Music:Activity(){
         left.addView(line().apply{
             addView(button("‹ Map"){finish()})
             flex(label("Music",23).apply{typeface=Typeface.DEFAULT_BOLD})
+            addView(button("Offline"){startActivity(Intent(this@Music,Campfire::class.java))}.apply{setTextColor(0xffffbe80.toInt());contentDescription="Offline music"})
             addView(button("Radio"){startActivity(Intent(this@Music,Radio::class.java))})
             addView(button("Info"){info()})
         })

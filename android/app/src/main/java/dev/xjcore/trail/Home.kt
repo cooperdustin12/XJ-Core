@@ -143,7 +143,7 @@ class Home:Activity(),LocationListener{
         }
         mini=box(false).apply{
             visibility=View.GONE
-            song=action(""){open(Music::class.java)}.apply{maxLines=1;ellipsize=TextUtils.TruncateAt.END}
+            song=action(""){open(if(Airwaves.station?.local==true)Campfire::class.java else Music::class.java)}.apply{maxLines=1;ellipsize=TextUtils.TruncateAt.END}
             flex(song)
             addView(action("Stop"){Airwaves.command(this@Home,"stop")})
         }
@@ -280,6 +280,7 @@ class Home:Activity(),LocationListener{
                 flex(action("Drop pin"){val pos=viewport.center;focus(Place("Map pin",pos.coords(),pos))})
             }
             sheet.addView(label("Explore offline",18))
+            sheet.addView(action("♫   Offline music   ·   Campfire"){open(Campfire::class.java)})
             val items=recent().take(3)
             if(items.isEmpty())sheet.addView(label("Search a town or hold the map to drop a pin. Nearby searches use the map center until you select GPS.",14,soft))
             else items.forEach{place->card(place.name,place.detail){focus(place)}}
@@ -394,7 +395,7 @@ class Home:Activity(),LocationListener{
         val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
         val battery=getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No precise fix"
-        telemetry.text=listOf(if(Session.active)"● REC" else if(Airwaves.active)"♫ STREAM" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
+        telemetry.text=listOf(if(Session.active)"● REC" else if(Airwaves.active && Airwaves.station?.local==true)"♫ OFFLINE" else if(Airwaves.active)"♫ STREAM" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
         updateStatus()
         val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
         val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"

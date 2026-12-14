@@ -12,3 +12,4 @@ local.properties
 *.osm.pbf
 app/src/main/assets/wv/
 app/src/main/assets/world.db*
+app/src/main/assets/campfire/

@@ -8,8 +8,9 @@ import java.util.concurrent.Executors
 import java.text.Normalizer
 
 data class Station(val name:String,val country:String,val region:String,val language:String,val tags:String,val rate:Int,val codec:String,val url:String){
-    fun origin()=Locale("",country).getDisplayCountry(Locale.ENGLISH).ifBlank{country}
-    fun quality()=if(rate>0)"$codec · $rate kbps" else "$codec · rate unknown"
+    val local get()=url.startsWith("campfire/")
+    fun origin()=if(local)"Campfire" else Locale("",country).getDisplayCountry(Locale.ENGLISH).ifBlank{country}
+    fun quality()=if(local)"Offline" else if(rate>0)"$codec · $rate kbps" else "$codec · rate unknown"
 }
 object Stations{
     val worker=Executors.newSingleThreadExecutor()

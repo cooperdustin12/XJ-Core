@@ -12,8 +12,8 @@ import java.util.concurrent.Executors
 import kotlin.math.*
 
 private fun distanceLabel(d:Double)=if(d<160) "${(d*3.28084).roundToInt()} ft" else String.format(Locale.US,"%.1f mi",d/1609.344)
-private val lime=0xffcaf66c.toInt()
-private val mint=0xff70efdd.toInt()
+private val lime=Style.amber
+private val mint=Style.amber
 
 class Drive:Activity(),LocationListener{
     private val d get()=resources.displayMetrics.density
@@ -46,9 +46,9 @@ class Drive:Activity(),LocationListener{
     private val now get()=SystemClock.elapsedRealtime()
     private fun live():Mark?=fix?.takeIf{it.hasAccuracy() && it.accuracy in .01f..25f && now-it.elapsedRealtimeNanos/1000000 in 0L..6000L}?.let{Mark(it.latitude,it.longitude)}
     private fun notifyUser(msg:String){Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}
-    private fun LinearLayout.bar()=LinearLayout(this@Drive).also{addView(it,-1,(46*d).toInt())}
+    private fun LinearLayout.bar()=LinearLayout(this@Drive).also{addView(it,-1,(48*d).toInt())}
     private fun LinearLayout.button(s:String,weight:Float=1f,action:()->Unit)=Button(this@Drive).also{
-        it.text=s;it.isAllCaps=false;it.textSize=13f;it.setTextColor(mint);it.setBackgroundColor(0xff1b292f.toInt())
+        it.text=s;it.isAllCaps=false;it.textSize=13f;it.setTextColor(mint);it.background=Style.panel(d)
         it.setPadding(0,0,0,0);it.setOnClickListener{action()}
         addView(it,LinearLayout.LayoutParams(0,-1,weight).apply{setMargins(2,2,2,2)})
     }
@@ -59,11 +59,11 @@ class Drive:Activity(),LocationListener{
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         val root=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff0d161b.toInt())
+            orientation=LinearLayout.VERTICAL;setBackgroundColor(Style.ink)
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         }
+        root.addView(pageHeader("Drive"))
         root.bar().apply{
-            button("‹ Back"){finish()}
             button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
             button("Search",2f){pickPlace({live()},"Destination",origin){select(it)}}
             button("GPS"){tracking=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
@@ -111,7 +111,7 @@ class Drive:Activity(),LocationListener{
             go=button("Guide"){if(guiding)cancel() else {
                 AlertDialog.Builder(this@Drive).setTitle("Experimental road guidance").setMessage("Starts from GPS. Verify access, signs and turns independently. No live closures or emergency dispatch. Keep this screen open.").setPositiveButton("Start"){_,_->origin=null;plan(true)}.setNegativeButton("Cancel",null).show()
             }}
-            go.setTextColor(0xff142126.toInt());go.setBackgroundColor(lime)
+            go.setTextColor(0xff142126.toInt());go.background=Style.panel(d,lime)
         }
         setContentView(root)
         summary.text="WV   /   Offline roads"
@@ -243,7 +243,7 @@ class Drive:Activity(),LocationListener{
     override fun onDestroy(){token++;wv.close();worker.shutdownNow();super.onDestroy()}
     override fun onSaveInstanceState(b:Bundle){b.putString("dest",dest?.save());b.putString("start",origin?.save());super.onSaveInstanceState(b)}
     private fun drawMap(c:Canvas,w:Float,h:Float){
-        c.scale(d,d);c.drawColor(0xff102027.toInt())
+        c.scale(d,d);c.drawColor(0xff101c24.toInt())
         val info=wv.draw(board,c,center,scale,w/2,h/2,w,h)
         fun x(p:Mark)=(w/2+center.east(p)*scale).toFloat()
         fun y(p:Mark)=(h/2-center.north(p)*scale).toFloat()

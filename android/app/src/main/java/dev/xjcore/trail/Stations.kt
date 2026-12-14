@@ -7,9 +7,10 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.text.Normalizer
 
-data class Station(val name:String,val country:String,val region:String,val language:String,val tags:String,val rate:Int,val codec:String,val url:String){
-    val local get()=url.startsWith("campfire/")
-    fun origin()=if(local)"Josh Woodward" else Locale("",country).getDisplayCountry(Locale.ENGLISH).ifBlank{country}
+data class Station(val name:String,val country:String,val region:String,val language:String,val tags:String,val rate:Int,val codec:String,val url:String,val artist:String="",val durationMs:Int=0){
+    val device get()=url.startsWith("content://")
+    val local get()=device || url.startsWith("campfire/")
+    fun origin()=if(device)artist.ifBlank{"On device"} else if(local)"Josh Woodward" else Locale("",country).getDisplayCountry(Locale.ENGLISH).ifBlank{country}
     fun quality()=if(local)"Offline" else if(rate>0)"$codec · $rate kbps" else "$codec · rate unknown"
 }
 object Stations{

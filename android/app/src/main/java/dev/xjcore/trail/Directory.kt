@@ -87,15 +87,22 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
     var manual=false
     var origin=gps()
     var editing=true
-    val q=EditText(this).apply{hint="Walmart Belle, gas, street, ZIP…";setSingleLine()}
+    val q=EditText(this).apply{hint="Search places, streets or ZIP";setSingleLine()}
     val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;addView(q)}
     val shortcuts=LinearLayout(this)
     val scroll=HorizontalScrollView(this).apply{addView(shortcuts)}
     column.addView(scroll)
     val controls=LinearLayout(this)
     column.addView(controls)
-    val refresh=Button(this).apply{isAllCaps=false;text="Refresh GPS"}
-    val clear=Button(this).apply{isAllCaps=false;text="Clear recent"}
+    fun control()=Button(this).apply{
+        val scale=resources.displayMetrics.density
+        setTextColor(Style.amber);background=Style.panel(scale)
+        minHeight=(48*scale).toInt();textSize=14f
+        setPadding((12*scale).toInt(),0,(12*scale).toInt(),0)
+        layoutParams=LinearLayout.LayoutParams(-2,-2).apply{setMargins(0,4,(5*scale).toInt(),4)}
+    }
+    val refresh=control().apply{isAllCaps=false;text="Refresh GPS"}
+    val clear=control().apply{isAllCaps=false;text="Clear recent"}
     controls.addView(refresh)
     controls.addView(clear)
     val results=ListView(this)
@@ -112,11 +119,11 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
             override fun getView(i:Int,old:View?,parent:ViewGroup):View{
                 val row=old?:LayoutInflater.from(context).inflate(android.R.layout.simple_list_item_2,parent,false)
                 val item=items[i]
-                row.findViewById<TextView>(android.R.id.text1).apply{text=(if(prefs.contains(item.save()))"★ " else "")+item.name;setTextColor(0xffcaf66c.toInt());maxLines=2}
+                row.findViewById<TextView>(android.R.id.text1).apply{text=(if(prefs.contains(item.save()))"★ " else "")+item.name;setTextColor(Style.amber);maxLines=2}
                 row.findViewById<TextView>(android.R.id.text2).apply{
                     setSingleLine(false);maxLines=5
                     text=item.detail+(origin?.let{String.format(java.util.Locale.US,"  ·  %.1f mi direct",it.distance(item.p)/1609.344)}?:"")
-                    setTextColor(0xffe0ecec.toInt())
+                    setTextColor(Style.muted)
                 }
                 row.setPadding(24,16,20,16)
                 return row
@@ -124,6 +131,12 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
         }
     }
     fun update(){
+        for(i in 0 until shortcuts.childCount){
+            val tab=shortcuts.getChildAt(i) as Button
+            tab.isSelected=tab.text.toString()==mode
+            tab.setTextColor(if(tab.isSelected)Style.ink else Style.muted)
+            tab.background=Style.panel(resources.displayMetrics.density,if(tab.isSelected)Style.amber else Style.surface)
+        }
         val id=++ticket
         origin=if(manual)start?.p else gps()
         val ref=origin
@@ -177,11 +190,11 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
         AlertDialog.Builder(this).setMessage("Clear recently selected places on this device?")
             .setNegativeButton("Cancel",null).setPositiveButton("Clear"){_,_->history.edit().clear().apply();update()}.show()
     }
-    if(start!=null)controls.addView(Button(this).apply{
+    if(start!=null)controls.addView(control().apply{
         isAllCaps=false;text="From pin";setOnClickListener{manual=true;update()}
     })
     for(s in listOf("Saved","Fuel","Hospital","Pharmacy","Recent","Food","Camping","Charging","Police","Shelter","Fire Station","Drinking Water")){
-        shortcuts.addView(Button(this).apply{
+        shortcuts.addView(control().apply{
             isAllCaps=false;text=s
             setOnClickListener{editing=false;q.setText("");editing=true;mode=s;update()}
         })

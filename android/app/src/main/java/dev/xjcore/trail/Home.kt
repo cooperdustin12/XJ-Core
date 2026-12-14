@@ -17,10 +17,10 @@ import org.json.JSONArray
 import kotlin.math.*
 
 class Home:Activity(),LocationListener{
-    private val mint=0xffffb55a.toInt()
-    private val ink=0xff0b1015.toInt()
-    private val soft=0xffabbac4.toInt()
-    private val slate=0xff1b252e.toInt()
+    private val mint=Style.amber
+    private val ink=Style.ink
+    private val soft=Style.muted
+    private val slate=Style.surface
     private val gps by lazy{getSystemService(LocationManager::class.java)}
     private val pins by lazy{getSharedPreferences("roadPins",0)}
     private val hist by lazy{getSharedPreferences("nearbyHistory",0)}
@@ -64,7 +64,7 @@ class Home:Activity(),LocationListener{
     }
     private fun action(s:String,highlight:Boolean=false,fn:()->Unit)=label(s,14,if(highlight)ink else Color.WHITE).apply{
         gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;minHeight=dp(46);minWidth=dp(46)
-        background=shape(if(highlight)mint else slate);isFocusable=true;setOnClickListener{fn()}
+        background=Style.panel(resources.displayMetrics.density,if(highlight)mint else slate);isFocusable=true;setOnClickListener{fn()}
     }
     private fun LinearLayout.flex(v:View){addView(v,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})}
     private fun row()=box(false).also{sheet.addView(it,-1,-2)}
@@ -152,7 +152,7 @@ class Home:Activity(),LocationListener{
         group("RADIO & MUSIC")
         item("Radio guide","Frequencies and West Virginia stations"){show("Radio")}
         item("Internet music","Stream international stations"){open(Music::class.java)}
-        item("Offline music","Play Campfire Sessions without service"){open(Campfire::class.java)}
+        item("Offline music","Campfire Sessions and your device files"){open(Campfire::class.java)}
         root.addView(ScrollView(this).apply{addView(list)},LinearLayout.LayoutParams(-1,0,1f))
         dialog.setContentView(root)
         dialog.show()
@@ -307,6 +307,10 @@ class Home:Activity(),LocationListener{
             section!="Explore" || query.length()>0 || filter.isNotBlank()->show("Explore")
             else->super.onBackPressed()
         }
+    }
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        show("Explore")
     }
     private fun show(s:String){
         hide();section=s;filter="";selected=null;anchor=null
@@ -464,7 +468,7 @@ class Home:Activity(),LocationListener{
         }
     }
     private fun radioPanel(term:String){
-        chips(listOf("WV","Saved","GMRS","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}
+        chips(listOf("WV","Starred","GMRS","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}
         row().flex(action("Full guide  ·  Notes & sources"){open(Radio::class.java)})
         val words=term.lowercase().split(Regex("\\s+"))
         val hits=frequencies.filter{r->
@@ -473,7 +477,7 @@ class Home:Activity(),LocationListener{
             val match=when(filter.ifBlank{if(term.isBlank())"WV" else "All"}){
                 "All"->true
                 "WV"->r[4].startsWith("WV")
-                "Saved"->radio.getBoolean(name,false)
+                "Starred"->radio.getBoolean(name,false)
                 else->r[0]==filter
             }
             match && words.all{it in txt}

@@ -1,0 +1,16 @@
+<resources>
+    <style name="Ridgeline" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#FFB55A</item>
+        <item name="android:windowBackground">#0B1015</item>
+        <item name="android:colorBackground">#0B1015</item>
+        <item name="android:alertDialogTheme">@style/FieldDialog</item>
+        <item name="android:colorControlActivated">#FFB55A</item>
+        <item name="android:navigationBarColor">#0B1015</item>
+    </style>
+    <style name="FieldDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FFB55A</item>
+        <item name="android:colorBackground">#18232B</item>
+        <item name="android:textColorPrimary">#F4F7FA</item>
+        <item name="android:textColorSecondary">#B2C1CF</item>
+    </style>
+</resources>

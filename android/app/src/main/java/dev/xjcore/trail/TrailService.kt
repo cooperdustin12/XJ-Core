@@ -41,7 +41,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private fun screen(){
         val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
         val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
-        row("0.9.6,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.9.7,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
     }
     private fun startMotion(){
         Session.tilt=Tilt()
@@ -68,7 +68,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.9.6,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.9.7,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
         registerReceiver(displayEvents,android.content.IntentFilter().apply{
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -104,18 +104,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         if(gyro)window.add(t,v)
         try {
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.9.6,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.9.7,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
                 Session.tilt.bias=Vec(it[0],it[1],it[2])
                 if(Session.mountRequested){
                     Session.mountRequested=false
                     if(Session.tilt.mount(t)){
                         val up=Session.tilt.up!!
-                        row("0.9.6,mount_up,$t,${up.x},${up.y},${up.z},")
+                        row("0.9.7,mount_up,$t,${up.x},${up.y},${up.z},")
                         Session.baseline.message="Mount zero saved for this trail"
                     }else Session.baseline.message="Mount rejected • face screen upward and retry"
                 }
-                row("0.9.6,bias_rad_s,$t,${it.joinToString(",")},")
+                row("0.9.7,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -165,7 +165,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.9.6,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.9.7,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()

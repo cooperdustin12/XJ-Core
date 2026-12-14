@@ -36,7 +36,7 @@ private fun parseGpx(input:InputStream):List<Mark>{
 }
 private fun miles(m:Double)=String.format(Locale.US,"%.2f mi",m/1609.344)
 private fun range(m:Double)=if(m>400)miles(m) else "${(m*3.28084).roundToInt()} ft"
-private val colors=intArrayOf(0xffcafa68.toInt(),0xff60edd8.toInt(),0xffffa354.toInt(),0xffae9aff.toInt(),0xffff80ad.toInt(),0xff83befc.toInt())
+private val colors=intArrayOf(Style.amber,0xff78dbe5.toInt(),0xffffa354.toInt(),0xffae9aff.toInt(),0xffff80ad.toInt(),0xff83befc.toInt())
 
 class TrailLibrary:Activity(),LocationListener{
     private val dir by lazy{File(filesDir,"routes").apply{mkdirs()}}
@@ -125,8 +125,8 @@ class TrailLibrary:Activity(),LocationListener{
     }
     private fun LinearLayout.line()=LinearLayout(this@TrailLibrary).also{addView(it,LinearLayout.LayoutParams(-1,-2))}
     private fun LinearLayout.btn(s:String,run:()->Unit)=Button(this@TrailLibrary).also{
-        it.text=s;it.isAllCaps=false;it.textSize=13f;it.setPadding(0,0,0,0);it.setTextColor(colors[1])
-        it.setBackgroundColor(0xff1a292e.toInt())
+        it.text=s;it.isAllCaps=false;it.textSize=13f;it.setPadding(0,0,0,0);it.setTextColor(Color.WHITE)
+        it.background=Style.panel(resources.displayMetrics.density)
         it.setOnClickListener{run()}
         addView(it,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(2,4,2,4)})
     }
@@ -137,18 +137,18 @@ class TrailLibrary:Activity(),LocationListener{
         super.onCreate(b)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(6),dp(12),dp(24))}
         val sc=ScrollView(this).apply{
-            setBackgroundColor(0xff0b1216.toInt());addView(root)
+            setBackgroundColor(Style.ink);addView(root)
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         }
         setContentView(sc)
+        root.addView(pageHeader("Trail library"))
         root.line().apply{
-            btn("‹ Back"){finish()}
             btn("Import GPX"){
                 runCatching{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),8)}.onFailure{toast("No file picker")}
             }
             btn("Save trip"){chooseTrip()}
         }
-        title=root.label("TRAILS",20,colors[0])
+        title=root.label("Saved routes",18,Style.amber)
         status=root.label("",16)
         root.line().apply{
             btn("Load map"){
@@ -192,7 +192,7 @@ class TrailLibrary:Activity(),LocationListener{
             override fun onDraw(c:Canvas){drawTrace(c,width/density,height/density)}
         }
         root.addView(map,-1,dp(if(resources.configuration.screenWidthDp>=650)205 else 282))
-        info=root.label("",12,colors[1])
+        info=root.label("",12,Style.muted)
         info.setOnClickListener{
             if(!loading && pack.exists())AlertDialog.Builder(this).setMessage("Remove the offline basemap? Trails are kept.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Remove"){_,_->if(pack.delete()){atlas=null;showCue()}}.show()
@@ -204,7 +204,7 @@ class TrailLibrary:Activity(),LocationListener{
             btn("Layers"){overlays=!overlays;refresh()}
         }
         root.label("North up • arrows show straight bearings only. No road routing or terrain checks. Verify junctions and access. GPS guidance runs with Trails open.",13,0xffffcb83.toInt())
-        storage=root.label("",14,colors[1])
+        storage=root.label("",14,Style.muted)
         stack=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         root.addView(stack)
         dir.listFiles()?.filter{it.extension=="xjr"}?.sortedByDescending{it.lastModified()}?.forEach{f->
@@ -246,7 +246,7 @@ class TrailLibrary:Activity(),LocationListener{
     private fun refresh(){
         val current=routes[selected]
         getSharedPreferences("trails",0).edit().putString("selected",selected?.name).apply()
-        title.text=if(current==null)"XJ   /   TRAILS" else current.name+if(reverse)"   •   REVERSE" else "   •   FORWARD"
+        title.text=if(current==null)"Saved routes" else current.name+if(reverse)"   •   REVERSE" else "   •   FORWARD"
         follow.isEnabled=current!=null
         follow.text=if(guide==null)"Follow" else "End guide"
         val size=android.text.format.Formatter.formatShortFileSize(this,routes.keys.sumOf{it.length()})
@@ -403,7 +403,7 @@ class TrailLibrary:Activity(),LocationListener{
         map.invalidate()
     }
     private fun drawTrace(c:Canvas,w:Float,h:Float){
-        c.scale(density,density);c.drawColor(0xff102126.toInt())
+        c.scale(density,density);c.drawColor(0xff101c24.toInt())
         val pen=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0xff21353a.toInt();strokeWidth=1f}
         for(x in 0..w.toInt() step 28)c.drawLine(x.toFloat(),0f,x.toFloat(),h,pen)
         for(y in 0..h.toInt() step 28)c.drawLine(0f,y.toFloat(),w,y.toFloat(),pen)

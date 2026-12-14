@@ -23,12 +23,12 @@ class MainActivity : Activity() {
     private fun navigate(show:Boolean){
         dash=show
         hud.visibility=if(show)View.VISIBLE else View.GONE
-        switcher.getChildAt(0).visibility=if(show)View.GONE else View.VISIBLE
+        switcher.getChildAt(1).visibility=if(show)View.GONE else View.VISIBLE
         recordButton.visibility=if(show)View.VISIBLE else View.GONE
-        val nav=switcher.getChildAt(2) as LinearLayout
+        val nav=switcher.getChildAt(3) as LinearLayout
         nav.getChildAt(0).alpha=if(show)1f else .55f
-        if(show)for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==0)0xffffb55a.toInt() else 0xffd5e2ea.toInt())
-        else for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==4)0xff83caff.toInt() else mint)
+        if(show)for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==0)Style.amber else 0xffd5e2ea.toInt())
+        else for(i in 0..4)(nav.getChildAt(i) as Button).setTextColor(if(i==1)mint else 0xffd5e2ea.toInt())
         nav.getChildAt(1).alpha=if(show).55f else 1f
         if(show)hud.tick()
     }
@@ -38,8 +38,8 @@ class MainActivity : Activity() {
     private lateinit var readout:TextView
     private lateinit var detail:TextView
     private val points = Session.points
-    private val ink = Color.rgb(13,27,33)
-    private val mint = Color.rgb(114,234,191)
+    private val ink = Style.ink
+    private val mint = Style.amber
     private val amber = Color.rgb(255,201,122)
     private val recording get()=Session.active
     
@@ -79,7 +79,7 @@ class MainActivity : Activity() {
         it.text=name; it.isAllCaps=false
         it.setTextColor(if(primary) ink else mint)
         it.background=GradientDrawable().apply {
-            cornerRadius=dp(12).toFloat();setColor(if(primary)mint else Color.rgb(34,58,66))
+            cornerRadius=dp(12).toFloat();setColor(if(primary)mint else Style.surface)
         }
         it.setOnClickListener { run() }
         addView(it,LinearLayout.LayoutParams(-1,dp(52)).apply{topMargin=dp(10)})
@@ -143,12 +143,13 @@ class MainActivity : Activity() {
                 begin()
             }
         }
-        recordButton.setBackgroundColor(0xffffb55a.toInt())
+        recordButton.setBackgroundColor(Style.amber)
         recordButton.setTextColor(ink)
         switcher.addView(nav)
+        switcher.addView(pageHeader("Instruments"),0)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   HORIZON     •     0.9.6      +      OFFLINE",14,mint)
+        left.label("XJ   /   DIAGNOSTICS     •     0.9.7      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

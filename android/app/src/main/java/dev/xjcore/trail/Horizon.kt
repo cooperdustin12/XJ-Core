@@ -16,9 +16,9 @@ class Horizon(ctx:Context):View(ctx){
         val h=height.toFloat()
         val x=w/2
         val y=h*.46f
-        val mint=0xff78efd0.toInt()
-        val amber=0xffffca79.toInt()
-        c.drawColor(0xff152d36.toInt())
+        val mint=0xff78dbe5.toInt()
+        val amber=Style.amber
+        c.drawColor(Style.surface)
         p.textAlign=Paint.Align.CENTER
         p.typeface=Typeface.DEFAULT_BOLD
         p.textSize=13*d

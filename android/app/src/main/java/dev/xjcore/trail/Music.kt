@@ -12,10 +12,10 @@ import android.widget.*
 import java.util.Locale
 
 class Music:Activity(){
-    private val ink=0xff0a111b.toInt()
-    private val slate=0xff192635.toInt()
-    private val mint=0xff9bf2ce.toInt()
-    private val soft=0xffb8cbd9.toInt()
+    private val ink=Style.ink
+    private val slate=Style.surface
+    private val mint=Style.amber
+    private val soft=Style.muted
     private val prefs by lazy{getSharedPreferences("tuner",0)}
     private val favorites by lazy{getSharedPreferences("musicFavorites",0)}
     private var code=""
@@ -40,7 +40,7 @@ class Music:Activity(){
     private lateinit var tabs:LinearLayout
     private val changed:()->Unit={refreshPlayer()}
     private fun dp(x:Int)=(x*resources.displayMetrics.density).toInt()
-    private fun round(c:Int)=GradientDrawable().apply{setColor(c);cornerRadius=dp(15).toFloat()}
+    private fun round(c:Int)=GradientDrawable().apply{setColor(c);cornerRadius=dp(12).toFloat()}
     private fun line()=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
     private fun column()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
     private fun label(s:String,size:Int=14,col:Int=Color.WHITE)=TextView(this).apply{
@@ -48,7 +48,7 @@ class Music:Activity(){
         setPadding(dp(6),dp(3),dp(6),dp(3));maxLines=1;ellipsize=TextUtils.TruncateAt.END
     }
     private fun button(s:String,fn:()->Unit)=label(s,14,mint).apply{
-        gravity=Gravity.CENTER;minHeight=dp(46);minWidth=dp(44);typeface=Typeface.DEFAULT_BOLD
+        gravity=Gravity.CENTER;minHeight=dp(48);minWidth=dp(48);typeface=Typeface.DEFAULT_BOLD
         isFocusable=true;setOnClickListener{fn()}
     }
     private fun LinearLayout.flex(v:View,weight:Float=1f)=addView(v,LinearLayout.LayoutParams(0,-2,weight).apply{setMargins(dp(2),dp(2),dp(2),dp(2))})
@@ -80,7 +80,7 @@ class Music:Activity(){
         override fun getView(i:Int,old:View?,parent:ViewGroup):View{
             val root=old?:line().apply{
                 setPadding(dp(6),dp(7),dp(3),dp(7))
-                val countryTag=label("",13,mint).apply{gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;background=round(0xff253b43.toInt())}
+                val countryTag=label("",13,mint).apply{gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;background=round(0xff293742.toInt())}
                 addView(countryTag,dp(44),dp(44))
                 val title=label("",16).apply{typeface=Typeface.DEFAULT_BOLD}
                 val desc=label("",12,soft).apply{maxLines=2}
@@ -92,7 +92,7 @@ class Music:Activity(){
             val s=getItem(i)
             val v=root.tag as Cell
             val active=Airwaves.active && Airwaves.station?.url==s.url
-            root.background=round(if(active)0xff164039.toInt() else slate)
+            root.background=round(if(active)0xff453425.toInt() else slate)
             v.badge.text=if(active)"♫" else s.country
             v.name.text=s.name
             v.detail.text=listOf(s.origin(),s.quality(),s.tags.split(",").take(3).joinToString(" · ")).filter{it.isNotBlank()}.joinToString("  ·  ")
@@ -136,18 +136,16 @@ class Music:Activity(){
         val left=column()
         val right=column()
         if(wide)root.addView(line().apply{
-            addView(left,LinearLayout.LayoutParams(0,-1,1f));addView(right,LinearLayout.LayoutParams(0,-1,1.3f))
+            addView(ScrollView(this@Music).apply{addView(left)},LinearLayout.LayoutParams(0,-1,1f));addView(right,LinearLayout.LayoutParams(0,-1,1.3f))
         },-1,-1)
         else{root.addView(left,-1,-2);root.addView(right,LinearLayout.LayoutParams(-1,0,1f))}
+        left.addView(pageHeader("Music","Info"){info()})
         left.addView(line().apply{
-            addView(button("‹ Map"){finish()})
-            flex(label("Music",23).apply{typeface=Typeface.DEFAULT_BOLD})
-            addView(button("Offline"){startActivity(Intent(this@Music,Campfire::class.java))}.apply{setTextColor(0xffffbe80.toInt());contentDescription="Offline music"})
-            addView(button("Radio"){startActivity(Intent(this@Music,Radio::class.java))})
-            addView(button("Info"){info()})
+            flex(button("Offline music"){startActivity(Intent(this@Music,Campfire::class.java))}.apply{background=round(slate)})
+            flex(button("Radio guide"){startActivity(Intent(this@Music,Radio::class.java))}.apply{background=round(slate)})
         })
         val player=column().apply{
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(0xff20454a.toInt(),0xff18233f.toInt())).apply{cornerRadius=dp(20).toFloat()}
+            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(0xff283944.toInt(),Style.surface)).apply{cornerRadius=dp(20).toFloat()}
             setPadding(dp(8),dp(8),dp(8),dp(7))
         }
         playing=label("",20).apply{typeface=Typeface.DEFAULT_BOLD}

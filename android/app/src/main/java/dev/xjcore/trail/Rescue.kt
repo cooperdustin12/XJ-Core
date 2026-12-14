@@ -39,7 +39,7 @@ class Rescue:Activity(),LocationListener{
     private val prefs by lazy{getSharedPreferences("rescue",0)}
     private val gps by lazy{getSystemService(LocationManager::class.java)}
     private val amber=0xffffc480.toInt()
-    private val mint=0xff83eed0.toInt()
+    private val mint=Style.amber
     private val now get()=SystemClock.elapsedRealtime()
     private var recent:RescueFix?=null
     private var stored:RescueFix?=null
@@ -63,7 +63,7 @@ class Rescue:Activity(),LocationListener{
     private fun LinearLayout.button(s:String,red:Boolean=false,fn:()->Unit)=Button(this@Rescue).also{
         it.isAllCaps=false;it.text=s;it.textSize=14f;it.setTextColor(if(red)Color.WHITE else mint)
         it.setPadding(dp(2),dp(6),dp(2),dp(6));it.minHeight=dp(50)
-        it.background=GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(if(red)0xffac2937.toInt() else 0xff203337.toInt())}
+        it.background=Style.panel(resources.displayMetrics.density,if(red)Style.danger else Style.surface)
         it.setOnClickListener{fn()}
         addView(it,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})
     }
@@ -132,11 +132,11 @@ class Rescue:Activity(),LocationListener{
         anchor=RescueFix.decode(prefs.getString("anchor",null))
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(8),dp(12),dp(30))}
         setContentView(ScrollView(this).apply{
-            setBackgroundColor(0xff0b1419.toInt());addView(root)
+            setBackgroundColor(Style.ink);addView(root)
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         })
+        root.addView(pageHeader("Emergency"))
         root.row().apply{
-            button("‹ Back"){finish()}
             button("911 • Dialer",true){
                 launch(Intent(Intent.ACTION_DIAL,Uri.parse("tel:911")))
             }
@@ -156,7 +156,7 @@ class Rescue:Activity(),LocationListener{
         root.row().apply{
             actions+=button("Show QR"){snapshot{qr(it)}}
             actions+=button("SMS draft"){snapshot{launch(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")).putExtra("sms_body",it))}}
-            actions+=button("Map"){current()?.let{openPin(Place("Position snapshot",it.payload(now),it.p))}}
+            actions+=button("View fix"){current()?.let{openPin(Place("Position snapshot",it.payload(now),it.p))}}
         }
         root.label("QR works face to face. Sending messages requires a working connection. Nothing is sent by this screen.",13,amber)
         root.label("RETURN POINT",16,mint)

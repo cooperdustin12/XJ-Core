@@ -47,6 +47,8 @@ class StreamService:Service(){
     private val alerts by lazy{getSystemService(NotificationManager::class.java)}
     private lateinit var session:MediaSession
     private var player:MediaPlayer?=null
+    private val fileCallbacks=Handler(Looper.getMainLooper())
+    private val files=java.util.concurrent.Executors.newSingleThreadExecutor()
     private var ending=false
     private var attempts=0
     private val attrs=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -172,7 +174,22 @@ class StreamService:Service(){
                 }
                 false
             }
-            if(station.local){
+            if(station.device){
+                // Providers may block. Only the active request can attach its descriptor.
+                files.execute{
+                    val fd=runCatching{contentResolver.openAssetFileDescriptor(android.net.Uri.parse(station.url),"r")}.getOrNull()
+                    fileCallbacks.post{
+                        fd.use{
+                            if(p===player && !ending)runCatching{
+                                p.setDataSource(requireNotNull(it))
+                                p.prepareAsync()
+                            }.onFailure{fail()}
+                        }
+                    }
+                }
+                handler.postDelayed({if(p===player)fail()},18000)
+                return
+            }else if(station.local){
                 assets.openFd(station.url).use{p.setDataSource(it.fileDescriptor,it.startOffset,it.length)}
             }else{
                 require(station.url.startsWith("https://"))
@@ -189,6 +206,7 @@ class StreamService:Service(){
     }
     override fun onDestroy(){
         clearPlayer()
+        files.shutdownNow()
         manager.abandonAudioFocusRequest(focus)
         session.release();unregisterReceiver(disconnect)
         if(!ending && Airwaves.active)Airwaves.update("Stopped",false)

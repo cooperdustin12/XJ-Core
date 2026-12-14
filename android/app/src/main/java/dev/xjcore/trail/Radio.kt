@@ -12,9 +12,9 @@ import kotlin.math.roundToInt
 
 class Radio:Activity(){
     private val prefs by lazy{getSharedPreferences("radio",0)}
-    private val mint=0xff8defd0.toInt()
-    private val pale=0xffbecfd7.toInt()
-    private val ink=0xff0a1117.toInt()
+    private val mint=Style.amber
+    private val pale=Style.muted
+    private val ink=Style.ink
     private val sources=mapOf(
         "gm1" to ("RepeaterBook • WV GMRS" to "https://www.repeaterbook.com/gmrs/Display_SS.php?state_id=54"),
         "gm2" to ("USRepeaters • WV GMRS" to "https://usrepeaters.com/gmrs/repeaters/wv/"),
@@ -43,7 +43,7 @@ class Radio:Activity(){
         "NOAA" to "Weather Radio • receive only on a compatible receiver. This guide cannot receive warnings."
     )
     private fun dp(v:Int)=(resources.displayMetrics.density*v).roundToInt()
-    private fun shape(c:Int)=GradientDrawable().apply{setColor(c);cornerRadius=dp(16).toFloat()}
+    private fun shape(c:Int)=GradientDrawable().apply{setColor(c);cornerRadius=dp(12).toFloat()}
     private fun label(s:String,size:Int,c:Int)=TextView(this).apply{text=s;textSize=size.toFloat();setTextColor(c);gravity=Gravity.CENTER_VERTICAL}
     private fun action(s:String,fn:()->Unit)=label(s,15,mint).apply{
         gravity=Gravity.CENTER;minHeight=dp(48);setPadding(dp(12),0,dp(12),0)
@@ -65,14 +65,10 @@ class Radio:Activity(){
                 services.entries.joinToString("\n\n"){it.key+"\n"+it.value}+
                 "\n\nSources • 47 CFR Parts 87, 95 and 97 at ecfr.gov, ARRL Band Plan at arrl.org/band-plan and NOAA at weather.gov/nwr. Compiled Dec 2026.").setPositiveButton("Done",null).show()
         }
-        root.addView(LinearLayout(this).apply{
-            addView(action("‹ Back"){finish()})
-            fill(label("Radio",26,Color.WHITE).apply{typeface=Typeface.DEFAULT_BOLD;minHeight=dp(50)})
-            addView(action("US rules"){rules()})
-        })
+        root.addView(pageHeader("Radio guide","Rules"){rules()})
         val query=EditText(this).apply{
             hint="Town, airport, net, channel or MHz";setSingleLine();textSize=16f
-            setTextColor(Color.WHITE);setHintTextColor(pale);background=shape(0xff192630.toInt())
+            setTextColor(Color.WHITE);setHintTextColor(pale);background=shape(Style.surface)
             setPadding(dp(15),dp(12),dp(8),dp(12));setText(b?.getString("query")?:"")
         }
         root.addView(LinearLayout(this).apply{fill(query);addView(action("Clear"){query.setText("")})})
@@ -130,30 +126,40 @@ class Radio:Activity(){
                 val r=getItem(i)
                 val (service,ch,f,desc)=r
                 val color=when(service){"Aviation"->0xff94d9ff.toInt();"NOAA"->0xff94cbff.toInt();"HAM"->0xffcdb4ff.toInt();"CB"->0xffffca84.toInt();else->mint}
-                val card=LinearLayout(this@Radio).apply{
-                    background=shape(0xff16222b.toInt());setPadding(dp(15),dp(12),dp(4),dp(13))
-                }
-                val info=LinearLayout(this@Radio).apply{
-                    orientation=LinearLayout.VERTICAL
-                    addView(label("$service    /    $ch",13,color).apply{letterSpacing=.09f})
-                    addView(label("$f MHz",21,Color.WHITE).apply{typeface=Typeface.create("sans-serif-medium",0)})
-                    addView(label(r[4],12,if(r[4].contains("custom"))0xffffca84.toInt() else color))
-                    addView(label(desc,14,pale))
-                    addView(action(note(r).takeIf{it.isNotBlank()}?.let{"My note • $it"}?:"+ Private note"){edit(r)}.apply{
-                        gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,0)
+                val card=old as? LinearLayout ?: LinearLayout(this@Radio).apply{
+                    background=shape(Style.surface);setPadding(dp(15),dp(12),dp(4),dp(13))
+                    fill(LinearLayout(this@Radio).apply{
+                        orientation=LinearLayout.VERTICAL
+                        addView(label("",13,pale).apply{letterSpacing=.09f})
+                        addView(label("",21,Color.WHITE).apply{typeface=Typeface.create("sans-serif-medium",0)})
+                        addView(label("",12,pale));addView(label("",14,pale))
+                        addView(action(""){}.apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,0)})
+                        isFocusable=true
                     })
-                    isFocusable=true;setOnClickListener{detail(r)}
+                    addView(action(""){}.apply{textSize=24f;minWidth=dp(48)})
                 }
-                card.fill(info)
-                card.addView(action(if(favorite(r))"★" else "☆"){
-                    prefs.edit().putBoolean(key(r),!favorite(r)).apply()
-                    if(section=="Saved")visible=visible.filter{favorite(it)}
-                    count.text="${visible.size} entries    •    Offline US guide    •    Tap for sources"
-                    notifyDataSetChanged()
-                }.apply{
-                    textSize=24f;minWidth=dp(48);setTextColor(if(favorite(r))0xffffce73.toInt() else pale)
+                val info=card.getChildAt(0) as LinearLayout
+                fun field(index:Int)=info.getChildAt(index) as TextView
+                field(0).apply{text="$service    /    $ch";setTextColor(color)}
+                field(1).text="$f MHz"
+                field(2).apply{text=r[4];setTextColor(if(r[4].contains("custom"))0xffffca84.toInt() else color)}
+                field(3).text=desc
+                field(4).apply{
+                    text=note(r).takeIf{it.isNotBlank()}?.let{"My note • $it"}?:"+ Private note"
+                    setOnClickListener{edit(r)}
+                }
+                info.setOnClickListener{detail(r)}
+                (card.getChildAt(1) as TextView).apply{
+                    text=if(favorite(r))"★" else "☆"
+                    setTextColor(if(favorite(r))Style.amber else pale)
                     contentDescription=(if(favorite(r))"Unsave " else "Save ")+"$service $ch $f"
-                })
+                    setOnClickListener{
+                        prefs.edit().putBoolean(key(r),!favorite(r)).apply()
+                        if(section=="Saved")visible=visible.filter{favorite(it)}
+                        count.text="${visible.size} entries    •    Offline US guide    •    Tap for sources"
+                        notifyDataSetChanged()
+                    }
+                }
                 return card
             }
         }
@@ -174,7 +180,7 @@ class Radio:Activity(){
             count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for sources"
             for(i in 0 until tabs.childCount){
                 val t=tabs.getChildAt(i) as TextView
-                val on=t.text.toString()==section
+                val on=t.tag==section
                 t.background=shape(if(on)mint else ink);t.setTextColor(if(on)ink else pale)
                 if(on)strip.post{strip.scrollTo(t.left-dp(48),0)}
             }
@@ -186,9 +192,9 @@ class Radio:Activity(){
             render()
             if(visible.isNotEmpty())list.setSelectionFromTop(index.coerceAtMost(visible.lastIndex),top)
         }
-        for(s in listOf("All","WV","Saved","Notes")+services.keys)tabs.addView(action(s){
+        for(s in listOf("All","WV","Saved","Notes")+services.keys)tabs.addView(action(if(s=="Saved") "Starred" else s){
             section=s;prefs.edit().putString("tab",s).apply();render()
-        })
+        }.apply{tag=s})
         query.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
             override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}

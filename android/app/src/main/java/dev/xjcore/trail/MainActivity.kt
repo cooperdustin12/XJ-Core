@@ -131,6 +131,7 @@ class MainActivity : Activity() {
         tab("Diag"){navigate(false)}
         tab("Trails"){startActivity(Intent(this,TrailLibrary::class.java))}
         tab("Drive"){startActivity(Intent(this,Drive::class.java))}
+        tab("Radio"){startActivity(Intent(this,Radio::class.java))}.setTextColor(0xff83caff.toInt())
         tab("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
         recordButton=tab("Start"){
             if(recording)stopService(Intent(this,TrailService::class.java))
@@ -145,7 +146,7 @@ class MainActivity : Activity() {
         switcher.addView(nav)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:true)
-        left.label("XJ   /   HORIZON     •     0.7.1      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.7.2      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

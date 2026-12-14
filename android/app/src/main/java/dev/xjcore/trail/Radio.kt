@@ -1,0 +1,143 @@
+package dev.xjcore.trail
+
+import android.app.*
+import android.os.Bundle
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.view.*
+import android.widget.*
+import android.content.*
+import android.text.*
+import kotlin.math.roundToInt
+
+class Radio:Activity(){
+    private val prefs by lazy{getSharedPreferences("radio",0)}
+    private val mint=0xff8defd0.toInt()
+    private val pale=0xffbecfd7.toInt()
+    private val ink=0xff0a1117.toInt()
+    private val services=linkedMapOf(
+        "GMRS" to "Individual license required • eligible family covered. Main channels up to 50 W output for mobile, base and repeater, 15 W fixed. Check station limits and repeater access. §§95.1705, 1763, 1767.",
+        "FRS" to "Family Radio Service • licensed by rule. Use a certified FRS handheld. No repeater operation. §§95.563, 567.",
+        "CB" to "Citizens Band • licensed by rule. AM/FM 4 W carrier maximum or SSB 12 W peak envelope. §§95.931, 963, 967.",
+        "HAM" to "Amateur license required • US Region 2 overview. Bands include restricted segments. Verify class, mode, location and power before transmitting. §§97.301–307, 313. ARRL conventions are voluntary.",
+        "MURS" to "Multi-Use Radio Service • licensed by rule. Use compliant equipment. Channel labels follow ascending frequency. §§95.2763, 2767.",
+        "NOAA" to "Weather Radio • receive only on a compatible receiver. This guide cannot receive warnings."
+    )
+    private fun dp(v:Int)=(resources.displayMetrics.density*v).roundToInt()
+    private fun shape(c:Int)=GradientDrawable().apply{setColor(c);cornerRadius=dp(16).toFloat()}
+    private fun label(s:String,size:Int,c:Int)=TextView(this).apply{text=s;textSize=size.toFloat();setTextColor(c);gravity=Gravity.CENTER_VERTICAL}
+    private fun action(s:String,fn:()->Unit)=label(s,15,mint).apply{
+        gravity=Gravity.CENTER;minHeight=dp(48);setPadding(dp(12),0,dp(12),0)
+        isFocusable=true;setOnClickListener{fn()}
+    }
+    private fun LinearLayout.fill(v:View)=addView(v,LinearLayout.LayoutParams(0,-2,1f))
+    override fun onCreate(b:Bundle?){
+        super.onCreate(b)
+        val rows=assets.open("radio.psv").bufferedReader().useLines{lines->lines.map{it.split('|')}.toList()}
+        var section=b?.getString("tab")?:prefs.getString("tab","All")!!
+        val root=LinearLayout(this).apply{
+            orientation=LinearLayout.VERTICAL;setBackgroundColor(ink)
+            setOnApplyWindowInsetsListener{v,i->v.setPadding(dp(14)+i.systemWindowInsetLeft,i.systemWindowInsetTop,dp(14)+i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
+        }
+        setContentView(root)
+        fun rules(){
+            AlertDialog.Builder(this).setTitle("US radio  /  Field guide").setMessage(
+                "Offline reference only. No radio control, scanning or dispatch. Use authorized equipment and check current rules before transmitting. Shared channels offer no privacy. ERP means effective radiated power. Simplex means direct radio to radio.\n\n"+
+                services.entries.joinToString("\n\n"){it.key+"\n"+it.value}+
+                "\n\nSources • 47 CFR Parts 95 and 97 at ecfr.gov, ARRL Band Plan at arrl.org/band-plan and NOAA at weather.gov/nwr. Compiled Dec 2026.").setPositiveButton("Done",null).show()
+        }
+        root.addView(LinearLayout(this).apply{
+            addView(action("‹ Back"){finish()})
+            fill(label("Radio",26,Color.WHITE).apply{typeface=Typeface.DEFAULT_BOLD;minHeight=dp(50)})
+            addView(action("US rules"){rules()})
+        })
+        val query=EditText(this).apply{
+            hint="Search channel, MHz or purpose";setSingleLine();textSize=16f
+            setTextColor(Color.WHITE);setHintTextColor(pale);background=shape(0xff192630.toInt())
+            setPadding(dp(15),dp(12),dp(8),dp(12));setText(b?.getString("query")?:"")
+        }
+        root.addView(LinearLayout(this).apply{fill(query);addView(action("Clear"){query.setText("")})})
+        val tabs=LinearLayout(this)
+        val strip=HorizontalScrollView(this).apply{addView(tabs);isHorizontalScrollBarEnabled=false}
+        root.addView(strip)
+        val count=label("",13,pale).apply{setPadding(dp(4),dp(5),0,dp(6))}
+        root.addView(count)
+        val list=ListView(this).apply{divider=null;dividerHeight=dp(8);isVerticalScrollBarEnabled=true}
+        root.addView(list,LinearLayout.LayoutParams(-1,0,1f))
+        fun key(r:List<String>)=r.take(3).joinToString("|")
+        fun favorite(r:List<String>)=prefs.getBoolean(key(r),false)
+        fun detail(r:List<String>){
+            val (service,ch,f,desc)=r
+            AlertDialog.Builder(this).setTitle("$service   /   $ch").setMessage("$f MHz\n\n$desc\n\n"+services[service])
+                .setPositiveButton("Done",null).setNeutralButton("Copy MHz"){_,_->
+                    getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MHz",f))
+                }.show()
+        }
+        var visible=rows
+        val adapter=object:BaseAdapter(){
+            override fun getCount()=visible.size
+            override fun getItem(i:Int)=visible[i]
+            override fun getItemId(i:Int)=i.toLong()
+            override fun getView(i:Int,old:View?,parent:ViewGroup):View{
+                val r=getItem(i)
+                val (service,ch,f,desc)=r
+                val color=when(service){"NOAA"->0xff94cbff.toInt();"HAM"->0xffcdb4ff.toInt();"CB"->0xffffca84.toInt();else->mint}
+                val card=LinearLayout(this@Radio).apply{
+                    background=shape(0xff16222b.toInt());setPadding(dp(15),dp(12),dp(4),dp(13))
+                }
+                val info=LinearLayout(this@Radio).apply{
+                    orientation=LinearLayout.VERTICAL
+                    addView(label("$service    /    $ch",13,color).apply{letterSpacing=.09f})
+                    addView(label("$f MHz",21,Color.WHITE).apply{typeface=Typeface.create("sans-serif-medium",0)})
+                    addView(label(desc,14,pale))
+                    isFocusable=true;setOnClickListener{detail(r)}
+                }
+                card.fill(info)
+                card.addView(action(if(favorite(r))"★" else "☆"){
+                    prefs.edit().putBoolean(key(r),!favorite(r)).apply()
+                    if(section=="Saved")visible=visible.filter{favorite(it)}
+                    count.text="${visible.size} entries    •    Offline US guide    •    Tap for rules"
+                    notifyDataSetChanged()
+                }.apply{
+                    textSize=24f;minWidth=dp(48);setTextColor(if(favorite(r))0xffffce73.toInt() else pale)
+                    contentDescription=(if(favorite(r))"Unsave " else "Save ")+"$service $ch $f"
+                })
+                return card
+            }
+        }
+        list.adapter=adapter
+        fun render(){
+            val channel=Regex("""\b(?:ch|channel)\s*(\d+)\b""").find(query.text.toString().lowercase())?.groupValues?.get(1)
+            val terms=query.text.toString().trim().lowercase().replace("channel ","ch ").replace(Regex("""ch(?=\d)"""),"ch ").split(Regex("\\s+"))
+            visible=rows.filter{r->
+                (channel==null || r[1]=="CH $channel") && (section=="All" || section==r[0] || section=="Saved" && favorite(r)) &&
+                terms.all{t->val v=t.toDoubleOrNull()
+                    val bounds=r[2].split("–")
+                    r.joinToString(" ").lowercase().contains(t) ||
+                    v!=null && (r[2].toDoubleOrNull()==v || bounds.size==2 && v in bounds[0].toDouble()..bounds[1].toDouble())
+                }
+            }
+            count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for rules"
+            for(i in 0 until tabs.childCount){
+                val t=tabs.getChildAt(i) as TextView
+                val on=t.text.toString()==section
+                t.background=shape(if(on)mint else ink);t.setTextColor(if(on)ink else pale)
+                if(on)strip.post{strip.scrollTo(t.left-dp(48),0)}
+            }
+            adapter.notifyDataSetChanged();list.setSelection(0)
+        }
+        for(s in listOf("All","Saved")+services.keys)tabs.addView(action(s){
+            section=s;prefs.edit().putString("tab",s).apply();render()
+        })
+        query.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
+            override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
+            override fun afterTextChanged(s:Editable?){render()}
+        })
+        render()
+        list.setSelection(b?.getInt("index")?:0)
+        saveState={out->out.putString("tab",section);out.putString("query",query.text.toString());out.putInt("index",list.firstVisiblePosition)}
+    }
+    private var saveState:(Bundle)->Unit={}
+    override fun onSaveInstanceState(out:Bundle){saveState(out);super.onSaveInstanceState(out)}
+}

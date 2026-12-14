@@ -1,4 +1,6 @@
-# XJ Home 0.9.4 preview
+# XJ Home 0.9.5 preview
+
+Use **Nearby** to choose one of ten categories. The picker identifies the search origin. Select **Saved → Recent** for recent destinations, **Menu → All West Virginia** for the statewide view, or **Music → Offline** for Campfire Sessions. The target icon centers on GPS.
 
 Open **Menu** in the upper left for a grouped index. Its header displays the installed Android version name and build code. **About** adds the package and Android release. Copy version details includes no location or trip data. Close returns to the previous map state.
 

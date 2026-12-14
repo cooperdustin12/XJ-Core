@@ -35,6 +35,9 @@ class Home:Activity(),LocationListener{
         mini.visibility=if(Airwaves.active)View.VISIBLE else View.GONE
         song.text="♫  "+Airwaves.station?.name.orEmpty()+"   ·   "+Airwaves.state
     }
+    private lateinit var clearSearch:TextView
+    private lateinit var lower:LinearLayout
+    private var landscape=false
     private lateinit var pages:LinearLayout
     private lateinit var query:EditText
     private lateinit var status:TextView
@@ -53,13 +56,13 @@ class Home:Activity(),LocationListener{
     private var anchor:Mark?=null
     private var trailFile:File?=null
     private fun dp(n:Int)=(resources.displayMetrics.density*n).roundToInt()
-    private fun shape(color:Int)=GradientDrawable().apply{setColor(color);cornerRadius=dp(16).toFloat()}
+    private fun shape(color:Int)=GradientDrawable().apply{setColor(color);cornerRadius=dp(10).toFloat()}
     private fun box(vertical:Boolean=true)=LinearLayout(this).apply{orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL}
     private fun label(s:String,size:Int=14,color:Int=Color.WHITE)=TextView(this).apply{
         text=s;textSize=size.toFloat();setTextColor(color);gravity=Gravity.CENTER_VERTICAL
         setPadding(dp(10),dp(4),dp(10),dp(4))
     }
-    private fun action(s:String,highlight:Boolean=false,fn:()->Unit)=label(s,14,if(highlight)ink else mint).apply{
+    private fun action(s:String,highlight:Boolean=false,fn:()->Unit)=label(s,14,if(highlight)ink else Color.WHITE).apply{
         gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;minHeight=dp(46);minWidth=dp(46)
         background=shape(if(highlight)mint else slate);isFocusable=true;setOnClickListener{fn()}
     }
@@ -131,6 +134,10 @@ class Home:Activity(),LocationListener{
         item("Trail library","Manage recordings and import GPX"){open(TrailLibrary::class.java)}
         item("Drive","Plan a route with offline road guidance"){open(Drive::class.java)}
         item("Emergency","Location and SOS tools"){rescue()}
+        item("All West Virginia","Reset the map to statewide coverage"){
+            show("Explore");manual=true;follow=false;viewport.center=Mark(38.65,-80.55)
+            viewport.zoom=.00072;updateStatus();map.invalidate()
+        }
         group("RADIO & MUSIC")
         item("Radio guide","Frequencies and West Virginia stations"){show("Radio")}
         item("Internet music","Stream international stations"){open(Music::class.java)}
@@ -184,20 +191,25 @@ class Home:Activity(),LocationListener{
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         }
         val top=box(false).apply{setPadding(dp(8),dp(5),dp(8),dp(5));gravity=Gravity.CENTER_VERTICAL}
-        top.addView(action("Menu"){menu()}.apply{minHeight=dp(48)})
+        top.addView(action("Menu"){menu()}.apply{
+            text="";contentDescription="Menu";background=null;setPadding(dp(12),dp(12),dp(12),dp(12))
+            setCompoundDrawablesWithIntrinsicBounds(MapIcon("Menu",dp(24),Color.WHITE),null,null,null)
+        })
         query=EditText(this).apply{
             setSingleLine();textSize=15f;setHintTextColor(soft);setTextColor(Color.WHITE)
             background=shape(slate);setPadding(dp(14),0,dp(8),0);minHeight=dp(46)
             imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener{_,_,_->hide();true}
         }
-        top.flex(query)
-        top.addView(action("×"){show("Explore")}.apply{contentDescription="Clear search and return to map"})
+        top.addView(query,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(8)})
+        clearSearch=action("×"){show("Explore")}.apply{contentDescription="Clear search and return to map";background=null;textSize=21f}
+        top.addView(clearSearch)
         top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
         root.addView(top)
         telemetry=label("",12,soft).apply{gravity=Gravity.CENTER;minHeight=dp(27)}
         root.addView(telemetry)
         val wide=resources.configuration.screenWidthDp>resources.configuration.screenHeightDp
+        landscape=wide
         val body=box(!wide)
         root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         val frame=FrameLayout(this)
@@ -207,16 +219,22 @@ class Home:Activity(),LocationListener{
         }
         frame.addView(map)
         val controls=box().apply{
-            addView(action("GPS"){locate()})
+            background=shape(slate);elevation=dp(3).toFloat()
+            addView(action(""){locate()}.apply{
+                contentDescription="Center on GPS";background=null;setPadding(dp(12),dp(12),dp(12),dp(12))
+                setCompoundDrawablesWithIntrinsicBounds(MapIcon("GPS",dp(24),mint),null,null,null)
+            })
             for(z in listOf(2.0,.5))addView(action(if(z>1)"+" else "−"){
                 viewport.scaleAt(0.0,0.0,z);map.invalidate()
-            }.apply{contentDescription=if(z>1)"Zoom in" else "Zoom out"})
+            }.apply{background=null;textSize=22f;contentDescription=if(z>1)"Zoom in" else "Zoom out"})
         }
         frame.addView(controls,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL or Gravity.END).apply{rightMargin=dp(7)})
         val panel=box().apply{setPadding(dp(9),0,dp(9),0)}
-        status=label("",12,mint).apply{minHeight=dp(32)}
+        lower=panel
+        status=label("",13,soft).apply{minHeight=dp(32)}
         // Keep dashboard access outside scrolling results and clear of map status messages.
         panel.addView(box(false).apply{
+            setPadding(0,dp(8),0,dp(8))
             gravity=Gravity.CENTER_VERTICAL
             flex(status)
             addView(action("Dashboard",true){open(MainActivity::class.java)}.apply{
@@ -241,7 +259,7 @@ class Home:Activity(),LocationListener{
         pages=box(false).apply{setPadding(dp(4),dp(6),dp(4),dp(6))}
         root.addView(pages)
         for(s in listOf("Explore","Saved","Trails","Radio","Music","Live")){
-            pages.flex(action(s){if(s=="Music")open(Music::class.java) else show(s)}.apply{textSize=13f;setPadding(0,0,0,0)})
+            pages.flex(action(s){if(s=="Music")open(Music::class.java) else show(s)}.apply{textSize=11f;minHeight=dp(54);compoundDrawablePadding=dp(4);setPadding(0,dp(4),0,dp(4))})
         }
         setContentView(root)
         if(b!=null){
@@ -292,10 +310,10 @@ class Home:Activity(),LocationListener{
     private fun live()=last?.rescueFix()?.takeIf{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=25}
     private fun reference()=if(follow&&!manual)live()?.p?:viewport.center else viewport.center
     private fun updateStatus(){
-        val source=if(!follow||manual||live()==null)"MAP CENTER" else "GPS"
+        val source=if(!follow||manual||live()==null)"Map center" else "GPS position"
         status.text=when{
             selected!=null->"PIN   /   "+selected!!.p.coords()
-            section=="Explore"||section=="Saved"->"$source   /   "+reference().coords()
+            section=="Explore"||section=="Saved"->"$source\n"+reference().coords()
             section=="Radio"->"OFFLINE   /   Radio reference"
             section=="Trails"->"ON DEVICE   /   Saved trails"
             else->"INSTRUMENTS   /   Phone sensors"
@@ -306,11 +324,21 @@ class Home:Activity(),LocationListener{
         if(isDestroyed)return
         meter=null;sheet.removeAllViews();scroll.scrollTo(0,0)
         val term=query.text.toString().trim()
-        query.hint=when(section){"Radio"->"Town, MHz or call sign";"Trails"->"Find a trail";"Saved"->"Search saved places";else->"Places, addresses or GPS"}
+        val compact=section=="Explore" && term.isEmpty() && filter.isEmpty() && selected==null
+        clearSearch.visibility=if(term.isNotEmpty() || filter.isNotEmpty() || selected!=null)View.VISIBLE else View.GONE
+        if(!landscape){
+            val lp=lower.layoutParams as LinearLayout.LayoutParams
+            lp.weight=if(compact)0f else 1f
+            lp.height=if(compact)dp(if(resources.configuration.fontScale>1.2f)162 else 126) else 0
+            lower.layoutParams=lp
+        }
+        query.hint=when(section){"Radio"->"Town, MHz or call sign";"Trails"->"Find a trail";"Saved"->"Search saved places";else->"Search offline map"}
         for(i in 0 until pages.childCount){
             val tab=pages.getChildAt(i) as TextView
             val on=tab.text.toString()==section
-            tab.background=shape(if(on)mint else ink);tab.setTextColor(if(on)ink else soft)
+            val tint=if(on)mint else soft
+            tab.background=null;tab.setTextColor(tint);tab.isSelected=on
+            tab.setCompoundDrawablesWithIntrinsicBounds(null,MapIcon(tab.text.toString(),dp(21),tint),null,null)
         }
         updateStatus();map.invalidate()
         val p=selected
@@ -360,22 +388,24 @@ class Home:Activity(),LocationListener{
             val items=if(filter=="Recent")recent() else pins.all.values.mapNotNull{runCatching{Place.read(it.toString())}.getOrNull()}.sortedBy{ref.distance(it.p)}
             results(items.filter{(it.name+" "+it.detail).contains(term,true)},ref,false);return
         }
-        if(term.isEmpty()){
-            chips(listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging","Police","Fire Station","Drinking Water","Shelter"),filter){near(it,reference())}
-        }
-        if(term.isEmpty() && filter.isEmpty()){
+        if(compact){
             row().apply{
-                flex(action("Drive"){open(Drive::class.java)})
-                flex(action("All WV"){manual=true;follow=false;viewport.center=Mark(38.65,-80.55);viewport.zoom=.00072;updateStatus();map.invalidate()})
-                flex(action("Drop pin"){val pos=viewport.center;focus(Place("Map pin",pos.coords(),pos))})
+                for(name in listOf("Drive","Nearby","Drop pin")){
+                    flex(action(name){
+                        when(name){
+                            "Drive"->open(Drive::class.java)
+                            "Nearby"->nearbyMenu()
+                            else->{val pos=viewport.center;focus(Place("Map pin",pos.coords(),pos))}
+                        }
+                    }.apply{
+                        minHeight=dp(50);textSize=13f;setPadding(dp(7),0,dp(7),0)
+                        setCompoundDrawablesWithIntrinsicBounds(MapIcon(name,dp(18),mint),null,null,null)
+                    })
+                }
             }
-            sheet.addView(label("Explore offline",18))
-            sheet.addView(action("♫   Offline music   ·   Campfire"){open(Campfire::class.java)})
-            val items=recent().take(3)
-            if(items.isEmpty())sheet.addView(label("Search a town or hold the map to drop a pin. Nearby searches use the map center until you select GPS.",14,soft))
-            else items.forEach{place->card(place.name,place.detail){focus(place)}}
             return
         }
+        if(filter.isNotEmpty())row().flex(action("Change category"){nearbyMenu()})
         val ref=anchor?:reference()
         val category=filter
         val caption=label(if(category.isBlank())"Searching offline…" else "$category • calculating direct distances…",13,soft)
@@ -393,6 +423,14 @@ class Home:Activity(),LocationListener{
                 results(items,ref,category.isNotEmpty())
             }
         }
+    }
+    private fun nearbyMenu(){
+        val categories=listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging","Police","Fire Station","Drinking Water","Shelter")
+        val ref=reference()
+        val source=if(follow && !manual && live()!=null)"GPS position" else "map center"
+        AlertDialog.Builder(this).setTitle("Near $source")
+            .setItems(categories.toTypedArray()){_,i->near(categories[i],ref)}
+            .setNegativeButton("Cancel",null).show()
     }
     private fun near(s:String,ref:Mark){
         show("Explore");filter=s;anchor=ref;render()
@@ -483,9 +521,8 @@ class Home:Activity(),LocationListener{
         if(map.position!=f){map.position=f;map.invalidate()}
         val l=last
         val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
-        val battery=getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No precise fix"
-        telemetry.text=listOf(if(Session.active)"● REC" else if(Airwaves.active && Airwaves.station?.local==true)"♫ OFFLINE" else if(Airwaves.active)"♫ STREAM" else "WV OFFLINE",quality,mph,if(battery in 0..100)"$battery%" else "").joinToString("    ·    ")
+        val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "No GPS fix"
+        telemetry.text=listOfNotNull(if(Session.active)"● Recording" else "West Virginia offline",quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
         updateStatus()
         val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
         val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"

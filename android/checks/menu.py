@@ -7,7 +7,7 @@ assert 'action("Menu"){menu()}' in home and 'action("About",true){aboutDrive()}'
 assert 'getPackageInfo(packageName,0)' in home and 'info.longVersionCode' in home
 assert 'info.versionName' in home
 labels=re.findall(r'item\("([^"]+)"',home)
-assert len(set(labels))==12 and len(labels)==12
+assert len(set(labels))==13 and len(labels)==13
 gradle=Path("app/build.gradle").read_text()
 version=re.search(r"versionName '([^']+)'",gradle)[1]
 code=re.search(r"versionCode (\d+)",gradle)[1]

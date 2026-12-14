@@ -9,8 +9,8 @@ android {
   applicationId 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 11
-  versionName '0.5.2'
+  versionCode 12
+  versionName '0.6.0'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -21,8 +21,8 @@ android {
 
 tasks.named('preBuild').configure {
  doFirst {
-  if (!file('src/main/assets/wv/source.txt').isFile()) {
-   throw new GradleException('Generate offline WV assets first. See android/WEST_VIRGINIA.md.')
+  if (!['source.txt','search.db','car.gz'].every { file('src/main/assets/wv/'+it).isFile() }) {
+   throw new GradleException('Generate offline WV assets first. See android/DRIVE.md.')
   }
  }
 }

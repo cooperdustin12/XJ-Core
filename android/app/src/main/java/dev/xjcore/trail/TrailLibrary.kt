@@ -51,31 +51,14 @@ class TrailLibrary:Activity(),LocationListener{
     private val wv by lazy{WestVirginia(assets)}
     private var focusPoint:Mark?=null
     private var place=""
-    private var places=listOf<Triple<String,Mark,String>>()
     private fun findPlace(){
-        if(places.isEmpty()){toast("Loading place index…");return}
-        val field=EditText(this).apply{hint="Town, Fuel, Peak, Camp Site…";setSingleLine()}
-        val form=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;addView(field)}
-        val list=ListView(this)
-        form.addView(list,-1,dp(270))
-        val box=AlertDialog.Builder(this).setTitle("Find offline • WV").setView(form).setNegativeButton("Close",null).show()
-        val anchor=pos?:routes[selected]?.points?.firstOrNull()?:wv.extent.center
-        var results=emptyList<Triple<String,Mark,String>>()
-        fun update(){
-            val query=field.text.toString().trim()
-            results=if(query.length<2)emptyList() else places.filter{it.first.contains(query,true)}.sortedBy{anchor.distance(it.second)}.take(60)
-            val rows=results.map{it.first+"\n"+it.third+(if(pos!=null)"  •  "+range(anchor.distance(it.second)) else "")}
-            list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,rows)
-        }
-        field.addTextChangedListener(object:android.text.TextWatcher{
-            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun afterTextChanged(s:android.text.Editable?){update()}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
-        })
-        list.setOnItemClickListener{_,_,i,_->
-            val item=results[i]
-            resetView();near=true;factor=.25;focusPoint=item.second;place=item.first
-            box.dismiss();showCue()
+        pickPlace(pos?.takeIf{good(loc)},"Find offline • WV"){item->
+            AlertDialog.Builder(this).setTitle(item.name).setMessage(item.detail)
+                .setPositiveButton("Drive"){_,_->startActivity(Intent(this,Drive::class.java).putExtra("dest",item.save()))}
+                .setNeutralButton("Show on trail map"){_,_->
+                    resetView();near=true;factor=.25;focusPoint=item.p;place=item.name+" • "+item.detail
+                    showCue()
+                }.setNegativeButton("Cancel",null).show()
         }
     }
     override fun onDestroy(){wv.close();super.onDestroy()}
@@ -191,14 +174,6 @@ class TrailLibrary:Activity(),LocationListener{
                 AlertDialog.Builder(this@TrailLibrary).setTitle("West Virginia • offline").setMessage(source+"\nGold roads • dashed paths • blue water • green woods. Paths can be private or foot only. No routing or live access information.").setPositiveButton("OK",null).show()
             }
         }
-        Thread{
-            val data=assets.open("wv/places.tsv").bufferedReader().useLines{lines->lines.map{line->
-                val v=line.split('\t')
-                val p=Mark(v[1].toDouble()/1e6,v[2].toDouble()/1e6)
-                Triple(v[0],p,String.format(Locale.US,"%.4f, %.4f",p.lat,p.lon))
-            }.toList()}
-            runOnUiThread{places=data}
-        }.start()
         map=object:View(this){
             var prevX=0f;var prevY=0f
             override fun onTouchEvent(e:MotionEvent):Boolean{

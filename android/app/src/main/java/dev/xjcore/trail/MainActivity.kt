@@ -130,6 +130,7 @@ class MainActivity : Activity() {
         tab("Trail HUD"){navigate(true)}
         tab("Diagnostics"){navigate(false)}
         tab("Trails"){startActivity(Intent(this,TrailLibrary::class.java))}
+        tab("Drive"){startActivity(Intent(this,Drive::class.java))}
         recordButton=tab("Start trail"){
             if(recording)stopService(Intent(this,TrailService::class.java))
             else {
@@ -143,7 +144,7 @@ class MainActivity : Activity() {
         switcher.addView(nav)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:true)
-        left.label("XJ   /   HORIZON     •     0.5.2      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.6.0      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

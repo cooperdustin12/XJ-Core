@@ -64,7 +64,8 @@ class Drive:Activity(),LocationListener{
         }
         root.bar().apply{
             button("‹ Back"){finish()}
-            button("Search offline",2f){pickPlace(live(),"Destination"){select(it)}}
+            button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
+            button("Search",2f){pickPlace(live(),"Destination"){select(it)}}
             button("GPS"){tracking=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
             save=button("Save"){dest?.let{p->
                 val key=p.save()
@@ -201,6 +202,7 @@ class Drive:Activity(),LocationListener{
         super.onRequestPermissionsResult(code,p,result);listen()
     }
     override fun onLocationChanged(l:Location){
+        RescueCache.offer(this,l)
         fix=l
         val p=live()?:return
         if(tracking)center=p

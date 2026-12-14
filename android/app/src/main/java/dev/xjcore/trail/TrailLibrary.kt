@@ -169,6 +169,7 @@ class TrailLibrary:Activity(),LocationListener{
         root.line().apply{
             btn("Find place"){findPlace()}
             btn("All WV"){resetView();near=false;showAll=true;showCue()}
+            btn("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
             btn("Map info"){
                 val source=assets.open("wv/source.txt").bufferedReader().use{it.readText()}
                 AlertDialog.Builder(this@TrailLibrary).setTitle("West Virginia • offline").setMessage(source+"\nGold roads • dashed paths • blue water • green woods. Paths can be private or foot only. No routing or live access information.").setPositiveButton("OK",null).show()
@@ -217,6 +218,18 @@ class TrailLibrary:Activity(),LocationListener{
             near=b.getBoolean("near")
         }
         locating=b?.getBoolean("locating")?:false
+        if(b==null && intent.getBooleanExtra("backtrack",false)){
+            val pts=if(Session.active)firstLegBack(Session.points).take(100000) else emptyList()
+            if(pts.size<2)toast("Continuous segment unavailable")
+            else runCatching{
+                val file=File(dir,"${UUID.randomUUID()}.xjr")
+                val tmp=File(dir,"return.tmp")
+                val route=Route("Return • "+java.text.SimpleDateFormat("MMM d HH:mm:ss",Locale.US).format(java.util.Date()),colors[0],pts)
+                route.write(tmp.outputStream())
+                check(tmp.renameTo(file))
+                routes[file]=route;selected=file;reverse=false;startGuide()
+            }.onFailure{toast("Could not start return trail")}
+        }
         refresh()
         if(pack.exists())loadAtlas(null)
     }
@@ -350,6 +363,7 @@ class TrailLibrary:Activity(),LocationListener{
     }
     private fun good(l:Location?)=l!=null && l.hasAccuracy() && l.accuracy in 0.01f..15f && SystemClock.elapsedRealtimeNanos()-l.elapsedRealtimeNanos in 0L..6000000000L
     override fun onLocationChanged(l:Location){
+        RescueCache.offer(this,l)
         if(guide==null && locating){
             loc=l
             if(good(l))pos=Mark(l.latitude,l.longitude)

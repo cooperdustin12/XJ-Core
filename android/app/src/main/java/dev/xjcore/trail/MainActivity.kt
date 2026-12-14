@@ -127,11 +127,12 @@ class MainActivity : Activity() {
             setOnClickListener{fn()}
             nav.addView(this,LinearLayout.LayoutParams(0,dp(52),1f))
         }
-        tab("Trail HUD"){navigate(true)}
-        tab("Diagnostics"){navigate(false)}
+        tab("HUD"){navigate(true)}
+        tab("Diag"){navigate(false)}
         tab("Trails"){startActivity(Intent(this,TrailLibrary::class.java))}
         tab("Drive"){startActivity(Intent(this,Drive::class.java))}
-        recordButton=tab("Start trail"){
+        tab("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
+        recordButton=tab("Start"){
             if(recording)stopService(Intent(this,TrailService::class.java))
             else {
                 navigate(false)
@@ -144,7 +145,7 @@ class MainActivity : Activity() {
         switcher.addView(nav)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:true)
-        left.label("XJ   /   HORIZON     •     0.6.0      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.7.0      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)
@@ -264,7 +265,7 @@ class MainActivity : Activity() {
         if(info.reboundMeters>0)detail.append(String.format(Locale.US,
             "\nGPS rebound excluded  •  %.1f m",info.reboundMeters))
         start.text=if(recording)"Stop & save" else "Start new trail"
-        recordButton.text=if(recording)"Stop & save" else "Start trail"
+        recordButton.text=if(recording)"Stop" else "Start"
         recordButton.isEnabled=!exporting
         if(resumeHud && recording){resumeHud=false;navigate(true)}
         start.isEnabled=!exporting

@@ -33,6 +33,17 @@ object Directory{
         }
         return SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).also{db=it}
     }
+    fun nearby(ctx:Context,kind:String,origin:Mark):List<Place>{
+        val rows=ArrayList<Place>()
+        open(ctx).rawQuery("SELECT title,address,locality,y,x FROM directory WHERE kind=?",arrayOf(kind)).use{c->
+            while(c.moveToNext()){
+                val p=Mark(c.getInt(3)/1e6,c.getInt(4)/1e6)
+                val detail=listOfNotNull(c.getString(2),c.getString(1)).filter{it.isNotBlank()}.joinToString(" • ")
+                rows.add(Place(c.getString(0)?:kind,detail,p))
+            }
+        }
+        return rows.sortedBy{origin.distance(it.p)}.take(10)
+    }
     fun search(ctx:Context,query:String,origin:Mark?):List<Place>{
         val parts=query.trim().split(Regex("[^\\p{L}\\p{N}]+")).filter{it.isNotEmpty()}.take(8)
         if(parts.isEmpty())return emptyList()

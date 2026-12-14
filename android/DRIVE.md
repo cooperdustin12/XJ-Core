@@ -22,3 +22,11 @@ tmp=$(mktemp -d)
 ```
 
 Database © OpenStreetMap contributors, via Geofabrik, licensed under ODbL 1.0. See WEST_VIRGINIA.md for links. The derived SQLite FTS4 and compressed directed graph files are included under assets/wv inside the APK. No field logs are used to build the databases.
+
+## Nearby search 0.7.1
+
+Use Drive → GPS to grant precise location, then Search. Saved sorts by distance with a fix and alphabetically without one. Category shortcuts use exact directory types and display ten nearest entries by approximate direct distance. Availability, access and drive times are unknown. Search text retains relevance ranking. During category or Saved browsing the picker checks every two seconds for fix loss or acquisition and refreshes at the top after 100 m of movement. Refresh GPS requests a new ranking from the current fix. Drive requires a fix within six seconds and reported accuracy within 25 m.
+
+For indoor checks, press From GPS → Search or saved place, select a town, then Search → From pin → Fuel. Repeat with a different town. This changes the ranking origin without injecting GPS readings. Switch the route start back to My GPS position for live use.
+
+Hold a result to save or unsave it. Recent stores up to 20 distinct selected positions in local preferences, newest first. Clear recent removes that history separately from Saved and recordings. The list stores place records, not the GPS position used for ranking. Run python3 checks/nearby.py to exercise the packaged database with simulated origins.

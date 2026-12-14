@@ -52,7 +52,7 @@ class TrailLibrary:Activity(),LocationListener{
     private var focusPoint:Mark?=null
     private var place=""
     private fun findPlace(){
-        pickPlace(pos?.takeIf{good(loc)},"Find offline • WV"){item->
+        pickPlace({pos?.takeIf{good(loc)}},"Find offline • WV"){item->
             AlertDialog.Builder(this).setTitle(item.name).setMessage(item.detail)
                 .setPositiveButton("Drive"){_,_->startActivity(Intent(this,Drive::class.java).putExtra("dest",item.save()))}
                 .setNeutralButton("Show on trail map"){_,_->

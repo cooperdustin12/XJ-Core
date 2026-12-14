@@ -65,7 +65,7 @@ class Drive:Activity(),LocationListener{
         root.bar().apply{
             button("‹ Back"){finish()}
             button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
-            button("Search",2f){pickPlace(live(),"Destination"){select(it)}}
+            button("Search",2f){pickPlace({live()},"Destination",origin){select(it)}}
             button("GPS"){tracking=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
             save=button("Save"){dest?.let{p->
                 val key=p.save()
@@ -104,7 +104,7 @@ class Drive:Activity(),LocationListener{
         root.addView(board,LinearLayout.LayoutParams(-1,0,1f))
         root.bar().apply{
             from=button("Start"){AlertDialog.Builder(this@Drive).setTitle("Start from").setItems(arrayOf("My GPS position","Search or saved place")){_,i->
-                if(i==0){setStart(null);requestGPS()}else pickPlace(live(),"Choose start"){setStart(it)}
+                if(i==0){setStart(null);requestGPS()}else pickPlace({live()},"Choose start"){setStart(it)}
             }.show()}
             route=button("Plan"){if(trip!=null)fit() else plan(false)}
             steps=button("Steps"){directions()}

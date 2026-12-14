@@ -16,6 +16,11 @@ class Radio:Activity(){
     private val pale=0xffbecfd7.toInt()
     private val ink=0xff0a1117.toInt()
     private val sources=mapOf(
+        "gm1" to ("RepeaterBook • WV GMRS" to "https://www.repeaterbook.com/gmrs/Display_SS.php?state_id=54"),
+        "gm2" to ("USRepeaters • WV GMRS" to "https://usrepeaters.com/gmrs/repeaters/wv/"),
+        "net" to ("WV ARRL • VHF/UHF nets" to "https://wvarrl.com/vhf-uhf-nets/"),
+        "nts" to ("WV ARRL • Traffic nets" to "https://wvarrl.com/nts/"),
+        "rb" to ("RepeaterBook • WV amateur" to "https://www.repeaterbook.com/repeaters/Display_SS.php?state_id=54"),
         "aim" to ("FAA AIM • 4-1-9" to "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html"),
         "nws" to ("NWS • West Virginia" to "https://www.weather.gov/nwr/stations?State=WV"),
         "arrl" to ("ARRL • Band plan" to "https://www.arrl.org/band-plan"),
@@ -23,7 +28,11 @@ class Radio:Activity(){
         "cb" to ("CB World • customary use" to "https://www.wearecb.com/cb-radio-frequencies-channels.html"),
         "key" to ("Key & Carrier • community guide" to "https://keyandcarrier.com/tools/cb-channels/")
     )
-    private fun source(code:String)=sources[code]?:("47 CFR §$code" to "https://www.law.cornell.edu/cfr/text/47/$code")
+    private fun source(code:String)=when{
+        code.startsWith("nasr")->"Ascent • FAA NASR • Oct 29, 2026" to "https://ascentefb.com/airports/"+code.drop(4)
+        code.startsWith("nav")->"AirNav • "+code.drop(3) to "https://www.airnav.com/airport/"+code.drop(3)
+        else->sources[code]?:("47 CFR §$code" to "https://www.law.cornell.edu/cfr/text/47/$code")
+    }
     private val services=linkedMapOf(
         "Aviation" to "Civil aviation listening guide only. Assignments vary by location. Consult current FAA charts and NOTAMs for operations. No authority to transmit.",
         "GMRS" to "Individual license required • eligible family covered. Main channels up to 50 W output for mobile, base and repeater, 15 W fixed. Identify at the end of a transmission or series and every 15 minutes during extended exchanges. See §95.1751 for exceptions. §§95.1705, 1763, 1767.",
@@ -62,7 +71,7 @@ class Radio:Activity(){
             addView(action("US rules"){rules()})
         })
         val query=EditText(this).apply{
-            hint="Search channel, MHz or purpose";setSingleLine();textSize=16f
+            hint="Town, airport, net, channel or MHz";setSingleLine();textSize=16f
             setTextColor(Color.WHITE);setHintTextColor(pale);background=shape(0xff192630.toInt())
             setPadding(dp(15),dp(12),dp(8),dp(12));setText(b?.getString("query")?:"")
         }
@@ -78,11 +87,30 @@ class Radio:Activity(){
         root.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         fun key(r:List<String>)=r.take(3).joinToString("|")
         fun favorite(r:List<String>)=prefs.getBoolean(key(r),false)
+        fun note(r:List<String>)=prefs.getString("note:"+key(r),"").orEmpty()
+        lateinit var redraw:()->Unit
+        fun edit(r:List<String>){
+            val input=EditText(this).apply{
+                setText(note(r));hint="Club, meetup or local use"
+                filters=arrayOf(InputFilter.LengthFilter(200))
+            }
+            AlertDialog.Builder(this).setTitle("Private note • "+r[2]+" MHz")
+                .setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->
+                    prefs.edit().putString("note:"+key(r),input.text.toString().trim()).apply()
+                    redraw()
+                }.setNeutralButton("Delete"){_,_->prefs.edit().remove("note:"+key(r)).apply();redraw()}.show()
+        }
         fun detail(r:List<String>){
             val (service,ch,f,desc)=r
+            val local=when{
+                r[5].startsWith("net")->"Published schedule. Time zone unspecified. A frequency match does not confirm the host repeater."
+                r[5].contains("gm1")->"Both directories listed the same output, county and call sign. Check current availability and permission with the operator."
+                service=="CB" || service=="FRS"->"No statewide WV group assignment verified. Local notes are private to this phone."
+                else->""
+            }
             val refs=r[5].split(" ").map{source(it)}
             val names=refs.map{it.first}.toTypedArray()
-            AlertDialog.Builder(this).setTitle("$service   /   $ch").setMessage("$f MHz\n${r[4]}\n\n$desc\n\n"+services[service]+"\n\n"+names.joinToString(" • "))
+            AlertDialog.Builder(this).setTitle("$service   /   $ch").setMessage("$f MHz\n${r[4]}\n\n$desc\n$local\n\n"+services[service]+"\n\n"+names.joinToString(" • "))
                 .setNegativeButton("Sources"){_,_->
                     AlertDialog.Builder(this).setTitle("Open online in browser").setItems(names){_,i->
                         runCatching{startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(refs[i].second)))}
@@ -111,6 +139,9 @@ class Radio:Activity(){
                     addView(label("$f MHz",21,Color.WHITE).apply{typeface=Typeface.create("sans-serif-medium",0)})
                     addView(label(r[4],12,if(r[4].contains("custom"))0xffffca84.toInt() else color))
                     addView(label(desc,14,pale))
+                    addView(action(note(r).takeIf{it.isNotBlank()}?.let{"My note • $it"}?:"+ Private note"){edit(r)}.apply{
+                        gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,0)
+                    })
                     isFocusable=true;setOnClickListener{detail(r)}
                 }
                 card.fill(info)
@@ -132,13 +163,14 @@ class Radio:Activity(){
             val channel=Regex("""\b(?:ch|channel)\s*(\d+)\b""").find(query.text.toString().lowercase())?.groupValues?.get(1)
             val terms=query.text.toString().trim().lowercase().replace("channel ","ch ").replace(Regex("""ch(?=\d)"""),"ch ").split(Regex("\\s+"))
             visible=rows.filter{r->
-                (channel==null || r[1]=="CH $channel") && (section=="All" || section==r[0] || section=="Saved" && favorite(r)) &&
+                (channel==null || r[1]=="CH $channel") && (section=="All" || section=="WV" && r[4].startsWith("WV •") || section=="Notes" && note(r).isNotBlank() || section==r[0] || section=="Saved" && favorite(r)) &&
                 terms.all{t->val v=t.toDoubleOrNull()
                     val bounds=r[2].split("–")
-                    r.take(5).joinToString(" ").lowercase().contains(t) ||
+                    (r.take(5).joinToString(" ")+" "+note(r)).lowercase().contains(t) ||
                     v!=null && (r[2].toDoubleOrNull()==v || bounds.size==2 && v in bounds[0].toDouble()..bounds[1].toDouble())
                 }
             }
+            if(section=="WV" || section=="HAM" || section=="Aviation")visible=visible.sortedBy{!it[4].startsWith("WV •")}
             count.text=if(visible.isEmpty())"No entries • clear search or tap All" else "${visible.size} entries    •    Offline US guide    •    Tap for sources"
             for(i in 0 until tabs.childCount){
                 val t=tabs.getChildAt(i) as TextView
@@ -148,7 +180,13 @@ class Radio:Activity(){
             }
             adapter.notifyDataSetChanged();list.setSelection(0)
         }
-        for(s in listOf("All","Saved")+services.keys)tabs.addView(action(s){
+        redraw={
+            val index=list.firstVisiblePosition
+            val top=list.getChildAt(0)?.top?:0
+            render()
+            if(visible.isNotEmpty())list.setSelectionFromTop(index.coerceAtMost(visible.lastIndex),top)
+        }
+        for(s in listOf("All","WV","Saved","Notes")+services.keys)tabs.addView(action(s){
             section=s;prefs.edit().putString("tab",s).apply();render()
         })
         query.addTextChangedListener(object:TextWatcher{

@@ -146,7 +146,7 @@ class MainActivity : Activity() {
         switcher.addView(nav)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:true)
-        left.label("XJ   /   HORIZON     •     0.7.3      +      OFFLINE",14,mint)
+        left.label("XJ   /   HORIZON     •     0.7.4      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

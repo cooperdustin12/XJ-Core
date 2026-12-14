@@ -28,3 +28,15 @@ Two new columns hold a status label and source IDs. Numeric IDs reference Title 
 The CB frequency table does not assign every channel to a dedicated activity. The service rule in §95.931 limits channel 9 to emergencies or traveler assistance and requires emergency priority across all channels. Regional customs are advisory and may differ locally. The app uses shared descriptions where no special purpose was established.
 
 Aviation covers selected US frequencies and three KCRW listings. These are static listening references. For flight operations use current FAA publications. Frequency assignments can vary by geography and station type. See 47 CFR §§87.173, 87.187, 87.217, 87.241, 87.263, 87.303 and 87.323, plus FAA AIM 4-1-9. Check that KCRW and CTAF are searchable, source links open only by choice, and saved items from 0.7.2 still display.
+
+## 0.7.4 West Virginia field guide
+
+Select WV for state listings. Search by town, county, airport identifier, net or MHz. Tap a card for references. Private notes belong to the specific service, label and frequency. Notes are stored in local preferences and indexed in search. The Notes filter shows annotated cards. Test editing, rotating, restarting and deleting a note with connectivity disabled.
+
+### Scope and review
+
+- GMRS uses eight regional summaries shown on each side of the pair. The 24 town and county examples matched frequency, town, county and call sign across [RepeaterBook](https://www.repeaterbook.com/gmrs/Display_SS.php?state_id=54) and [USRepeaters](https://usrepeaters.com/gmrs/repeaters/wv/). Omitted closed, offline and uncorroborated sites. These directories can share upstream data. Access and availability are unconfirmed.
+- HAM covers [WV ARRL VHF/UHF nets](https://wvarrl.com/vhf-uhf-nets/) and selected [traffic nets](https://wvarrl.com/nts/). Weekly times reproduce the published clock times without assuming a time zone. The 29 associated [directory](https://www.repeaterbook.com/repeaters/Display_SS.php?state_id=54) matches show a repeater with a matching frequency in the relevant area, with matching tone when specified. A match does not establish net hosting. This is a net guide rather than a statewide repeater export.
+- Aviation covers 117 VHF service entries from 32 public-use airports in the [Ascent NASR snapshot](https://ascentefb.com/airports/state/WV) of October 29, 2026. Frequency and service were checked against AirNav communications listings. Use current FAA publications and NOTAMs for operational information. Excludes private fields, UHF and remote weather stations.
+- No authoritative channel-by-channel WV allocation was identified for FRS or CB. [47 CFR 95.359](https://www.law.cornell.edu/cfr/text/47/95.359) governs sharing. Preserve the channel 9 restriction and keep community customs distinct from rules.
+- The WV filter counts cards, not distinct frequencies. Directory availability and net schedules can change. Review entries against their linked sources before distributing updates.

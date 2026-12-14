@@ -1,107 +1,107 @@
-FRS|CH 1|462.5625|Direct on a 462 MHz interstitial frequency. Shares GMRS 1 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 1|462.5625|462 MHz interstitial • shared with FRS 1. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 2|462.5875|Direct on a 462 MHz interstitial frequency. Shares GMRS 2 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 2|462.5875|462 MHz interstitial • shared with FRS 2. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 3|462.6125|Direct on a 462 MHz interstitial frequency. Shares GMRS 3 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 3|462.6125|462 MHz interstitial • shared with FRS 3. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 4|462.6375|Direct on a 462 MHz interstitial frequency. Shares GMRS 4 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 4|462.6375|462 MHz interstitial • shared with FRS 4. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 5|462.6625|Direct on a 462 MHz interstitial frequency. Shares GMRS 5 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 5|462.6625|462 MHz interstitial • shared with FRS 5. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 6|462.6875|Direct on a 462 MHz interstitial frequency. Shares GMRS 6 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 6|462.6875|462 MHz interstitial • shared with FRS 6. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 7|462.7125|Direct on a 462 MHz interstitial frequency. Shares GMRS 7 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 7|462.7125|462 MHz interstitial • shared with FRS 7. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 8|467.5625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 8 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 8|467.5625|467 MHz interstitial • shared with FRS 8. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 9|467.5875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 9 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 9|467.5875|467 MHz interstitial • shared with FRS 9. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 10|467.6125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 10 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 10|467.6125|467 MHz interstitial • shared with FRS 10. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 11|467.6375|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 11 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 11|467.6375|467 MHz interstitial • shared with FRS 11. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 12|467.6625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 12 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 12|467.6625|467 MHz interstitial • shared with FRS 12. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 13|467.6875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 13 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 13|467.6875|467 MHz interstitial • shared with FRS 13. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 14|467.7125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 14 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 14|467.7125|467 MHz interstitial • shared with FRS 14. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 15|462.5500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 15 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 15|462.5500|Main channel • simplex or repeater output. Paired input 467.5500 MHz. Also shared with FRS 15. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 15|467.5500|Uplink to a repeater heard on 462.5500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 16|462.5750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 16 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 16|462.5750|Main channel • simplex or repeater output. Paired input 467.5750 MHz. Also shared with FRS 16. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 16|467.5750|Uplink to a repeater heard on 462.5750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 17|462.6000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 17 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 17|462.6000|Main channel • simplex or repeater output. Paired input 467.6000 MHz. Also shared with FRS 17. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 17|467.6000|Uplink to a repeater heard on 462.6000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 18|462.6250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 18 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 18|462.6250|Main channel • simplex or repeater output. Paired input 467.6250 MHz. Also shared with FRS 18. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 18|467.6250|Uplink to a repeater heard on 462.6250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 19|462.6500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 19 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 19|462.6500|Main channel • simplex or repeater output. Paired input 467.6500 MHz. Also shared with FRS 19. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 19|467.6500|Uplink to a repeater heard on 462.6500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 20|462.6750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 20 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 20|462.6750|Main channel • simplex or repeater output. Paired input 467.6750 MHz. Also shared with FRS 20. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 20|467.6750|Uplink to a repeater heard on 462.6750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 21|462.7000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 21 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 21|462.7000|Main channel • simplex or repeater output. Paired input 467.7000 MHz. Also shared with FRS 21. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 21|467.7000|Uplink to a repeater heard on 462.7000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-FRS|CH 22|462.7250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 22 • 2 W ERP • 12.5 kHz maximum bandwidth.|FCC rule|95.563 95.567 95.573
-GMRS|CH 22|462.7250|Main channel • simplex or repeater output. Paired input 467.7250 MHz. Also shared with FRS 22. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-GMRS|Input 22|467.7250|Uplink to a repeater heard on 462.7250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|FCC rule|95.1763 95.1767 95.1773
-CB|CH 1|26.965|Lowest US CB channel. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 2|26.975|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 3|26.985|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 4|27.005|4×4 and off-road trail groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 5|27.015|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 6|27.025|“Super Bowl” long-distance activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 key
-CB|CH 7|27.035|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 8|27.055|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 9|27.065|Emergency traffic or traveler assistance only. No routine chats. Monitoring is not guaranteed.|FCC rule|95.931 95.963
-CB|CH 10|27.075|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 11|27.085|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 12|27.105|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 13|27.115|RV and recreational boating groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 14|27.125|Handheld walkie-talkie users. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 15|27.135|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 16|27.155|Single-sideband activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 17|27.165|Highway traffic reports in some regions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 18|27.175|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 19|27.185|Truckers exchanging traffic and road conditions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 20|27.205|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 21|27.215|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 22|27.225|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 23|27.255|Higher in frequency than channels 24 and 25. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 24|27.235|20 kHz below channel 23 despite the higher channel number. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 25|27.245|Between channels 24 and 23 in frequency order. Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 26|27.265|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 27|27.275|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 28|27.285|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 29|27.295|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 30|27.305|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 31|27.315|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 32|27.325|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 33|27.335|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 34|27.345|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 35|27.355|Two-way voice. Emergency traffic takes priority.|Shared • no special designation|95.931 95.963
-CB|CH 36|27.365|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 37|27.375|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 38|27.385|Lower sideband (LSB) contacts. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 39|27.395|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
-CB|CH 40|27.405|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb
+FRS|CH 1|462.5625|Direct on a 462 MHz interstitial frequency. Shares GMRS 1 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 1|462.5625|462 MHz interstitial • shared with FRS 1. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 2|462.5875|Direct on a 462 MHz interstitial frequency. Shares GMRS 2 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 2|462.5875|462 MHz interstitial • shared with FRS 2. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 3|462.6125|Direct on a 462 MHz interstitial frequency. Shares GMRS 3 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 3|462.6125|462 MHz interstitial • shared with FRS 3. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 4|462.6375|Direct on a 462 MHz interstitial frequency. Shares GMRS 4 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 4|462.6375|462 MHz interstitial • shared with FRS 4. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 5|462.6625|Direct on a 462 MHz interstitial frequency. Shares GMRS 5 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 5|462.6625|462 MHz interstitial • shared with FRS 5. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 6|462.6875|Direct on a 462 MHz interstitial frequency. Shares GMRS 6 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 6|462.6875|462 MHz interstitial • shared with FRS 6. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 7|462.7125|Direct on a 462 MHz interstitial frequency. Shares GMRS 7 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 7|462.7125|462 MHz interstitial • shared with FRS 7. Mobile, handheld and base only. 5 W ERP • 20 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 8|467.5625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 8 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 8|467.5625|467 MHz interstitial • shared with FRS 8. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 9|467.5875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 9 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 9|467.5875|467 MHz interstitial • shared with FRS 9. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 10|467.6125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 10 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 10|467.6125|467 MHz interstitial • shared with FRS 10. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 11|467.6375|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 11 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 11|467.6375|467 MHz interstitial • shared with FRS 11. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 12|467.6625|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 12 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 12|467.6625|467 MHz interstitial • shared with FRS 12. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 13|467.6875|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 13 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 13|467.6875|467 MHz interstitial • shared with FRS 13. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 14|467.7125|Low-power direct on a 467 MHz interstitial frequency. Shares GMRS 14 • 0.5 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 14|467.7125|467 MHz interstitial • shared with FRS 14. Handheld only. 0.5 W ERP • 12.5 kHz bandwidth limit.|FCC rule|95.1763 95.1767 95.1773 95.359
+FRS|CH 15|462.5500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 15 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 15|462.5500|WV • Ravenswood (Jackson). Main channel • simplex or repeater output. Paired input 467.5500 MHz. Also shared with FRS 15. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 15|467.5500|WV • Ravenswood (Jackson). Uplink to a repeater heard on 462.5500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 16|462.5750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 16 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 16|462.5750|WV • Beckley (Raleigh), Charleston (Kanawha), Fairmont (Marion), Vienna (Wood). Main channel • simplex or repeater output. Paired input 467.5750 MHz. Also shared with FRS 16. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 16|467.5750|WV • Beckley (Raleigh), Charleston (Kanawha), Fairmont (Marion), Vienna (Wood). Uplink to a repeater heard on 462.5750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 17|462.6000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 17 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 17|462.6000|WV • Beckley (Raleigh), Princeton (Mercer), Ravenswood (Jackson), Rockport (Wood). Main channel • simplex or repeater output. Paired input 467.6000 MHz. Also shared with FRS 17. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 17|467.6000|WV • Beckley (Raleigh), Princeton (Mercer), Ravenswood (Jackson), Rockport (Wood). Uplink to a repeater heard on 462.6000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 18|462.6250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 18 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 18|462.6250|WV • Alderson (Greenbrier), Fairmont (Marion), Falling Waters (Berkeley), Grantsville (Calhoun), Huntington (Cabell), Moorefield (Hardy), Parkersburg (Wood), Wheeling (Ohio). Main channel • simplex or repeater output. Paired input 467.6250 MHz. Also shared with FRS 18. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 18|467.6250|WV • Alderson (Greenbrier), Fairmont (Marion), Falling Waters (Berkeley), Grantsville (Calhoun), Huntington (Cabell), Moorefield (Hardy), Parkersburg (Wood), Wheeling (Ohio). Uplink to a repeater heard on 462.6250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 19|462.6500|Direct only. A GMRS repeater can also be heard here. Shares GMRS 19 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 19|462.6500|WV • Craigsville (Nicholas), Hinton (Summers), Richwood (Nicholas). Main channel • simplex or repeater output. Paired input 467.6500 MHz. Also shared with FRS 19. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 19|467.6500|WV • Craigsville (Nicholas), Hinton (Summers), Richwood (Nicholas). Uplink to a repeater heard on 462.6500 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 20|462.6750|Direct only. A GMRS repeater can also be heard here. Shares GMRS 20 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 20|462.6750|WV • Walker (Wood). Main channel • simplex or repeater output. Paired input 467.6750 MHz. Also shared with FRS 20. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 20|467.6750|WV • Walker (Wood). Uplink to a repeater heard on 462.6750 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 21|462.7000|Direct only. A GMRS repeater can also be heard here. Shares GMRS 21 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 21|462.7000|WV • Annamoriah (Calhoun), Sandstone (Summers). Main channel • simplex or repeater output. Paired input 467.7000 MHz. Also shared with FRS 21. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 21|467.7000|WV • Annamoriah (Calhoun), Sandstone (Summers). Uplink to a repeater heard on 462.7000 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+FRS|CH 22|462.7250|Direct only. A GMRS repeater can also be heard here. Shares GMRS 22 • 2 W ERP • 12.5 kHz maximum bandwidth.|Shared • no verified WV assignment|95.563 95.567 95.573 95.359
+GMRS|CH 22|462.7250|WV • Walker (Wood). Main channel • simplex or repeater output. Paired input 467.7250 MHz. Also shared with FRS 22. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+GMRS|Input 22|467.7250|WV • Walker (Wood). Uplink to a repeater heard on 462.7250 MHz. Mobile and handheld use limited to repeater access or brief permitted tests. 20 kHz maximum bandwidth.|WV • Listed pair • confirm access|95.1763 95.1767 95.1773 95.359 gm1 gm2
+CB|CH 1|26.965|Lowest US CB channel. No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 2|26.975|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 3|26.985|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 4|27.005|4×4 and off-road trail groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 5|27.015|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 6|27.025|“Super Bowl” long-distance activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 key 95.359
+CB|CH 7|27.035|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 8|27.055|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 9|27.065|Emergency traffic or traveler assistance only. No routine chats. Monitoring is not guaranteed.|FCC rule|95.931 95.963 95.359
+CB|CH 10|27.075|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 11|27.085|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 12|27.105|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 13|27.115|RV and recreational boating groups. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 14|27.125|Handheld walkie-talkie users. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 15|27.135|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 16|27.155|Single-sideband activity. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 17|27.165|Highway traffic reports in some regions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 18|27.175|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 19|27.185|Truckers exchanging traffic and road conditions. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 20|27.205|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 21|27.215|Regional road reports. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 22|27.225|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 23|27.255|Higher in frequency than channels 24 and 25. No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 24|27.235|20 kHz below channel 23 despite the higher channel number. No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 25|27.245|Between channels 24 and 23 in frequency order. No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 26|27.265|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 27|27.275|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 28|27.285|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 29|27.295|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 30|27.305|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 31|27.315|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 32|27.325|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 33|27.335|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 34|27.345|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 35|27.355|No verified WV-specific role. Emergency traffic has priority.|Shared • no special designation|95.931 95.963 95.359
+CB|CH 36|27.365|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 37|27.375|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 38|27.385|Lower sideband (LSB) contacts. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 39|27.395|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
+CB|CH 40|27.405|Single-sideband activity near the top of the CB band. This is a shared voice channel. Local use varies.|Community custom|95.931 95.963 cb 95.359
 MURS|CH 1|151.820|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
 MURS|CH 2|151.880|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
 MURS|CH 3|151.940|Direct VHF • 2 W output limit. Occupied bandwidth up to 11.25 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
 MURS|CH 4|154.570|Direct VHF • 2 W output limit. Occupied bandwidth up to 20 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
 MURS|CH 5|154.600|Direct VHF • 2 W output limit. Occupied bandwidth up to 20 kHz, or 8 kHz for A3E. No repeaters or boosters.|FCC rule|95.2763 95.2773 95.2733 95.2767
-NOAA|Weather|162.400|Charleston WXJ84 • Moorefield WXM73. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.425|Hinton WXM72. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.450|Sutton WXM74 • Backbone Mountain KXI73. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.475|Morgantown KWN35 • Gilbert WXM75. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.500|Garfield WXM70 • Greggs Knob KWN36. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.525|Monterville KXI74. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
-NOAA|Weather|162.550|Beckley WXM71 • Clarksburg WXJ85. Receive-only forecasts and alerts. Coverage varies.|NWS • WV transmitters|nws
+NOAA|Weather|162.400|Charleston WXJ84 • Moorefield WXM73. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.425|Hinton WXM72. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.450|Sutton WXM74 • Backbone Mountain KXI73. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.475|Morgantown KWN35 • Gilbert WXM75. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.500|Garfield WXM70 • Greggs Knob KWN36. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.525|Monterville KXI74. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
+NOAA|Weather|162.550|Beckley WXM71 • Clarksburg WXJ85. Receive-only forecasts and alerts. Coverage varies.|WV • NWS transmitters|nws
 HAM|2200 m|0.1357–0.1378|LF • special notification and location rules|US band overview|97.301 97.303 97.305
 HAM|630 m|0.472–0.479|MF • special notification and location rules|US band overview|97.301 97.303 97.305
 HAM|160 m|1.8–2|MF • low band amateur activity|US band overview|97.301 97.303 97.305
@@ -187,6 +187,169 @@ Aviation|Flight test|123.475|Aircraft manufacturers only. Mobile operations with
 Aviation|Flight test|123.525|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
 Aviation|Flight test|123.550|Aircraft manufacturers only. Mobile operations within 320 km of the associated flight test land station only.|FCC allocation|87.303
 Aviation|Flight test|123.575|Aircraft manufacturers only. Itinerant assignments only.|FCC allocation|87.303
-Aviation|KCRW Tower|125.700|Charleston, WV • Yeager Airport. Runway operations, takeoffs and landings.|Airport listing • verify locally|crw
-Aviation|KCRW Ground|121.800|Charleston, WV • Yeager Airport. Taxi and surface movement coordination.|Airport listing • verify locally|crw
-Aviation|KCRW ATIS|127.600|Charleston, WV • Yeager Airport. Recorded terminal weather and airport information.|Airport listing • verify locally|crw
+HAM|8 Rivers ARC|145.110|Sun 21:00 • Same-frequency listing in Pocahontas County, N8RV.|WV • Net schedule • confirm time|net rb
+HAM|8 Rivers 6 Meter|53.330|Thu 21:00|WV • Net schedule • confirm time|net
+HAM|Pocahontas Co Coffee|146.730|Mon/Wed/Fri 10:30|WV • Net schedule • confirm time|net
+HAM|Bluefield SKYWARN|147.060|Mon 19:30 • Same-frequency listing in Mercer County, KD8XK.|WV • Net schedule • confirm time|net rb
+HAM|Black Diamond ARC|145.370|Fri 21:00 • Same-frequency listing in Raleigh County, WV8BD.|WV • Net schedule • confirm time|net rb
+HAM|Tri County ARC ARES|145.170|Tue 19:00|WV • Net schedule • confirm time|net
+HAM|Cabell Co ARES|146.760|Mon 20:30 • Same-frequency listing in Cabell County, W8VA.|WV • Net schedule • confirm time|net rb
+HAM|CWVWA|147.165|Thu 21:00|WV • Net schedule • confirm time|net
+HAM|Coal County ARC|147.195|Tue 21:00|WV • Net schedule • confirm time|net
+HAM|Eastern Panhandle Traffic|147.255|Daily 18:45 • Same-frequency listing in Berkeley County, KB8UUE.|WV • Net schedule • confirm time|net rb
+HAM|District 6 ARES|147.390|Sun 20:30 • Same-frequency listing in Mineral County, WV8BS.|WV • Net schedule • confirm time|net rb
+HAM|District 7 ARES|145.370|Tue 20:00 • Same-frequency listing in Raleigh County, WV8BD.|WV • Net schedule • confirm time|net rb
+HAM|Fayette Co ARES Training & Info|146.790|2nd & 4th Thu 20:30 • Same-frequency listing in Fayette County, KC8CSE.|WV • Net schedule • confirm time|net rb
+HAM|Gilmer Co ARES/RACES|145.290|Mon 21:00 • Same-frequency listing in Gilmer County, WB8WV.|WV • Net schedule • confirm time|net rb
+HAM|JARC Jackson Co Amateur Radio Club|146.670|Mon 20:00 • Same-frequency listing in Jackson County, WD8JNU.|WV • Net schedule • confirm time|net rb
+HAM|Jefferson Co ARES|147.255|Sun 20:30|WV • Net schedule • confirm time|net
+HAM|Kanawha ARC 2-meter|145.350|Sun 20:30 • Same-frequency listing in Kanawha County, W8GK.|WV • Net schedule • confirm time|net rb
+HAM|Kanawha ARES/RACES 2-meter|145.350|Sun 20:00 • Same-frequency listing in Kanawha County, W8GK.|WV • Net schedule • confirm time|net rb
+HAM|Marion Co ARES|145.350|Wed 20:00 • Same-frequency listing in Marion County, W8SP.|WV • Net schedule • confirm time|net rb
+HAM|Mason County Amateur Radio Group|442.400|Mon 21:00 • Same-frequency listing in Mason County, KE8COT.|WV • Net schedule • confirm time|net rb
+HAM|Mercer County ARES|147.060|3rd Th 19:30 • Same-frequency listing in Mercer County, KD8XK.|WV • Net schedule • confirm time|net rb
+HAM|MCARG ARES|444.300|Mon 21:00|WV • Net schedule • confirm time|net
+HAM|Mon County Amateur Radio Club|147.075|Wed 20:00 • Same-frequency listing in Monongalia County, KX8T.|WV • Net schedule • confirm time|net rb
+HAM|Monongalia Wireless Association|145.430|Mon 21:00|WV • Net schedule • confirm time|net
+HAM|Mountain State FM|145.370|Sat 21:00 • Same-frequency listing in Tucker County, KD8MIV.|WV • Net schedule • confirm time|net rb
+HAM|Multi-County ARES|146.685|Tue 21:00|WV • Net schedule • confirm time|net
+HAM|NBEMS Net (MT63 & Olivia 8-500)|144.910|Mon 20:30 • Mason County digital simplex|WV • Net schedule • confirm time|net
+HAM|Northern WV ARES/RACES|145.300|Wed 20:30|WV • Net schedule • confirm time|net
+HAM|Ohio Co ARES|146.760|Sun 20:00 • Same-frequency listing in Ohio County, W8ZQ.|WV • Net schedule • confirm time|net rb
+HAM|Pendleton Co ARES/RACES|147.345|2nd & 4th Th 20:30 • Same-frequency listing in Pendleton County, KC8FPC.|WV • Net schedule • confirm time|net rb
+HAM|Pioneer ARA 2-meter|146.835|Tue 19:00|WV • Net schedule • confirm time|net
+HAM|Plateau ARA 2-meter|146.790|Thu 20:00 • Same-frequency listing in Fayette County, KC8CSE.|WV • Net schedule • confirm time|net rb
+HAM|Potomac Highlands Amateur Radio|145.190|Mon 20:30 • Same-frequency listing in Hardy County, N8VAA.|WV • Net schedule • confirm time|net rb
+HAM|Putnam County ARES|147.270|Tue 19:30 • Same-frequency listing in Putnam County, WV8AR.|WV • Net schedule • confirm time|net rb
+HAM|Raleigh County ARES|145.370|Mon 20:00 • Same-frequency listing in Raleigh County, WV8BD.|WV • Net schedule • confirm time|net rb
+HAM|Ritchie Amateur Group|147.300|Thu 21:00 • Same-frequency listing in Ritchie County, WV8RAG.|WV • Net schedule • confirm time|net rb
+HAM|Steubenville-Weirton ARC|146.940|Sun 20:00 • Same-frequency listing in Brooke County, W8CWO.|WV • Net schedule • confirm time|net rb
+HAM|Stonewall Jackson ARA 2-meter|147.210|Tue 21:00|WV • Net schedule • confirm time|net
+HAM|TSARC Amateur Radio News|146.910|Fri 20:00 • Same-frequency listing in Marshall County, KC8FZH.|WV • Net schedule • confirm time|net rb
+HAM|TSARC SKYWARN|146.910|Tue 19:15 • Same-frequency listing in Marshall County, KC8FZH.|WV • Net schedule • confirm time|net rb
+HAM|Tyler County AR Organization|147.360|Mon 21:00|WV • Net schedule • confirm time|net
+HAM|Wayne Co ARES|147.390|Mon 21:00|WV • Net schedule • confirm time|net
+HAM|WV Amateur Radio, Inc.|147.270|Mon 20:30 • Same-frequency listing in Putnam County, WV8AR.|WV • Net schedule • confirm time|net rb
+HAM|Country Roads|441.825|Thu 20:00 • C4FM digital|WV • Net schedule • confirm time|net
+HAM|WV Eastern Region ARES|147.255|Mon 20:00 • Same-frequency listing in Berkeley County, KB8UUE.|WV • Net schedule • confirm time|net rb
+HAM|WV Midday|7.235|Daily 15:45 UTC • primary or 3.805 MHz|WV • Traffic net • confirm time|nts
+HAM|WV Midday|3.805|Daily 15:45 UTC • alternate to 7.235 MHz|WV • Traffic net • confirm time|nts
+HAM|WV Fone|3.810|Daily 18:00 ET • voice traffic|WV • Traffic net • confirm time|nts
+HAM|WV CW|3.567|Daily 19:00 and 22:00 ET • Morse traffic|WV • Traffic net • confirm time|nts
+Aviation|70D CTAF|122.900|Arthurdale • Titus Fld • Local traffic advisories|WV • Airport listing • verify before use|nasr70D nav70D
+Aviation|KBKW CTAF|123.000|Beckley • Raleigh County Meml • Local traffic advisories|WV • Airport listing • verify before use|nasrKBKW navKBKW
+Aviation|KBKW UNICOM|123.000|Beckley • Raleigh County Meml • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKBKW navKBKW
+Aviation|KBKW Approach / departure|125.400|Beckley • Raleigh County Meml • Approach and departure control|WV • Airport listing • verify before use|nasrKBKW navKBKW
+Aviation|KBKW ASOS|121.550|Beckley • Raleigh County Meml • Automated surface weather|WV • Airport listing • verify before use|nasrKBKW navKBKW
+Aviation|W35 CTAF|122.900|Berkeley Springs • Potomac Airpark • Local traffic advisories|WV • Airport listing • verify before use|nasrW35 navW35
+Aviation|W35 Approach / departure|126.825|Berkeley Springs • Potomac Airpark • Approach and departure control|WV • Airport listing • verify before use|nasrW35 navW35
+Aviation|KBLF CTAF|122.900|Bluefield • Mercer County • Local traffic advisories|WV • Airport listing • verify before use|nasrKBLF navKBLF
+Aviation|KBLF ASOS|132.725|Bluefield • Mercer County • Automated surface weather|WV • Airport listing • verify before use|nasrKBLF navKBLF
+Aviation|W22 CTAF|122.800|Buckhannon • Upshur County Rgnl • Local traffic advisories|WV • Airport listing • verify before use|nasrW22 navW22
+Aviation|W22 UNICOM|122.800|Buckhannon • Upshur County Rgnl • Airport advisory and service requests|WV • Airport listing • verify before use|nasrW22 navW22
+Aviation|W22 Approach / departure|121.150|Buckhannon • Upshur County Rgnl • Approach and departure control|WV • Airport listing • verify before use|nasrW22 navW22
+Aviation|W22 AWOS-3|119.975|Buckhannon • Upshur County Rgnl • Automated airport weather|WV • Airport listing • verify before use|nasrW22 navW22
+Aviation|KCRW ATIS|127.600|Charleston • West Virginia Intl Yeager • Recorded terminal information|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW UNICOM|122.950|Charleston • West Virginia Intl Yeager • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Tower|125.700|Charleston • West Virginia Intl Yeager • Runway and local traffic control|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Ground|121.800|Charleston • West Virginia Intl Yeager • Airport surface movement|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Clearance|118.550|Charleston • West Virginia Intl Yeager • Clearance delivery|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Approach / departure|119.200|Charleston • West Virginia Intl Yeager • Approach and departure control • SOUTH|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Approach / departure|124.100|Charleston • West Virginia Intl Yeager • Approach and departure control • NORTH|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCRW Approach / departure|128.500|Charleston • West Virginia Intl Yeager • Approach and departure control|WV • Airport listing • verify before use|nasrKCRW navKCRW
+Aviation|KCKB ATIS|127.825|Clarksburg • North Central West Virginia • Recorded terminal information|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KCKB CTAF|126.700|Clarksburg • North Central West Virginia • Local traffic advisories|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KCKB UNICOM|123.000|Clarksburg • North Central West Virginia • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KCKB Tower|126.700|Clarksburg • North Central West Virginia • Runway and local traffic control|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KCKB Ground|121.900|Clarksburg • North Central West Virginia • Airport surface movement|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KCKB Approach / departure|121.150|Clarksburg • North Central West Virginia • Approach and departure control|WV • Airport listing • verify before use|nasrKCKB navKCKB
+Aviation|KEKN CTAF|123.600|Elkins • Elkins/Randolph County (Jennings Randolph Fld) • Local traffic advisories|WV • Airport listing • verify before use|nasrKEKN navKEKN
+Aviation|KEKN Approach / departure|121.150|Elkins • Elkins/Randolph County (Jennings Randolph Fld) • Approach and departure control|WV • Airport listing • verify before use|nasrKEKN navKEKN
+Aviation|KEKN ASOS|119.275|Elkins • Elkins/Randolph County (Jennings Randolph Fld) • Automated surface weather|WV • Airport listing • verify before use|nasrKEKN navKEKN
+Aviation|4G7 CTAF|122.800|Fairmont • Fairmont Muni-Frankman Fld • Local traffic advisories|WV • Airport listing • verify before use|nasr4G7 nav4G7
+Aviation|4G7 UNICOM|122.800|Fairmont • Fairmont Muni-Frankman Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasr4G7 nav4G7
+Aviation|4G7 Clearance|118.350|Fairmont • Fairmont Muni-Frankman Fld • Clearance delivery|WV • Airport listing • verify before use|nasr4G7 nav4G7
+Aviation|4G7 Approach / departure|121.150|Fairmont • Fairmont Muni-Frankman Fld • Approach and departure control|WV • Airport listing • verify before use|nasr4G7 nav4G7
+Aviation|I41 CTAF|122.900|Huntington • Robert Newlon Fld • Local traffic advisories|WV • Airport listing • verify before use|nasrI41 navI41
+Aviation|KHTS ATIS|125.200|Huntington • Tri-State/Milton J Ferguson Fld • Recorded terminal information|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS UNICOM|122.950|Huntington • Tri-State/Milton J Ferguson Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS Tower|118.500|Huntington • Tri-State/Milton J Ferguson Fld • Runway and local traffic control|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS Ground|121.900|Huntington • Tri-State/Milton J Ferguson Fld • Airport surface movement|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS Clearance|118.050|Huntington • Tri-State/Milton J Ferguson Fld • Clearance delivery|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS Approach / departure|119.750|Huntington • Tri-State/Milton J Ferguson Fld • Approach and departure control • SOUTH|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KHTS Approach / departure|128.400|Huntington • Tri-State/Milton J Ferguson Fld • Approach and departure control • NORTH|WV • Airport listing • verify before use|nasrKHTS navKHTS
+Aviation|KLWB ATIS|121.400|Lewisburg • Greenbrier Valley • Recorded terminal information|WV • Airport listing • verify before use|nasrKLWB navKLWB
+Aviation|KLWB CTAF|118.900|Lewisburg • Greenbrier Valley • Local traffic advisories|WV • Airport listing • verify before use|nasrKLWB navKLWB
+Aviation|KLWB UNICOM|122.950|Lewisburg • Greenbrier Valley • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKLWB navKLWB
+Aviation|KLWB Tower|118.900|Lewisburg • Greenbrier Valley • Runway and local traffic control|WV • Airport listing • verify before use|nasrKLWB navKLWB
+Aviation|KLWB Ground|121.900|Lewisburg • Greenbrier Valley • Airport surface movement|WV • Airport listing • verify before use|nasrKLWB navKLWB
+Aviation|6L4 CTAF|122.900|Logan • Logan County • Local traffic advisories|WV • Airport listing • verify before use|nasr6L4 nav6L4
+Aviation|6L4 Approach / departure|119.200|Logan • Logan County • Approach and departure control • NORTH|WV • Airport listing • verify before use|nasr6L4 nav6L4
+Aviation|6L4 AWOS-3PT|119.375|Logan • Logan County • Automated airport weather|WV • Airport listing • verify before use|nasr6L4 nav6L4
+Aviation|KMRB CTAF|124.300|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Local traffic advisories|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB UNICOM|122.950|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB Tower|124.300|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Runway and local traffic control|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB Ground|121.800|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Airport surface movement|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB Clearance|121.800|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Clearance delivery|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB Clearance|132.075|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Clearance delivery • Tower closed|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB Approach / departure|126.825|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Approach and departure control|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|KMRB ASOS|119.925|Martinsburg • Eastern Wv Rgnl/Shepherd Fld • Automated surface weather|WV • Airport listing • verify before use|nasrKMRB navKMRB
+Aviation|12V CTAF|122.800|Milton • Ona Airpark • Local traffic advisories|WV • Airport listing • verify before use|nasr12V nav12V
+Aviation|12V UNICOM|122.800|Milton • Ona Airpark • Airport advisory and service requests|WV • Airport listing • verify before use|nasr12V nav12V
+Aviation|12V Approach / departure|119.750|Milton • Ona Airpark • Approach and departure control • WEST|WV • Airport listing • verify before use|nasr12V nav12V
+Aviation|12V Approach / departure|124.100|Milton • Ona Airpark • Approach and departure control • EAST|WV • Airport listing • verify before use|nasr12V nav12V
+Aviation|KMGW CTAF|125.100|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Local traffic advisories|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMGW UNICOM|122.950|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMGW Tower|125.100|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Runway and local traffic control|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMGW Ground|121.700|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Airport surface movement|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMGW Approach / departure|121.150|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Approach and departure control|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMGW ASOS|120.675|Morgantown • Morgantown Muni/Walter L Bill Hart Fld • Automated surface weather|WV • Airport listing • verify before use|nasrKMGW navKMGW
+Aviation|KMPG CTAF|122.700|Moundsville • Marshall County • Local traffic advisories|WV • Airport listing • verify before use|nasrKMPG navKMPG
+Aviation|KMPG UNICOM|122.700|Moundsville • Marshall County • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKMPG navKMPG
+Aviation|KMPG AWOS-3|119.050|Moundsville • Marshall County • Automated airport weather|WV • Airport listing • verify before use|nasrKMPG navKMPG
+Aviation|7G1 CTAF|122.900|New Cumberland • Herron • Local traffic advisories|WV • Airport listing • verify before use|nasr7G1 nav7G1
+Aviation|KPKB ATIS|124.350|Parkersburg • Mid-Ohio Valley Rgnl • Recorded terminal information|WV • Airport listing • verify before use|nasrKPKB navKPKB
+Aviation|KPKB CTAF|123.700|Parkersburg • Mid-Ohio Valley Rgnl • Local traffic advisories|WV • Airport listing • verify before use|nasrKPKB navKPKB
+Aviation|KPKB UNICOM|122.950|Parkersburg • Mid-Ohio Valley Rgnl • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKPKB navKPKB
+Aviation|KPKB Tower|123.700|Parkersburg • Mid-Ohio Valley Rgnl • Runway and local traffic control|WV • Airport listing • verify before use|nasrKPKB navKPKB
+Aviation|KPKB Ground|126.450|Parkersburg • Mid-Ohio Valley Rgnl • Airport surface movement|WV • Airport listing • verify before use|nasrKPKB navKPKB
+Aviation|W99 CTAF|122.800|Petersburg • Grant County • Local traffic advisories|WV • Airport listing • verify before use|nasrW99 navW99
+Aviation|W99 UNICOM|122.800|Petersburg • Grant County • Airport advisory and service requests|WV • Airport listing • verify before use|nasrW99 navW99
+Aviation|W99 AWOS-3PT|124.475|Petersburg • Grant County • Automated airport weather|WV • Airport listing • verify before use|nasrW99 navW99
+Aviation|79D CTAF|122.900|Philippi • Philippi/Barbour County Rgnl • Local traffic advisories|WV • Airport listing • verify before use|nasr79D nav79D
+Aviation|79D Approach / departure|121.150|Philippi • Philippi/Barbour County Rgnl • Approach and departure control|WV • Airport listing • verify before use|nasr79D nav79D
+Aviation|I16 CTAF|122.800|Pineville • Kee Fld • Local traffic advisories|WV • Airport listing • verify before use|nasrI16 navI16
+Aviation|I16 UNICOM|122.800|Pineville • Kee Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasrI16 navI16
+Aviation|I16 Approach / departure|125.400|Pineville • Kee Fld • Approach and departure control|WV • Airport listing • verify before use|nasrI16 navI16
+Aviation|I16 AWOS-3|120.625|Pineville • Kee Fld • Automated airport weather|WV • Airport listing • verify before use|nasrI16 navI16
+Aviation|3I2 CTAF|122.800|Point Pleasant • Mason County • Local traffic advisories|WV • Airport listing • verify before use|nasr3I2 nav3I2
+Aviation|3I2 UNICOM|122.800|Point Pleasant • Mason County • Airport advisory and service requests|WV • Airport listing • verify before use|nasr3I2 nav3I2
+Aviation|3I2 Approach / departure|128.400|Point Pleasant • Mason County • Approach and departure control|WV • Airport listing • verify before use|nasr3I2 nav3I2
+Aviation|3I2 AWOS-3|119.675|Point Pleasant • Mason County • Automated airport weather|WV • Airport listing • verify before use|nasr3I2 nav3I2
+Aviation|I18 CTAF|122.800|Ravenswood • Jackson County • Local traffic advisories|WV • Airport listing • verify before use|nasrI18 navI18
+Aviation|I18 UNICOM|122.800|Ravenswood • Jackson County • Airport advisory and service requests|WV • Airport listing • verify before use|nasrI18 navI18
+Aviation|I18 Approach / departure|128.400|Ravenswood • Jackson County • Approach and departure control|WV • Airport listing • verify before use|nasrI18 navI18
+Aviation|I18 AWOS-2|121.300|Ravenswood • Jackson County • Automated airport weather|WV • Airport listing • verify before use|nasrI18 navI18
+Aviation|3I4 CTAF|122.900|Richwood • Richwood Muni • Local traffic advisories|WV • Airport listing • verify before use|nasr3I4 nav3I4
+Aviation|6W0 CTAF|122.900|Shinnston • Wade F Maley Fld • Local traffic advisories|WV • Airport listing • verify before use|nasr6W0 nav6W0
+Aviation|KUSW CTAF|122.725|Spencer • Boggs Fld • Local traffic advisories|WV • Airport listing • verify before use|nasrKUSW navKUSW
+Aviation|KUSW UNICOM|122.725|Spencer • Boggs Fld • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKUSW navKUSW
+Aviation|KUSW Approach / departure|124.100|Spencer • Boggs Fld • Approach and departure control|WV • Airport listing • verify before use|nasrKUSW navKUSW
+Aviation|KUSW AWOS-3|118.575|Spencer • Boggs Fld • Automated airport weather|WV • Airport listing • verify before use|nasrKUSW navKUSW
+Aviation|55I CTAF|122.725|Spencer • Slate Run • Local traffic advisories|WV • Airport listing • verify before use|nasr55I nav55I
+Aviation|55I UNICOM|122.725|Spencer • Slate Run • Airport advisory and service requests|WV • Airport listing • verify before use|nasr55I nav55I
+Aviation|KSXL CTAF|122.800|Summersville • Summersville • Local traffic advisories|WV • Airport listing • verify before use|nasrKSXL navKSXL
+Aviation|KSXL UNICOM|122.800|Summersville • Summersville • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKSXL navKSXL
+Aviation|KSXL Approach / departure|119.200|Summersville • Summersville • Approach and departure control|WV • Airport listing • verify before use|nasrKSXL navKSXL
+Aviation|48I CTAF|122.900|Sutton • Braxton County • Local traffic advisories|WV • Airport listing • verify before use|nasr48I nav48I
+Aviation|48I Approach / departure|121.150|Sutton • Braxton County • Approach and departure control|WV • Airport listing • verify before use|nasr48I nav48I
+Aviation|48I AWOS-3PT|118.225|Sutton • Braxton County • Automated airport weather|WV • Airport listing • verify before use|nasr48I nav48I
+Aviation|KHLG CTAF|118.100|Wheeling • Wheeling Ohio County • Local traffic advisories|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG UNICOM|122.950|Wheeling • Wheeling Ohio County • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG Tower|118.100|Wheeling • Wheeling Ohio County • Runway and local traffic control|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG Ground|121.750|Wheeling • Wheeling Ohio County • Airport surface movement|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG Clearance|125.275|Wheeling • Wheeling Ohio County • Clearance delivery • Tower closed|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG Approach / departure|125.275|Wheeling • Wheeling Ohio County • Approach and departure control|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KHLG ASOS|127.375|Wheeling • Wheeling Ohio County • Automated surface weather|WV • Airport listing • verify before use|nasrKHLG navKHLG
+Aviation|KEBD CTAF|122.800|Williamson • Southern West Virginia Rgnl • Local traffic advisories|WV • Airport listing • verify before use|nasrKEBD navKEBD
+Aviation|KEBD UNICOM|122.800|Williamson • Southern West Virginia Rgnl • Airport advisory and service requests|WV • Airport listing • verify before use|nasrKEBD navKEBD

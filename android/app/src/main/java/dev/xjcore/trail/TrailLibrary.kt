@@ -48,6 +48,37 @@ class TrailLibrary:Activity(),LocationListener{
     private var pos:Mark?=null
     private var loc:Location?=null
     private var cue=Cue("Choose a route")
+    private val wv by lazy{WestVirginia(assets)}
+    private var focusPoint:Mark?=null
+    private var place=""
+    private var places=listOf<Triple<String,Mark,String>>()
+    private fun findPlace(){
+        if(places.isEmpty()){toast("Loading place index…");return}
+        val field=EditText(this).apply{hint="Town, Fuel, Peak, Camp Site…";setSingleLine()}
+        val form=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;addView(field)}
+        val list=ListView(this)
+        form.addView(list,-1,dp(270))
+        val box=AlertDialog.Builder(this).setTitle("Find offline • WV").setView(form).setNegativeButton("Close",null).show()
+        val anchor=pos?:routes[selected]?.points?.firstOrNull()?:wv.extent.center
+        var results=emptyList<Triple<String,Mark,String>>()
+        fun update(){
+            val query=field.text.toString().trim()
+            results=if(query.length<2)emptyList() else places.filter{it.first.contains(query,true)}.sortedBy{anchor.distance(it.second)}.take(60)
+            val rows=results.map{it.first+"\n"+it.third+(if(pos!=null)"  •  "+range(anchor.distance(it.second)) else "")}
+            list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,rows)
+        }
+        field.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun afterTextChanged(s:android.text.Editable?){update()}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
+        })
+        list.setOnItemClickListener{_,_,i,_->
+            val item=results[i]
+            resetView();near=true;factor=.25;focusPoint=item.second;place=item.first
+            box.dismiss();showCue()
+        }
+    }
+    override fun onDestroy(){wv.close();super.onDestroy()}
     private var atlas:Atlas?=null
     private val pack by lazy{File(filesDir,"offline.xjmap")}
     private var loading=false
@@ -58,7 +89,7 @@ class TrailLibrary:Activity(),LocationListener{
     private var lastScale=1.0
     private lateinit var info:TextView
     private lateinit var locateButton:Button
-    private fun resetView(){panX=0.0;panY=0.0;factor=1.0}
+    private fun resetView(){showAll=false;focusPoint=null;panX=0.0;panY=0.0;factor=1.0}
     private fun loadAtlas(uri:android.net.Uri?){
         if(loading)return
         loading=true
@@ -93,6 +124,7 @@ class TrailLibrary:Activity(),LocationListener{
             }
         }.start()
     }
+    private var showAll=false
     private var near=false
     private var overlays=true
     private lateinit var map:View
@@ -151,6 +183,22 @@ class TrailLibrary:Activity(),LocationListener{
             btn("−"){factor=max(.125,factor/2);map.invalidate()}
             btn("+"){factor=min(512.0,factor*2);map.invalidate()}
         }
+        root.line().apply{
+            btn("Find place"){findPlace()}
+            btn("All WV"){resetView();near=false;showAll=true;showCue()}
+            btn("Map info"){
+                val source=assets.open("wv/source.txt").bufferedReader().use{it.readText()}
+                AlertDialog.Builder(this@TrailLibrary).setTitle("West Virginia • offline").setMessage(source+"\nGold roads • dashed paths • blue water • green woods. Paths can be private or foot only. No routing or live access information.").setPositiveButton("OK",null).show()
+            }
+        }
+        Thread{
+            val data=assets.open("wv/places.tsv").bufferedReader().useLines{lines->lines.map{line->
+                val v=line.split('\t')
+                val p=Mark(v[1].toDouble()/1e6,v[2].toDouble()/1e6)
+                Triple(v[0],p,String.format(Locale.US,"%.4f, %.4f",p.lat,p.lon))
+            }.toList()}
+            runOnUiThread{places=data}
+        }.start()
         map=object:View(this){
             var prevX=0f;var prevY=0f
             override fun onTouchEvent(e:MotionEvent):Boolean{
@@ -350,12 +398,13 @@ class TrailLibrary:Activity(),LocationListener{
         val p=pos
         zoom.text=if(near)"Overview" else "Close up"
         locateButton.text=if(guide!=null || locating)"Recenter" else "Live GPS"
-        val outside=p!=null && good(loc) && atlas?.covers(p)==false
-        if(!loading)info.text=if(atlas==null)"Load a local .xjmap pack for offline roads" else
+        val outside=p!=null && good(loc) && !wv.extent.covers(p) && atlas?.covers(p)!=true
+        if(!loading)info.text=if(atlas==null)(if(outside)"Outside WV extent • " else "WV offline • ")+"© OpenStreetMap contributors • ODbL" else
             (if(outside)"Outside map • " else "")+"© OpenStreetMap contributors • ODbL • "+android.text.format.Formatter.formatShortFileSize(this,pack.length())+" • Tap to remove"
         status.text=when{
+            focusPoint!=null->"Viewing • $place"
             locating->if(good(loc))"Live position • north up" else "Waiting for fresh GPS within 15 m"
-            selected==null && atlas!=null->"Drag to pan • Live GPS to center"
+            selected==null->"Drag to pan • Live GPS to center"
             selected==null->"Build your offline collection"
             guide==null->"Start  ○     Finish  ■     •     North up"
             !good(loc)||p==null->"Waiting for fresh GPS within 15 m"
@@ -371,16 +420,16 @@ class TrailLibrary:Activity(),LocationListener{
         for(y in 0..h.toInt() step 28)c.drawLine(0f,y.toFloat(),w,y.toFloat(),pen)
         val r=routes[selected]
         val live=pos?.takeIf{good(loc)}
-        val start=if(r==null)atlas?.center?:live?:return else if(reverse)r.points.last() else r.points.first()
+        val start=if(showAll)wv.extent.center else if(r==null)atlas?.center?:wv.extent.center else if(reverse)r.points.last() else r.points.first()
         val end=if(r==null)start else if(reverse)r.points.first() else r.points.last()
-        val origin=if(near)live?:start else start
+        val origin=focusPoint?:if(near)live?:start else start
         var left=0.0;var right=0.0;var top=0.0;var bottom=0.0
         fun include(p:Mark){
             val x=origin.east(p);val y=origin.north(p)
             left=min(left,x);right=max(right,x);bottom=min(bottom,y);top=max(top,y)
         }
         if(!near){
-            if(r!=null)r.points.forEach(::include) else atlas?.let{include(it.sw);include(it.ne)}
+            if(showAll)wv.extent.let{include(it.sw);include(it.ne)} else if(r!=null)r.points.forEach(::include) else (atlas?:wv.extent).let{include(it.sw);include(it.ne)}
             live?.let(::include)
         }
         left+=panX;right+=panX;bottom+=panY;top+=panY
@@ -388,7 +437,15 @@ class TrailLibrary:Activity(),LocationListener{
         lastScale=s
         fun x(p:Mark)=(w/2+(origin.east(p)-(right+left)/2)*s).toFloat()
         fun y(p:Mark)=(h/2-(origin.north(p)-(top+bottom)/2)*s).toFloat()
-        atlas?.draw(c,origin,s,x(origin),y(origin),w,h)
+        val notice=wv.draw(map,c,origin,s,x(origin),y(origin),w,h)
+        if(!showAll && focusPoint==null)atlas?.draw(c,origin,s,x(origin),y(origin),w,h)
+        if(notice.isNotEmpty() && atlas==null){
+            pen.textSize=13f;pen.color=Color.WHITE;c.drawText(notice,42f,21f,pen)
+        }
+        focusPoint?.let{
+            pen.color=0xffffa354.toInt();pen.style=Paint.Style.STROKE;pen.strokeWidth=3f
+            c.drawCircle(x(it),y(it),9f,pen)
+        }
         fun trace(route:Route,active:Boolean){
             val path=Path()
             route.points.forEachIndexed{i,p->if(i==0||p.gap)path.moveTo(x(p),y(p)) else path.lineTo(x(p),y(p))}
@@ -401,7 +458,8 @@ class TrailLibrary:Activity(),LocationListener{
         if(r!=null){
         trace(r,true)
         pen.color=r.color;pen.strokeWidth=2f
-        c.drawCircle(x(start),y(start),10f,pen)
+        val head=if(reverse)r.points.last() else r.points.first()
+        c.drawCircle(x(head),y(head),10f,pen)
         pen.style=Paint.Style.FILL
         c.drawRect(x(end)-5,y(end)-5,x(end)+5,y(end)+5,pen)
         }

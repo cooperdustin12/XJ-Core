@@ -10,3 +10,4 @@ local.properties
 # Private area extracts
 *.xjmap
 *.osm.pbf
+app/src/main/assets/wv/

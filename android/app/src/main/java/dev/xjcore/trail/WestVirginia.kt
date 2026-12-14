@@ -1,0 +1,64 @@
+package dev.xjcore.trail
+
+import android.content.res.AssetManager
+import android.graphics.Canvas
+import android.view.View
+import java.util.concurrent.Executors
+import kotlin.math.*
+
+class WestVirginia(private val assets:AssetManager){
+    val extent=Atlas(Mark(37.0,-82.7),Mark(40.7,-77.6),emptyList())
+    private val worker=Executors.newSingleThreadExecutor()
+    private val known by lazy{assets.open("wv/index.txt").bufferedReader().useLines{lines->lines.map{it.substringBefore(" ")}.toSet()}}
+    private var requested=listOf<String>()
+    private var visible:Atlas?=null
+    private var busy=false
+    private var closed=false
+    private var drawn=listOf<String>()
+    private val cache=object:android.util.LruCache<String,Atlas>(12000000){
+        override fun sizeOf(key:String,value:Atlas)=value.items.sumOf{128+it.xy.size*4+2*it.label.length}+64
+    }
+    fun close(){closed=true;worker.shutdownNow()}
+    private fun load(view:View){
+        if(closed || busy || drawn==requested)return
+        val keys=requested
+        busy=true
+        worker.execute{
+            val result=runCatching{
+                val shapes=ArrayList<Shape>()
+                val used=HashSet<ShapeKey>()
+                for(key in keys){
+                    if(key !in known)continue
+                    val tile=cache.get(key)?:Atlas.read(assets.open("wv/$key.xjmap")).also{cache.put(key,it)}
+                    for(f in tile.items)if(used.add(ShapeKey(f)))shapes.add(f)
+                }
+                Atlas(extent.sw,extent.ne,shapes.sortedBy{when(it.kind){6->-2;7->-1;else->it.kind}})
+            }.getOrNull()
+            view.post{
+                if(!closed){
+                    drawn=keys
+                    visible=result
+                    busy=false
+                    load(view)
+                    view.invalidate()
+                }
+            }
+        }
+    }
+    private class ShapeKey(val s:Shape){
+        override fun hashCode()=s.xy.contentHashCode()*31+s.kind
+        override fun equals(other:Any?)=other is ShapeKey && s.kind==other.s.kind && s.label==other.s.label && s.xy.contentEquals(other.s.xy)
+    }
+    fun draw(view:View,c:Canvas,o:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float):String{
+        val lat=o.lat+(y0-h/2)/(s*111195)
+        val lon=o.lon+(w/2-x0)/(s*111195*cos(Math.toRadians(o.lat)).coerceAtLeast(.1))
+        if(lat !in -90.0..90.0 || lon !in -180.0..180.0)return "Outside coverage"
+        requested=cells(Mark(lat,lon),w/s,h/s)
+        load(view)
+        if(requested!=drawn)return "Loading map…"
+        val a=visible?:return "Map unavailable"
+        if(a.items.isEmpty())return "No mapped features"
+        a.draw(c,o,s,x0,y0,w,h)
+        return ""
+    }
+}

@@ -7,7 +7,7 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float){
     val sy=s*.111195
     fun x(v:Int)=(x0+(v-origin.lon*1e6)*sx).toFloat()
     fun y(v:Int)=(y0-(v-origin.lat*1e6)*sy).toFloat()
-    val colors=intArrayOf(0xff164764.toInt(),0xff297095.toInt(),0xffa88f60.toInt(),0xff536875.toInt(),0xffb6a888.toInt(),Color.WHITE,0xff193e34.toInt())
+    val colors=intArrayOf(0xff164764.toInt(),0xff297095.toInt(),0xffa88f60.toInt(),0xff536875.toInt(),0xffb6a888.toInt(),Color.WHITE,0xff193e34.toInt(),0xff394852.toInt(),0xffaf9fb3.toInt())
     val pen=Paint(Paint.ANTI_ALIAS_FLAG)
     val path=Path()
     val labels=ArrayList<Shape>()
@@ -16,15 +16,15 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float){
     for(f in items){
         val k=f.kind
         if(x(f.minX)>w || x(f.maxX)<0 || y(f.maxY)>h || y(f.minY)<0)continue
-        if(k==2 && s<.07 || k==3 && s<.022 || k==1 && s<.012)continue
+        if(k==7 && s<.3 || k==8 && s<.04 || k==2 && s<.07 || k==3 && s<.022 || k==1 && s<.012)continue
         if(f.label.isNotEmpty() && (k==5 || k==4 && s>.016 || k in 1..3 && s>.12))labels.add(f)
         if(k==5)continue
         path.rewind()
         val v=f.xy
         path.moveTo(x(v[1]),y(v[0]))
         for(i in 2 until v.size step 2)path.lineTo(x(v[i+1]),y(v[i]))
-        pen.style=if(k==0 || k==6)Paint.Style.FILL else Paint.Style.STROKE
-        pen.pathEffect=if(k==2)dotted else null
+        pen.style=if(k==0 || k==6 || k==7)Paint.Style.FILL else Paint.Style.STROKE
+        pen.pathEffect=if(k==2 || k==8)dotted else null
         pen.strokeWidth=when(k){4->if(s>.1)3f else 1.6f;3->if(s>.15)2f else 1f;else->1.1f}
         pen.color=colors[k]
         c.drawPath(path,pen)

@@ -26,10 +26,17 @@ class RegionalLine(val kind:String,val states:String,val title:String,val detail
     }
 }
 
+object Hiking{
+    @Volatile private var cached:List<RegionalLine>?=null
+    @Synchronized fun lines(ctx:Context):List<RegionalLine> = cached ?:
+        RegionalLine.read(ctx.assets.open("hiking.gz")).also{cached=it}
+    fun place(a:RegionalLine)=Place(a.title,"Hiking trail • "+a.details.substringBefore("\n")+" • Map reference only",a.start)
+}
+
 class Regional:Activity(),LocationListener{
     private val density get()=resources.displayMetrics.density
     private fun dp(i:Int)=(density*i).roundToInt()
-    private val kinds=listOf("Routes","Roads","Trails","Access","Reference")
+    private val kinds=listOf("Routes","Roads","Trails","Hiking","Access","Reference")
     private val states=listOf("All","WV","OH","KY","VA","MD","PA")
     private var state="All"
     private var kind="Routes"
@@ -207,18 +214,18 @@ class Regional:Activity(),LocationListener{
             draft[0]=intent.getStringExtra("from")?.let{Place.read(it)}
             draft[1]=intent.getStringExtra("to")?.let{Place.read(it)}
         }
-        state=b?.getString("state")?:"All";kind=b?.getString("kind")?:"Routes";term=b?.getString("term").orEmpty();vehicle=b?.getString("class")?:"Any class"
+        state=b?.getString("state")?:"All";kind=b?.getString("kind")?:if(intent.hasExtra("hike"))"Hiking" else "Routes";term=b?.getString("term").orEmpty();vehicle=b?.getString("class")?:"Any class"
         setContentView(root("Regional").apply{addView(label("Opening offline maps…"))})
         Thread{
             runCatching{
                 towns=TripPlan.towns(this)
                 val saved=b?.getString("saved")?.let{name->TripPlan.files(this).find{it.name==name}}
                 val custom=runCatching{saved?.let{TripPlan.line(TripPlan.read(it))}}.getOrNull()
-                val data=RegionalLine.read(assets.open("ridge.gz"))
+                val data=RegionalLine.read(assets.open("ridge.gz"))+Hiking.lines(this)
                 runOnUiThread{if(!isDestroyed&&!isFinishing){
                     all=data
                     savedFile=saved
-                    val item=custom?:all.getOrNull(b?.getInt("index",-1)?:-1)
+                    val item=if(b==null&&kind=="Hiking")data.find{it.kind=="Hiking"&&it.flags==intent.getStringExtra("hike")} else custom?:all.getOrNull(b?.getInt("index",-1)?:-1)
                     if(item==null){
                         list()
                         if(b==null&&intent.getBooleanExtra("plan",false))planner()
@@ -242,7 +249,7 @@ class Regional:Activity(),LocationListener{
             root.addView(HorizontalScrollView(this).apply{addView(bar);post{smoothScrollTo((bar.getChildAt(values.indexOf(active)).left-width/3).coerceAtLeast(0),0)}})
         }
         tabs(kinds,kind){kind=it;vehicle="Any class";state="All"}
-        tabs(when(kind){"Access"->listOf("All","WV");"Reference"->listOf("All","WV","MD");"Trails"->listOf("All","OH","KY","VA","PA");"Roads"->states-"MD";else->states-"WV"},state){state=it}
+        if(kind!="Hiking")tabs(when(kind){"Access"->listOf("All","WV");"Reference"->listOf("All","WV","MD");"Trails"->listOf("All","OH","KY","VA","PA");"Roads"->states-"MD";else->states-"WV"},state){state=it}
         if(kind=="Routes"){
             val tools=box(false)
             tools.flex(key("Plan trip",true){planner()})
@@ -268,12 +275,13 @@ class Regional:Activity(),LocationListener{
     }
     private fun render(){
         rows.removeAllViews();scroller.scrollTo(0,0)
-        val terms=term.trim().split(" ").filter{it.isNotEmpty()}
+        val terms=if(kind=="Hiking")FieldSearch.tokens(term) else term.trim().split(" ").filter{it.isNotEmpty()}
         val hits=all.filter{a->a.kind==kind&&(state=="All"||state in a.states)&&(vehicle=="Any class"||vehicle in a.flags.split('|'))&&terms.all{
-            a.title.contains(it,true)||a.details.contains(it,true)||a.turns.contains(it,true)
+            (kind=="Hiking"&&"hiking trail".contains(it,true))||a.title.contains(it,true)||a.details.contains(it,true)||a.turns.contains(it,true)
         }}
         val help=when(kind){
             "Routes"->"Fixed WV trips • both directions • offline previews"
+            "Hiking"->"WV • USFS hiking records in 11 counties • check closures"
             "Roads"->"USFS road segments • check seasonal limits"
             "Trails"->"USFS motorized trails • check width. For WV see Roads, Access and Reference. For MD see Reference."
             "Access"->"WV operator markers • verify entrance and permits"
@@ -312,8 +320,8 @@ class Regional:Activity(),LocationListener{
             else if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=0)requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION),99)
             else{listen();toast("Waiting for a fresh GPS fix")}
         })
-        bar.flex(key("Plan"){planner()})
-        bar.flex(key("Pin"){
+        if(a.kind!="Hiking")bar.flex(key("Plan"){planner()})
+        if(a.kind!="Hiking")bar.flex(key("Pin"){
             val p=if(a.kind=="Access")a.start else viewport.center
             pinOptions(Place(if(a.kind=="Access")a.title else "Map center • "+a.title,p.coords(),p))
         })
@@ -330,6 +338,7 @@ class Regional:Activity(),LocationListener{
         root.addView(bar)
         root.addView(ScrollView(this).apply{addView(label(a.details+"\n"+when(a.kind){
             "Routes"->"Orange start • green end. Preview only, no automatic rerouting."
+            "Hiking"->"Amber shows this trail. Gray shows nearby hikes. Endpoints may be clipped at the state line. No trailhead or driving access implied."
             "Access"->"Drive plans on the WV road network only."
             else->"Check access, vehicle limits and closures. Lines are not directions."
         },Style.amber))},-1,dp(96))

@@ -9,7 +9,7 @@ object FieldSearch{
     fun clean(s:String)=s.trim().lowercase().replace(question,"")
         .trimEnd('?','!','.',' ').replace(state,"").trim()
     fun tokens(s:String)=clean(s).split(breaks).filter{it.isNotEmpty()}
-    private val order=listOf("Lake","Park","Ramp","Access","Trout","NPS","US forest","State forest","Refuge","Wild","Hunt","Review","County","Gauge","Basin")
+    private val order=listOf("Lake","Park","Ramp","Access","Trout","NPS","US forest","State forest","Refuge","Wild","Hunt","Review","County","Gauge","Basin","Hiking")
     private data class Entry(val title:String,val group:String,val content:String,val place:Place)
     @Volatile private var entries:List<Entry>?=null
     private fun index(ctx:Context)=entries?:FieldData.sites{ctx.assets.open(it)}.map{a->
@@ -34,7 +34,10 @@ object FieldSearch{
         }
         val p=Place(a.title,"$label • $region$extra",a.p)
         Entry(clean(a.title),a.group,(a.title+" "+a.notes+" "+p.detail).lowercase(),p)
-    }.also{entries=it}
+    }.plus(Hiking.lines(ctx).map{a->
+        val p=Hiking.place(a)
+        Entry(clean(a.title),"Hiking",(p.name+" "+p.detail).lowercase(),p)
+    }).also{entries=it}
     fun search(ctx:Context,input:String):List<Place>{
         val q=clean(input)
         if(q.length<2)return emptyList()

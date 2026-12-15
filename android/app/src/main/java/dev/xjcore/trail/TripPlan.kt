@@ -86,7 +86,7 @@ object TripPlan {
         val c=URL("https://router.project-osrm.org/route/v1/driving/$path?overview=full&geometries=geojson&steps=true").openConnection() as HttpURLConnection
         try{
             c.instanceFollowRedirects=false;c.connectTimeout=10000;c.readTimeout=25000;c.useCaches=false
-            c.setRequestProperty("User-Agent","XJDrive-RegionalPreview/0.11.3")
+            c.setRequestProperty("User-Agent","XJDrive-RegionalPreview/0.11.4")
             if(c.responseCode!=200)throw IOException()
             val raw=c.inputStream.bufferedReader().use{r->
                 val buf=CharArray(8192)

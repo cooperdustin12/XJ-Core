@@ -414,4 +414,39 @@ public class PinButtonsTest {
         assertNotNull(find(root,"Summersville Lake"));
         tap("Ramps");assertNotNull(find(root,"Summersville Lake: Battle Run"));
     }
+    @Test public void hikingIndex() throws Exception {
+        java.util.List<RegionalLine> lines=Hiking.INSTANCE.lines(home);
+        assertEquals(230,lines.size());
+        for(RegionalLine a:lines){
+            Place p=Hiking.INSTANCE.place(a);
+            assertTrue(FieldSearchKt.mapOnly(p));
+            assertTrue(a.getTitle(),FieldSearch.INSTANCE.search(home,p.getName()).contains(p));
+            assertTrue(a.getStart().getLat()>37&&a.getStart().getLat()<41);
+            assertTrue(a.getStart().getLon()<-77&&a.getStart().getLon()>-83);
+        }
+    }
+    @Test public void hikingMap() throws Exception {
+        open(Regional.class);
+        for(int i=0;i<300&&find(root,"Hiking")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Hiking");
+        child(root,EditText.class).setText("Where is Seneca Rocks Trail?");
+        tap("WV    Seneca Rocks Trail");
+        assertNotNull(find(root,"Fit"));
+        assertNotNull(find(root,"GPS"));
+        assertNull(find(root,"Plan"));
+        assertNull(find(root,"Drive"));
+    }
+    @Test public void hikingFromExplore() throws Exception {
+        home=Robolectric.buildActivity(Home.class,new Intent(home,Home.class).putExtra("findWV","Where is Seneca Rocks Trail?")).setup().get();root=home.getWindow().getDecorView();
+        for(int i=0;i<120&&find(root,"1   Seneca Rocks Trail")==null;i++){
+            Thread.sleep(30);shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+        }
+        tap("1   Seneca Rocks Trail");
+        assertNull(find(root,"Drive"));
+        tap("View hiking map");
+        Intent next=shadowOf(home).getNextStartedActivity();
+        assertFalse(next.getStringExtra("hike").isEmpty());
+    }
 }

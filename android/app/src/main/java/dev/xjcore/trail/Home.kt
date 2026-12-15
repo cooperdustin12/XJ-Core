@@ -151,6 +151,7 @@ class Home:Activity(),LocationListener{
         item("Trail library","Manage recordings and import GPX"){open(TrailLibrary::class.java)}
         item("Drive","Plan a route with offline road guidance"){open(Drive::class.java)}
         item("Emergency","Location and SOS tools"){rescue()}
+        item("Hiking trails","West Virginia • offline Forest Service maps"){startActivity(Intent(this@Home,Regional::class.java).putExtra("hike",""))}
         item("Regional routes","WV and five neighboring states • roads and off-road trails"){open(Regional::class.java)}
         item("WV lands","55 counties • parks, forests, refuges and WMAs"){fieldGuide("Land")}
         item("All West Virginia","Reset the map to statewide coverage"){
@@ -450,6 +451,10 @@ class Home:Activity(),LocationListener{
             map.pins=listOf(p)
             sheet.addView(label(p.name,21).apply{typeface=Typeface.DEFAULT_BOLD})
             sheet.addView(label(if(p.detail==p.p.coords())p.position() else p.detail+"  ·  "+p.position(),14,soft).apply{setTextIsSelectable(true)})
+            if(p.detail.startsWith("Hiking trail •"))row().flex(action("View hiking map",true){
+                val line=Hiking.lines(this@Home).find{Hiking.place(it)==p}
+                startActivity(Intent(this@Home,Regional::class.java).putExtra("hike",line?.flags.orEmpty()))
+            })
             if(p.mapOnly()&&!p.detail.startsWith("Lake • map only"))sheet.addView(label("Map reference • choose a road access point for driving.",14,mint))
             if(p.detail.startsWith("Lake • map only")){
                 sheet.addView(label("Lake reference point • choose a shore access point for driving.",14,mint))

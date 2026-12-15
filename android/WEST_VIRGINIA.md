@@ -25,3 +25,15 @@ Map database © OpenStreetMap contributors, derived database under Open Database
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
 https://download.geofabrik.de/north-america/us/west-virginia.html
+
+## 0.10.7 water names and NPS layers
+
+Use the Geofabrik West Virginia extract and the NPS Land Resources Division boundary layer. Generate the base directory with places.py at a separate path before running the following from android. The new directory and geometry are local build assets. Water geometry and the search index derived from OpenStreetMap are distributed under ODbL 1.0. Regenerate after changing the source extract and bump the Directory cache filename on data changes.
+
+```sh
+curl -fGsSL 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2/query' --data-urlencode "where=UNIT_CODE IN ('NERI','GARI','BLUE','HAFE')" -d 'outFields=UNIT_CODE,UNIT_NAME&outSR=4326&f=geojson&geometryPrecision=6' -o parks.geojson
+python tools/waters.py west-virginia.osm.pbf parks.geojson base.db app/src/main/assets/wv
+python checks/waters.py
+```
+
+Explore → Layers controls water names and two optional NPS overlays across the WV maps. New River Gorge is green. Gauley River, Bluestone and Harpers Ferry are yellow-green. Geographic points are map references, not fishing access points. Rivers may have several results near different towns. Boundaries are simplified and do not establish public ownership. Check access locally.

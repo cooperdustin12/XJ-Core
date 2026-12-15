@@ -264,7 +264,20 @@ class Home:Activity(),LocationListener{
                 }.start()
             }
         }
-        frame.addView(box(false).apply{addView(layer);addView(areas)},FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
+        val layers=action("Layers"){
+            val prefs=getSharedPreferences("outdoorLayers",0)
+            val keys=listOf("water","neri","other")
+            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS areas • Gauley, Bluestone, Harpers Ferry")
+            val selectedLayers=BooleanArray(3){prefs.getBoolean(keys[it],it==0)}
+            AlertDialog.Builder(this).setTitle("Map layers")
+                .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
+                .setView(label("NPS boundaries are approximate. Check access and fishing rules separately. Water names appear as you zoom in.",13,soft))
+                .setNegativeButton("Cancel",null).setPositiveButton("Apply"){_,_->
+                    prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
+                    map.invalidate()
+                }.show()
+        }
+        frame.addView(box(false).apply{addView(layer);addView(areas);addView(layers)},FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
         val controls=box().apply{
             background=shape(slate);elevation=dp(3).toFloat()
             addView(action(""){locate()}.apply{

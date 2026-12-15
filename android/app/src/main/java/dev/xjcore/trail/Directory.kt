@@ -25,7 +25,7 @@ object Directory{
     private var db:SQLiteDatabase?=null
     private fun open(ctx:Context):SQLiteDatabase{
         db?.let{return it}
-        val file=File(ctx.noBackupFilesDir,"directory-060.db")
+        val file=File(ctx.noBackupFilesDir,"directory-0107.db")
         if(!file.exists()){
             val tmp=File(ctx.noBackupFilesDir,"directory.tmp")
             ctx.assets.open("wv/search.db").use{input->tmp.outputStream().use{input.copyTo(it)}}
@@ -65,6 +65,7 @@ object Directory{
                 val p=Mark(c.getInt(4)/1e6,c.getInt(5)/1e6)
                 val text=listOf(city,c.getString(2),k).filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
                 val rank=when{
+                    k in listOf("NPS","River","Stream","Pond","Lake / reservoir") && n.equals(query.trim(),true)->-1
                     first=="walmart" && k in listOf("Supermarket","Department Store")->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
                     n.startsWith(first,true) || k.startsWith(first,true)->2

@@ -9,6 +9,8 @@ import kotlin.math.*
 class WestVirginia(private val assets:AssetManager){
     val extent=Atlas(Mark(37.0,-82.7),Mark(40.7,-77.6),emptyList())
     private val worker=Executors.newSingleThreadExecutor()
+    private val levels=HashMap<Int,List<OutdoorArea>>()
+    private var outdoors=emptyList<OutdoorArea>()
     private val known by lazy{assets.open("wv/index.txt").bufferedReader().useLines{lines->lines.map{it.substringBefore(" ")}.toSet()}}
     private var requested=listOf<String>()
     private var visible:Atlas?=null
@@ -24,6 +26,10 @@ class WestVirginia(private val assets:AssetManager){
         val keys=requested
         busy=true
         worker.execute{
+            val level=when{keys.firstOrNull()=="state"->0;keys.firstOrNull()?.startsWith("m_")==true->1;else->2}
+            val overlay=runCatching{levels.getOrPut(level){
+                OutdoorArea.read(assets.open("wv/outdoors$level.gz"))
+            }}.getOrDefault(emptyList())
             val result=runCatching{
                 val shapes=ArrayList<Shape>()
                 val used=HashSet<ShapeKey>()
@@ -37,7 +43,7 @@ class WestVirginia(private val assets:AssetManager){
             view.post{
                 if(!closed){
                     drawn=keys
-                    visible=result
+                    visible=result;outdoors=overlay
                     busy=false
                     load(view)
                     view.invalidate()
@@ -55,10 +61,13 @@ class WestVirginia(private val assets:AssetManager){
         if(lat !in -90.0..90.0 || lon !in -180.0..180.0)return "Outside coverage"
         requested=cells(Mark(lat,lon),w/s,h/s)
         load(view)
-        if(requested!=drawn){visible?.draw(c,o,s,x0,y0,w,h);return "Loading map…"}
+        val layers=view.context.getSharedPreferences("outdoorLayers",0)
+        fun render(a:Atlas)=a.draw(c,o,s,x0,y0,w,h,outdoors,layers.getBoolean("water",true),
+            layers.getBoolean("neri",false),layers.getBoolean("other",false))
+        if(requested!=drawn){visible?.let{render(it)};return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
-        a.draw(c,o,s,x0,y0,w,h)
+        render(a)
         return ""
     }
 }

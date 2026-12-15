@@ -221,4 +221,35 @@ public class PinButtonsTest {
         tap("Hunting");tap("Show all • Hunting WMAs");
         assertEquals("Hunt",a.getSharedPreferences("outdoorLayers",0).getString("field",""));
     }
+    @Test public void dailyUpdates(){
+        FieldGuide a=open(FieldGuide.class);
+        tap("Updates");
+        assertNotNull(find(root,"Refresh now"));
+        android.app.job.JobScheduler jobs=a.getSystemService(android.app.job.JobScheduler.class);
+        assertTrue(jobs.getPendingJob(1090).isPersisted());
+        assertEquals(86400000L,jobs.getPendingJob(1090).getIntervalMillis());
+        tap("Daily updates   ·   On");
+        assertNull(jobs.getPendingJob(1090));
+        assertNull(jobs.getPendingJob(1091));
+        tap("Daily updates   ·   Off");
+        assertNotNull(jobs.getPendingJob(1090));
+    }
+    @Test public void feedValidation(){
+        FieldSync f=FieldSync.INSTANCE;
+        assertEquals(2,f.stock("Date,Location\r\n1/5/2026,\"Lake A\nCreek B\"\r\n,\r\n1/5/2026,Lake A").size());
+        assertThrows(IllegalArgumentException.class,()->f.stock("<html>error</html>"));
+        assertThrows(IllegalArgumentException.class,()->f.news("<rss><item><title>Test</title><link>https://invalid.example/</link></item></rss>"));
+        assertThrows(IllegalArgumentException.class,()->f.readings("00010","{\"features\":[]}"));
+    }
+    @Test public void agencySnapshots() throws Exception {
+        String prefix=System.getProperty("wv.samples");
+        Assume.assumeNotNull(prefix);
+        FieldSync f=FieldSync.INSTANCE;
+        for(String k:new String[]{"00010","00060","00065","news","stock"}){
+            String raw=java.nio.file.Files.readString(java.nio.file.Path.of(prefix+k));
+            int count=k.equals("stock")?f.stock(raw).size():k.equals("news")?new org.json.JSONArray(f.news(raw)).length():f.readings(k,raw).size();
+            System.out.println(k+" validated "+count);
+            assertTrue(count>0);
+        }
+    }
 }

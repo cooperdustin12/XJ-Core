@@ -27,3 +27,14 @@ GeoJSON envelope -82.7,37.1,-77.7,40.65 in EPSG 4326, intersects. Retain whole i
 
 - basin https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/5/query all fields, maxAllowableOffset 0.0004
 - forests https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query ownerclassification and forestname, maxAllowableOffset 0.0002
+
+## 0.10.9 • Updates
+
+Open Field guide → Updates. Daily checks default to on and use any connected network. Initial and overdue checks are queued on launch. Android JobScheduler persists jobs across reboot and can delay them. Automatic checks skip successful feeds younger than 23 hours. A complete download failure requests retry with exponential backoff. The manual button works independently. Disabling cancels scheduled jobs. A manual check already in progress can finish.
+
+- USGS latest-continuous as above for 00065 (stage), 00060 (discharge), 00010 (water temperature). Display matches by USGS station ID in the bundled catalog. Newer observations supersede older ones. Local times include zone. Single-station stage checks remain separate.
+- WVDNR stocking sheet CSV, retaining dated historical entries from 2026 onward. Historical entries remain if removed upstream. News headlines from https://wvdnr.gov/feed/ link to the agency.
+- Network calls for these five feeds use statewide requests. No GPS or journal contents are included. External pages need service. No background location access added.
+- These checks do not update regulations, access boundaries, closures, swimming advisories or bacterial sampling. Always check local current conditions.
+
+For optional API 35 fixture tests set the JVM property wv.samples to the filename prefix of raw agency responses suffixed 00065, 00060, 00010, news and stock. Device test by refreshing on Wi-Fi, reopening offline, checking saved timestamps, disabling and enabling daily checks and verifying an Android scheduled run after reconnecting.

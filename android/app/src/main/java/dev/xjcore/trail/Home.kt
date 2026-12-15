@@ -208,6 +208,7 @@ class Home:Activity(),LocationListener{
     }
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        FieldSync.schedule(this)
         pendingZip=b?.getString("pendingZip")
         val root=box().apply{
             setBackgroundColor(ink)

@@ -47,10 +47,10 @@ class FieldGuide:Activity(){
         point?.let{result.putExtra("y",it.lat).putExtra("x",it.lon)}
         setResult(RESULT_OK,result);finish()
     }
-    private val tabs=linkedMapOf("Hunt" to "Hunting","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Land" to "Lands","Basin" to "Watersheds","Log" to "My spots")
+    private val tabs=linkedMapOf("Hunt" to "Hunting","Sync" to "Updates","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Land" to "Lands","Basin" to "Watersheds","Log" to "My spots")
     private fun choose(t:String){
         if(category!=t&&query.text.isNotEmpty() && (t=="Log"||category=="Log"))query.setText("")
-        category=t;limit=25
+        category=t;limit=25;query.visibility=if(t=="Sync")View.GONE else View.VISIBLE
         for(i in 0 until bar.childCount){
             val b=bar.getChildAt(i) as TextView
             val on=b.text==tabs[t]
@@ -91,21 +91,73 @@ class FieldGuide:Activity(){
                 val inside=FieldData.shapes(2){assets.open(it)}.filter{all[it.index].group!="Trout"&&it.contains(origin)}.map{all[it.index]}.toSet()
                 val sorted=all.sortedBy{if(it in inside)0.0 else origin.distance(it.p)}
                 val history=assets.open("wv/stock.psv").bufferedReader().use{it.readLines()}
-                runOnUiThread{if(!isDestroyed){sites=sorted;local=inside;dates=history;render()}}
+                runOnUiThread{if(!isDestroyed){sites=sorted;local=inside;dates=history;mergeHistory();render()}}
             }.onFailure{runOnUiThread{if(!isDestroyed)note("Field index unavailable")}}
         }.start()
     }
     override fun onSaveInstanceState(b:Bundle){
         b.putString("tab",category);b.putString("term",query.text.toString());b.putString("photo",imageKey);super.onSaveInstanceState(b)
     }
+    private val sync by lazy{FieldSync.prefs(this)}
+    private val changed=SharedPreferences.OnSharedPreferenceChangeListener{_,key->
+        if(key=="attempt"&&!isDestroyed){
+            mergeHistory()
+            if(category=="Dates"||category=="Sync")render()
+        }
+    }
+    override fun onStart(){
+        super.onStart()
+        sync.registerOnSharedPreferenceChangeListener(changed)
+        mergeHistory()
+        if(category=="Dates"||category=="Sync")render()
+    }
+    override fun onStop(){
+        sync.unregisterOnSharedPreferenceChangeListener(changed)
+        super.onStop()
+    }
+    private fun mergeHistory(){
+        dates=(dates+sync.getString("dates","").orEmpty().lines()).filter{it.isNotEmpty()}.distinct().sortedDescending()
+    }
+    private fun updates(){
+        val auto=sync.getBoolean("auto",true)
+        results.addView(text("WV • Last successful checks in local time. Observation dates may be older.",15,Color.WHITE))
+        results.add(if(FieldSync.busy.get())"Updating…" else "Refresh now"){
+            if(!FieldSync.busy.get()){
+                val app=applicationContext
+                Thread{
+                    val msg=runCatching{FieldSync.update(app,true)}.getOrDefault("Refresh unavailable")
+                    runOnUiThread{if(!isDestroyed){note(msg);mergeHistory();if(category=="Sync")render()}}
+                }.start()
+                scroll.postDelayed({if(!isDestroyed&&category=="Sync")render()},100)
+            }
+        }
+        results.add("Daily updates   ·   "+if(auto)"On" else "Off"){
+            sync.edit().putBoolean("auto",!auto).apply()
+            if(!FieldSync.schedule(this@FieldGuide))note("Scheduling unavailable • use Refresh now")
+            render()
+        }
+        results.addView(text("Uses Wi-Fi or cellular when available. Android may defer checks. Requests cover WV and exclude your GPS and journal."))
+        for((key,title) in FieldSync.feeds){
+            val failed=sync.getBoolean("fail$key",false)
+            results.addView(text(title+"   ·   "+FieldSync.stamp(sync.getLong(key,0))+(if(failed)"\nLast attempt failed" else ""),14,if(failed)Style.amber else Color.WHITE))
+        }
+        results.addView(text("WVDNR news • Tap to read online. Rules, maps, posted closures and beach advisories are outside this feed.",15,Style.amber))
+        val articles=org.json.JSONArray(sync.getString("items","[]"))
+        for(i in 0 until articles.length()){
+            val a=articles.getJSONObject(i)
+            results.add(a.getString("title")+"\n"+a.optString("pubDate").substringBefore(" 00:").take(16)){link(a.getString("link"))}
+        }
+        results.add("Rules and official sources"){rules()}
+    }
     private fun render(){
         results.removeAllViews();scroll.scrollTo(0,0)
         val words=query.text.toString().trim().lowercase().split(" ")
         fun match(s:String)=words.all{s.contains(it,true)}
+        if(category=="Sync"){updates();return}
         if(category=="Log"){journal();return}
         if(sites.isEmpty()){results.addView(text("Loading offline data…"));return}
         if(category=="Dates"){
-            results.addView(text("WVDNR reports • Jan 5 – Oct 30, 2026\nHistorical dates only. Search by water or YYYY-MM-DD."))
+            results.addView(text("WVDNR reports • Latest listed date ${dates.firstOrNull()?.substringBefore('|') ?: "—"}\nHistorical dates only. Search by water or YYYY-MM-DD."))
             results.add("Latest reports online"){link("https://wvdnr.gov/fishing/fish-stocking/")}
             val hits=dates.filter{match(it)}
             for(row in hits.take(limit))results.addView(text(row.replace("|","   ·   "),15,Color.WHITE))
@@ -116,7 +168,7 @@ class FieldGuide:Activity(){
         results.addView(text(when(category){
             "Hunt"->"Listed game opportunities only. Boundaries include exclusions and leases. Verify current rules, posted closures and access before hunting."
             "Land"->"Context only. State parks, forests and unverified WMAs are separate from listed hunting opportunities."
-            "Gauge"->"Stage is height above a station datum, not water depth. Tap a station to request a reading."
+            "Gauge"->"Stage is height above a station datum, not water depth. Tap for flow and temperature where reported. Check Updates to refresh."
             "Trout"->"Includes regulated waters. Check Stocking for dated reports. A mapped reach does not confirm stocking or public entry."
             else->"Map references only. Check conditions, signs and current regulations."
         },14,Style.amber))
@@ -145,7 +197,11 @@ class FieldGuide:Activity(){
         addView(text("Approximate reference only. Check current access and restrictions.",14,Style.amber))
         add("Show on map"){map(a.p,a.group)}
         if(a.group=="Gauge"){
-            val status=text(layers.getString(a.url,"No saved reading").orEmpty());addView(status)
+            addView(text(FieldSync.gauge(this@FieldGuide,a.url),15,Color.WHITE))
+            addView(text("Snapshots only. Stage is not depth. These readings cannot establish swimming safety. Check local advisories, closures and conditions.",14,Style.amber))
+            add("CDC • Swimming guidance"){link("https://www.cdc.gov/healthy-swimming/safety/how-to-safely-visit-oceans-lakes-and-rivers.html")}
+            val status=text(layers.getString(a.url,"").orEmpty());if(status.text.isNotEmpty())status.text="Separate station check\n"+status.text
+            addView(status)
             add("Refresh USGS stage"){refreshGauge(a,status)}
             add("USGS station"){link("https://waterdata.usgs.gov/monitoring-location/${a.url.removePrefix("USGS-")}/")}
         }else if(a.url.startsWith("https://drive.google.com/"))add("Agency map online"){link(a.url)}

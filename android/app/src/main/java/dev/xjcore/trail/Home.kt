@@ -151,6 +151,7 @@ class Home:Activity(),LocationListener{
         item("Trail library","Manage recordings and import GPX"){open(TrailLibrary::class.java)}
         item("Drive","Plan a route with offline road guidance"){open(Drive::class.java)}
         item("Emergency","Location and SOS tools"){rescue()}
+        item("Regional routes","WV and five neighboring states • roads and off-road trails"){open(Regional::class.java)}
         item("WV lands","55 counties • parks, forests, refuges and WMAs"){fieldGuide("Land")}
         item("All West Virginia","Reset the map to statewide coverage"){
             show("Explore");manual=true;follow=false;viewport.center=Mark(38.65,-80.55)

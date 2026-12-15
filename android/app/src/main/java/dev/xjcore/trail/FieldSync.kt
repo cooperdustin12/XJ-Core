@@ -40,7 +40,7 @@ object FieldSync {
         val conn=URL(address).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout=8000;conn.readTimeout=12000;conn.useCaches=false
-            conn.setRequestProperty("User-Agent","XJDrive/0.11.0 (WV field guide)")
+            conn.setRequestProperty("User-Agent","XJDrive/0.11.1 (WV field guide)")
             check(conn.responseCode==200 && conn.url.protocol=="https")
             return conn.inputStream.bufferedReader().use { reader ->
                 val buf=CharArray(8192)

@@ -271,4 +271,39 @@ public class PinButtonsTest {
         assertEquals("Land|Tucker County",a.getSharedPreferences("outdoorLayers",0).getString("field",""));
         assertEquals(4,shadowOf(a).getResultIntent().getDoubleArrayExtra("fitLand").length);
     }
+    @Test public void regionalExplorer() throws Exception {
+        Regional a=open(Regional.class);
+        for(int i=0;i<300&&find(root,"Routes")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("OH");tap("OH    Parkersburg → Marietta");
+        tap("Fit");tap("Steps");((AlertDialog)dialog()).getListView().performItemClick(null,1,1);
+        tap("Pin");dialog().dismiss();tap("‹ Back");
+        tap("Trails");tap("VA");tap("Any class");((AlertDialog)dialog()).getListView().performItemClick(null,3,3);
+        tap("Reference");tap("MD");tap("Roads");tap("WV");tap("Access");
+        tap("WV    Ivy Branch");tap("Drive");
+        Intent next=shadowOf(a).getNextStartedActivity();
+        assertEquals(Drive.class.getName(),next.getComponent().getClassName());
+        assertEquals("Ivy Branch",Place.Companion.read(next.getStringExtra("dest")).getName());
+    }
+    @Test public void regionalAssets() throws Exception {
+        java.util.List<RegionalLine> all=RegionalLine.Companion.read(home.getAssets().open("ridge.gz"));
+        for(String state:new String[]{"PA","MD","OH","VA","KY"}){
+            assertEquals(6,all.stream().filter(a->a.getKind().equals("Routes")&&a.getStates().equals(state)).count());
+        }
+        for(RegionalLine line:all){
+            assertFalse(line.getLines().isEmpty());
+            if(line.getKind().equals("Routes")){
+                assertTrue(line.getStart().distance(line.getEnd())>1000);
+                assertTrue(line.getTurns().contains("Arrive"));
+                for(String s:line.getTurns().split("\n")){
+                    String[] parts=s.split("\\|",3);
+                    assertEquals(3,parts.length);
+                    assertTrue(Double.parseDouble(parts[0])>36);
+                    assertTrue(Double.parseDouble(parts[1])< -76);
+                }
+            }
+        }
+        assertEquals(444,all.stream().filter(a->a.getKind().equals("Roads")&&a.getStates().contains("WV")).count());
+    }
 }

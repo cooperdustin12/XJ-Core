@@ -458,6 +458,7 @@ class Home:Activity(),LocationListener{
                 flex(action("Name pin"){namePin(p)})
             }
             row().apply{
+                flex(action("Plan trip"){startActivity(Intent(this@Home,Regional::class.java).putExtra("plan",true).putExtra("to",p.save()))})
                 flex(action(if(section=="Explore" && term.isEmpty() && filter.isEmpty())"Close pin" else "Results"){selected=null;render()})
             }
             row().apply{

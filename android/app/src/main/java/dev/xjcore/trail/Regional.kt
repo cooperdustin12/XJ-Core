@@ -61,6 +61,122 @@ class Regional:Activity(),LocationListener{
     }
     private fun back(){if(selected!=null)list() else finish()}
     override fun onBackPressed(){back()}
+    private var towns=emptyList<Place>()
+    private var draft=mutableListOf<Place?>(null,null)
+    private var savedFile:File?=null
+    private var planning=false
+    private var waitingGPS:Int?=null
+    private fun saved(){
+        val files=TripPlan.files(this)
+        if(files.isEmpty()){toast("No saved custom trips yet");return}
+        val view=box()
+        val dialog=AlertDialog.Builder(this).setTitle("Offline trips").setView(ScrollView(this).apply{addView(view)}).setNegativeButton("Close",null).show()
+        for(file in files){
+            val row=box(false)
+            val title=getSharedPreferences("tripNames",0).getString(file.name,null)?:file.name
+            row.flex(key(title){
+                dialog.dismiss()
+                Thread{
+                    val obj=runCatching{TripPlan.read(file)}
+                    val line=runCatching{TripPlan.line(obj.getOrThrow())}.getOrNull()
+                    runOnUiThread{if(!isDestroyed&&!isFinishing){
+                        if(line==null)toast("Saved route unavailable") else{
+                            savedFile=file;draft.clear();draft.addAll(TripPlan.stops(obj.getOrThrow()));show(line)
+                        }
+                    }}
+                }.start()
+            })
+            row.addView(key("Delete"){
+                AlertDialog.Builder(this).setTitle("Delete saved trip?").setMessage(title).setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->
+                    if(file.delete()){
+                        getSharedPreferences("tripNames",0).edit().remove(file.name).apply()
+                        view.removeView(row);if(view.childCount==0)dialog.dismiss()
+                    }else toast("Unable to delete trip")
+                }.show()
+            })
+            view.addView(row)
+        }
+    }
+    private fun chooseStop(index:Int){
+        val body=box()
+        val input=EditText(this).apply{hint="Town, state or latitude, longitude";setSingleLine()}
+        body.addView(input)
+        val options=box(false);body.addView(options)
+        val hits=ListView(this);body.addView(hits,-1,dp(228))
+        val dialog=AlertDialog.Builder(this).setTitle("Choose point").setView(body).setNegativeButton("Back"){_,_->planner()}.show()
+        fun accept(p:Place){dialog.dismiss();draft[index]=p;planner()}
+        options.flex(key("GPS"){
+            dialog.dismiss();waitingGPS=index
+            if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=0)requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION),99)
+            else waitForFix()
+        })
+        options.flex(key("WV / saved"){
+            dialog.dismiss()
+            pickPlace({fix?.takeIf{it.fresh(SystemClock.elapsedRealtime())}?.p},"WV search or saved"){accept(it)}
+        })
+        if(selected!=null)options.flex(key("Map center"){accept(Place(viewport.center.coords(),"Regional map",viewport.center))})
+        input.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
+            override fun afterTextChanged(s:android.text.Editable?){
+                val found=TripPlan.search(towns,s.toString().trim())
+                hits.adapter=ArrayAdapter(this@Regional,android.R.layout.simple_list_item_1,found.map{it.name})
+                hits.setOnItemClickListener{_,_,i,_->accept(found[i])}
+            }
+        })
+    }
+    private fun waitForFix(){
+        val index=waitingGPS?:return
+        val ready=fix?.takeIf{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=30}
+        if(ready!=null){waitingGPS=null;draft[index]=Place("GPS "+ready.p.coords(),ready.p.coords(),ready.p);planner();return}
+        toast("Waiting up to 15 seconds for GPS");listen()
+        window.decorView.postDelayed({
+            if(waitingGPS==index&&!isDestroyed&&!isFinishing){
+                waitingGPS=null;if(selected==null)stopGPS()
+                toast("No precise fix. Choose a place or coordinates.");planner()
+            }
+        },15000)
+    }
+    private fun planner(){
+        if(waitingGPS!=null){waitingGPS=null;if(selected==null)stopGPS()}
+        if(planning){toast("Planning in progress");return}
+        val body=box()
+        val dialog=AlertDialog.Builder(this).setTitle("Custom road trip").setView(ScrollView(this).apply{addView(body)}).setNegativeButton("Close",null).show()
+        draft.forEachIndexed{i,stop->
+            val name=when(i){0->"From";draft.lastIndex->"To";else->"Via $i"}
+            val row=box(false)
+            row.flex(key("$name  ·  "+(stop?.name?:"Choose point")){dialog.dismiss();chooseStop(i)})
+            if(i in 1 until draft.lastIndex)row.addView(key("Remove"){draft.removeAt(i);dialog.dismiss();planner()})
+            body.addView(row)
+        }
+        val controls=box(false);body.addView(controls)
+        if(draft.size<5)controls.flex(key("Add stop"){draft.add(draft.lastIndex,null);dialog.dismiss();planner()})
+        controls.flex(key("Reverse"){draft.reverse();dialog.dismiss();planner()})
+        controls.flex(key("Clear"){draft=mutableListOf(null,null);dialog.dismiss();planner()})
+        if(draft.all{it!=null})body.addView(label(draft.filterNotNull().mapIndexed{i,p->"${i+1}  "+p.p.coords()}.joinToString("\n"),Style.amber))
+        body.addView(label("Town points are Census references. Verify the destination. Planning sends these coordinates to router.project-osrm.org. Names stay on this device. Internet required once per calculation. Saved previews have no live rerouting.",Color.WHITE))
+        body.addView(key("Send points & save route",true){
+            val stops=draft.filterNotNull()
+            if(stops.size!=draft.size||stops.zipWithNext().any{it.first.p.distance(it.second.p)<10}){
+                toast("Choose distinct points for every stop");return@key
+            }
+            planning=true;dialog.dismiss();toast("Calculating road route…")
+            Thread{
+                val result=runCatching{
+                    val obj=TripPlan.request(stops)
+                    val line=TripPlan.line(obj)
+                    val file=TripPlan.save(applicationContext,obj)
+                    getSharedPreferences("tripNames",0).edit().putString(file.name,line.title+"\n"+line.details.substringBefore('\n')).apply()
+                    file to line
+                }
+                runOnUiThread{
+                    planning=false
+                    if(!isDestroyed&&!isFinishing)result.onSuccess{(file,line)->savedFile=file;show(line)}
+                        .onFailure{toast(if(it.message?.startsWith("A stop is over")==true)it.message!! else "Route unavailable. Check service and points. Saved trips are unchanged.")}
+                }
+            }.start()
+        })
+    }
     private fun sources(){
         val links=linkedMapOf("USFS • maps" to "https://www.fs.usda.gov/visit/maps","Monongahela • maps and guides" to "https://www.fs.usda.gov/r09/monongahela/maps-guides","WV • Hatfield-McCoy" to "https://trailsheaven.com/","MD • Wolf Den Run maps" to "https://dnr.maryland.gov/publiclands/Pages/western/WolfDenRun/Map.aspx","MD • park rules" to "https://dnr.maryland.gov/publiclands/Pages/western/WolfDenRun/ORV-and-Trail-Use.aspx","OpenStreetMap credits" to "https://www.openstreetmap.org/copyright")
         val b=box()
@@ -71,25 +187,40 @@ class Regional:Activity(),LocationListener{
     private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        val prior=b?.getStringArrayList("draft")
+        if(prior!=null)draft=prior.map{if(it.isBlank())null else Place.read(it)}.toMutableList()
+        else{
+            draft[0]=intent.getStringExtra("from")?.let{Place.read(it)}
+            draft[1]=intent.getStringExtra("to")?.let{Place.read(it)}
+        }
         state=b?.getString("state")?:"All";kind=b?.getString("kind")?:"Routes";term=b?.getString("term").orEmpty();vehicle=b?.getString("class")?:"Any class"
         setContentView(root("Regional").apply{addView(label("Opening offline maps…"))})
         Thread{
-            runCatching{RegionalLine.read(assets.open("ridge.gz"))}.onSuccess{data->
+            runCatching{
+                towns=TripPlan.towns(this)
+                val saved=b?.getString("saved")?.let{name->TripPlan.files(this).find{it.name==name}}
+                val custom=runCatching{saved?.let{TripPlan.line(TripPlan.read(it))}}.getOrNull()
+                val data=RegionalLine.read(assets.open("ridge.gz"))
                 runOnUiThread{if(!isDestroyed&&!isFinishing){
                     all=data
-                    val item=all.getOrNull(b?.getInt("index",-1)?:-1)
-                    if(item==null)list() else show(item)
+                    savedFile=saved
+                    val item=custom?:all.getOrNull(b?.getInt("index",-1)?:-1)
+                    if(item==null){
+                        list()
+                        if(b==null&&intent.getBooleanExtra("plan",false))planner()
+                    }else show(item)
                 }}
             }.onFailure{runOnUiThread{if(!isDestroyed)toast("Regional data unavailable")}}
         }.start()
     }
     override fun onSaveInstanceState(b:Bundle){
-        b.putString("state",state);b.putString("kind",kind);b.putString("term",term);b.putString("class",vehicle);b.putInt("index",selected?.let{all.indexOf(it)}?:-1)
+        b.putStringArrayList("draft",ArrayList(draft.map{it?.save().orEmpty()}))
+        b.putString("saved",savedFile?.name);b.putString("state",state);b.putString("kind",kind);b.putString("term",term);b.putString("class",vehicle);b.putInt("index",selected?.let{all.indexOf(it)}?:-1)
         super.onSaveInstanceState(b)
     }
     private fun list(){
         val old=if(selected!=null&&::scroller.isInitialized)scroller.scrollY else 0
-        selected=null;board=null;stopGPS()
+        selected=null;savedFile=null;board=null;stopGPS()
         val root=root("Regional")
         fun tabs(values:List<String>,active:String,change:(String)->Unit){
             val bar=box(false)
@@ -98,6 +229,12 @@ class Regional:Activity(),LocationListener{
         }
         tabs(kinds,kind){kind=it;vehicle="Any class";state="All"}
         tabs(when(kind){"Access"->listOf("All","WV");"Reference"->listOf("All","WV","MD");"Trails"->listOf("All","OH","KY","VA","PA");"Roads"->states-"MD";else->states-"WV"},state){state=it}
+        if(kind=="Routes"){
+            val tools=box(false)
+            tools.flex(key("Plan trip",true){planner()})
+            tools.flex(key("Saved trips"){saved()})
+            root.addView(tools)
+        }
         val controls=box(false)
         controls.flex(EditText(this).apply{
             setSingleLine();hint=if(kind=="Routes")"City or highway" else "Name, county or ID";textSize=15f;setText(term)
@@ -154,6 +291,7 @@ class Regional:Activity(),LocationListener{
             else if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=0)requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION),99)
             else{listen();toast("Waiting for a fresh GPS fix")}
         })
+        bar.flex(key("Plan"){planner()})
         bar.flex(key("Pin"){
             val p=if(a.kind=="Access")a.start else viewport.center
             pinOptions(Place(if(a.kind=="Access")a.title else "Map center • "+a.title,p.coords(),p))
@@ -176,12 +314,15 @@ class Regional:Activity(),LocationListener{
         },Style.amber))},-1,dp(96))
         setContentView(root);canvas.post{canvas.fit()};listen()
     }
-    private fun listen(){if(selected!=null&&checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==0)runCatching{gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,0f,this)}}
+    private fun listen(){if((selected!=null||waitingGPS!=null)&&checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==0)runCatching{gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,0f,this)}}
     private fun stopGPS(){runCatching{gps.removeUpdates(this)};fix=null}
     override fun onStart(){super.onStart();listen()}
     override fun onStop(){stopGPS();super.onStop()}
-    override fun onRequestPermissionsResult(r:Int,p:Array<out String>,g:IntArray){super.onRequestPermissionsResult(r,p,g);if(r==99)listen()}
-    override fun onLocationChanged(l:Location){fix=l.rescueFix();board?.invalidate();board?.postInvalidateDelayed(10001)}
+    override fun onRequestPermissionsResult(r:Int,p:Array<out String>,g:IntArray){super.onRequestPermissionsResult(r,p,g);if(r==99){if(waitingGPS!=null)waitForFix() else listen()}}
+    override fun onLocationChanged(l:Location){fix=l.rescueFix();board?.invalidate();board?.postInvalidateDelayed(10001)
+        if(waitingGPS!=null&&fix?.let{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=30}==true){
+            waitForFix();if(selected==null)stopGPS()
+        }}
     override fun onProviderDisabled(s:String){fix=null;board?.invalidate()}
     override fun onProviderEnabled(s:String){}
     override fun onStatusChanged(s:String?,code:Int,b:Bundle?){}

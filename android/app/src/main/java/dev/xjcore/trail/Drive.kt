@@ -63,7 +63,7 @@ class Drive:Activity(),LocationListener{
             orientation=LinearLayout.VERTICAL;setBackgroundColor(Style.ink)
             setOnApplyWindowInsetsListener{v,i->v.setPadding(i.systemWindowInsetLeft,i.systemWindowInsetTop,i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
         }
-        root.addView(pageHeader("Drive"))
+        root.addView(pageHeader("Drive","Regional"){startActivity(Intent(this,Regional::class.java).putExtra("plan",true).putExtra("to",dest?.save()).putExtra("from",origin?.save()))})
         root.bar().apply{
             button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
             button("Search",1.4f){pickPlace({live()},"Destination",origin){select(it)}}

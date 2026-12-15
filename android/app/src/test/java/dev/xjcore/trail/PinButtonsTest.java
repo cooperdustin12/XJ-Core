@@ -306,4 +306,42 @@ public class PinButtonsTest {
         }
         assertEquals(444,all.stream().filter(a->a.getKind().equals("Roads")&&a.getStates().contains("WV")).count());
     }
+    @Test public void sixStateSearch() {
+        TripPlan t=TripPlan.INSTANCE;
+        java.util.List<Place> places=t.towns(home);
+        assertEquals(5498,places.size());
+        for(String name:new String[]{"Marietta, OH","Charleston, WV","Pittsburgh, PA","Oakland, MD","Winchester, VA","Ashland, KY"})
+            assertEquals(name,t.search(places,name).get(0).getName());
+        assertEquals(38.3,t.search(places,"38.3, -81.5").get(0).getP().getLat(),.0001);
+    }
+    @Test public void customRoundTrip() throws Exception {
+        String file=System.getProperty("trip.fixture");
+        Assume.assumeNotNull(file);
+        TripPlan t=TripPlan.INSTANCE;
+        String raw=java.nio.file.Files.readString(java.nio.file.Path.of(file));
+        java.util.List<Place> points=java.util.Arrays.asList(
+            new Place("Charleston","",new Mark(38.3498,-81.6326,false)),
+            new Place("Parkersburg","",new Mark(39.2668,-81.5615,false)),
+            new Place("Marietta","",new Mark(39.4154,-81.4548,false)));
+        org.json.JSONObject obj=t.parse(raw,points);
+        assertThrows(IllegalArgumentException.class,()->t.parse(raw,points.subList(0,2)));
+        assertThrows(IllegalArgumentException.class,()->t.parse("{\"code\":\"NoRoute\"}",points));
+        java.io.File local=t.save(home,obj);
+        assertEquals(points,t.stops(t.read(local)));
+        RegionalLine trip=t.line(t.read(local));
+        assertTrue(trip.getTurns().contains("Arrive"));
+        assertTrue(trip.getStart().distance(points.get(0).getP())<100);
+        assertTrue(trip.getEnd().distance(points.get(2).getP())<100);
+        Regional a=open(Regional.class);
+        for(int i=0;i<300&&find(root,"Saved trips")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Plan trip");tap(modal(),"Add stop");tap(modal(),"Reverse");tap(modal(),"Remove");dialog().dismiss();
+        tap("Saved trips");tap(modal(),local.getName());
+        for(int i=0;i<100&&find(root,"Steps")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Steps");dialog().dismiss();tap("‹ Back");tap("Saved trips");tap(modal(),"Delete");pressPositive();
+        assertFalse(local.exists());
+    }
 }

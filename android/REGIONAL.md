@@ -32,3 +32,15 @@ Additional inputs for tools/regional.py
 - w4 https://services9.arcgis.com/HnL2SUtoTunnQDmX/arcgis/rest/services/Hatfield_McCoy_Trails_in_Region_II_Counties/FeatureServer/0/query
 
 Fetch w3 and w4 with where=1%3D1&outFields=*&outSR=4326&f=geojson&maxAllowableOffset=0.00005. From android run `python tools/regional.py INPUT app/src/main/assets/ridge.gz`. Verify refreshed inputs, attribution and distribution rights before a public release. This preview uses the December 2026 snapshot. Daily Field Guide checks do not refresh these geometries.
+
+## 0.11.2 • Custom trips
+
+Open Regional routes → Routes → Plan trip. Drive → Regional carries over selected pins. A dropped pin's Plan trip button sets the destination. Select two to five points in order. Reverse calculates a separate trip when submitted. GPS requires precise foreground access. Coordinates accept latitude followed by longitude. The built-in regional directory covers Census places, not every street address. A place reference can be far from its commercial center. Duplicate names have county context from a spatial join.
+
+Only Send points & save route contacts the public OSRM demo endpoint for this planner. Coordinate pairs are included in the HTTPS URL and can be logged by the provider. Do not use it for sensitive locations. No personal names or recorded tracks are submitted. Treat the public endpoint as a prototype dependency. Deploy a dedicated routing service before general distribution.
+
+Saved trips reopen from compressed local files, including route line, original points, road offsets and step locations. Delete from Saved trips. Steps center the map. No live rerouting, traffic or closure checks. A point more than 2 km from the matched road rejects the response. Check smaller offsets too. Saved geometry does not add street maps outside WV. Existing WV planning remains offline.
+
+The place index contains 5,498 rows. Rebuild with Python, pyshp and Shapely 2 using [2025 Census place data](https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_Gaz_place_national.zip) and the counties.zip above. Run `python tools/towns.py 2025_Gaz_place_national.zip counties.zip app/src/main/assets/towns.psv`.
+
+The optional trip.fixture test uses a raw OSRM route response for Charleston, Parkersburg and Marietta in that order. Use public test points only. Set the JVM property to a local response file with full GeoJSON geometry and steps. All other regional tests work without this file.

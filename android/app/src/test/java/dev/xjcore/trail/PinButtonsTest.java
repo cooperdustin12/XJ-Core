@@ -158,4 +158,55 @@ public class PinButtonsTest {
             assertNotNull(shadowOf((Activity)a).getNextStartedActivity().getComponent());
         }
     }
+    void pressPositive(){
+        ((AlertDialog)dialog()).getButton(-1).performClick();
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+    void addContact(){
+        tap("Add trusted contact");
+        ViewGroup custom=modal().findViewById(android.R.id.custom);
+        ViewGroup fields=(ViewGroup)((ScrollView)custom.getChildAt(0)).getChildAt(0);
+        ((EditText)fields.getChildAt(0)).setText("Test person");
+        ((EditText)fields.getChildAt(1)).setText("911");
+        pressPositive();assertTrue(dialog().isShowing());
+        ((EditText)fields.getChildAt(1)).setText("(202) 555-0142");
+        pressPositive();
+    }
+    Intent sent(Rescue a){return shadowOf((Activity)a).getNextStartedActivity();}
+    void fix(Rescue a,float accuracy){
+        android.location.Location l=new android.location.Location("gps");
+        l.setLatitude(12.5);l.setLongitude(-2.25);l.setAccuracy(accuracy);
+        l.setTime(System.currentTimeMillis());l.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
+        a.onLocationChanged(l);
+    }
+    @Test public void speedDialNoFix(){
+        Rescue a=open(Rescue.class);addContact();
+        tap("Call");Intent dial=sent(a);
+        assertEquals(Intent.ACTION_DIAL,dial.getAction());assertEquals("tel:2025550142",dial.getDataString());
+        tap("Text help");assertNull(sent(a));pressPositive();
+        Intent msg=sent(a);assertEquals(Intent.ACTION_SENDTO,msg.getAction());
+        assertEquals("smsto:2025550142",msg.getDataString());
+        assertTrue(msg.getStringExtra("sms_body").contains("No GPS"));assertFalse(msg.getStringExtra("sms_body").contains("https"));
+        tap("More");((AlertDialog)dialog()).getListView().performItemClick(null,3,3);pressPositive();
+        assertFalse(a.getSharedPreferences("rescue",0).contains("phone0"));
+    }
+    @Test public void speedDialFix(){
+        Rescue a=open(Rescue.class);addContact();fix(a,5);
+        tap("Text help");String msg=sent(a).getStringExtra("sms_body");
+        assertTrue(msg.contains("I need help")&&msg.contains("https://www.google.com/maps/search/?api=1&query=12.500000%2C-2.250000"));
+        tap("More");((AlertDialog)dialog()).getListView().performItemClick(null,1,1);
+        assertTrue(sent(a).getStringExtra("sms_body").startsWith("TEST ONLY"));
+        tap("More");((AlertDialog)dialog()).getListView().performItemClick(null,0,0);
+        assertTrue(sent(a).getStringExtra("sms_body").contains("vehicle trouble"));
+        tap("Share");Intent shared=sent(a).getParcelableExtra(Intent.EXTRA_INTENT);
+        assertTrue(shared.getStringExtra(Intent.EXTRA_TEXT).contains("12.500000%2C-2.250000"));
+    }
+    @Test public void oldFixGuard(){
+        Rescue a=open(Rescue.class);addContact();fix(a,60);
+        tap("Text help");assertNull(sent(a));pressPositive();
+        assertTrue(sent(a).getStringExtra("sms_body").contains("LOW ACCURACY"));
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(11,java.util.concurrent.TimeUnit.SECONDS);
+        tap("Text help");assertNull(sent(a));pressPositive();
+        assertTrue(sent(a).getStringExtra("sms_body").contains("LAST KNOWN ONLY"));
+    }
 }

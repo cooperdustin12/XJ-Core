@@ -82,7 +82,7 @@ class Rescue:Activity(),LocationListener{
             "${f.readback()}\n${f.radius()} estimated   •   $ageText\n${f.stamp()} UTC"
         }
         val pct=getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        battery.text=if(pct in 0..100)"BATTERY   $pct%" else "OFFLINE"
+        battery.text=if(pct in 0..100)"BATTERY   $pct%" else "Battery unavailable"
         for(b in actions)b.isEnabled=f!=null
         setPin.isEnabled=reliable()!=null
         returnBtn.isEnabled=anchor!=null
@@ -97,11 +97,89 @@ class Rescue:Activity(),LocationListener{
             "${a.coord()}\n${a.stamp()}\n$heading"
         }?:"Save a parked vehicle or meeting point here."
     }
-    private fun snapshot(fn:(String)->Unit){
+    private lateinit var contacts:LinearLayout
+    private fun speedDial(){
+        contacts.removeAllViews()
+        var free:Int?=null
+        for(slot in 0..2){
+            val phone=prefs.getString("phone$slot",null)
+            if(phone==null){if(free==null)free=slot;continue}
+            val name=prefs.getString("name$slot",null).orEmpty()
+            contacts.label("$name   ·   $phone",16)
+            contacts.row().apply{
+                button("Call"){launch(Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",phone,null)))}.contentDescription="Call $name"
+                button("Text help"){draft(phone,SosDraft.HELP)}.contentDescription="Text help to $name"
+                button("More"){
+                    AlertDialog.Builder(this@Rescue).setTitle(name)
+                        .setItems(arrayOf("Roadside help","Send a test draft","Edit contact","Remove contact")){_,which->
+                            when(which){
+                                0->draft(phone,SosDraft.ROADSIDE)
+                                1->draft(phone,SosDraft.TEST)
+                                2->editContact(slot)
+                                3->AlertDialog.Builder(this@Rescue).setTitle("Remove $name from SOS?")
+                                    .setNegativeButton("Cancel",null).setPositiveButton("Remove"){_,_->
+                                        prefs.edit().remove("phone$slot").remove("name$slot").apply();speedDial()
+                                    }.show()
+                            }
+                        }.setNegativeButton("Cancel",null).show()
+                }.contentDescription="More options for $name"
+            }
+        }
+        free?.let{slot->contacts.row().button("Add trusted contact"){editContact(slot)}}
+    }
+    private fun editContact(slot:Int){
+        val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),0)}
+        val name=EditText(this).apply{
+            hint="Name";setSingleLine();filters=arrayOf(android.text.InputFilter.LengthFilter(36))
+            setText(prefs.getString("name$slot",""));box.addView(this)
+        }
+        val number=EditText(this).apply{
+            hint="Phone number";inputType=android.text.InputType.TYPE_CLASS_PHONE
+            setText(prefs.getString("phone$slot",""));box.addView(this)
+        }
+        box.label("Saved only in XJ Drive on this phone. Check the number before using it.",13,amber)
+        val dialog=AlertDialog.Builder(this).setTitle("Trusted contact").setView(ScrollView(this).apply{addView(box)})
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",null).show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+            val label=name.text.toString().trim()
+            if(label.isBlank()){name.error="Enter a name";return@setOnClickListener}
+            val phone=dialNumber(number.text.toString())
+            if(phone==null){number.error="Enter 7 to 15 digits, including area code";return@setOnClickListener}
+            if((0..2).any{it!=slot&&prefs.getString("phone$it",null)==phone}){
+                number.error="Already saved";return@setOnClickListener
+            }
+            prefs.edit().putString("phone$slot",phone).putString("name$slot",label).apply()
+            dialog.dismiss();speedDial()
+        }
+    }
+    private fun draft(phone:String,kind:SosDraft){
+        fun compose(body:String){
+            val uri=if(phone.isEmpty())Uri.parse("smsto:") else Uri.fromParts("smsto",phone,null)
+            runCatching{startActivity(Intent(Intent.ACTION_SENDTO,uri).putExtra("sms_body",body))}
+                .onFailure{AlertDialog.Builder(this).setTitle("No messaging app opened").setMessage(body)
+                    .setPositiveButton("Copy"){_,_->getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("SOS draft",body))}
+                    .setNegativeButton("Close",null).show()}
+        }
+        val f=current()
+        if(f==null){
+            AlertDialog.Builder(this).setTitle("No position available")
+                .setMessage("This draft will have no map. Add a road name or landmark if you can.")
+                .setPositiveButton("Draft without GPS"){_,_->compose(
+                    (if(kind==SosDraft.TEST)"TEST ONLY - no emergency." else kind.opening)+"\nNo GPS position available.")}
+                .setNegativeButton("Cancel",null).show()
+            return
+        }
+        fun withFix(){compose(kind.opening+"\n"+f.locationCard(now))}
+        if(reliable()!=null)withFix() else AlertDialog.Builder(this).setTitle("Check the position")
+            .setMessage(f.locationCard(now)+"\nThis may be far from your current location.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Include this pin"){_,_->withFix()}
+            .setNeutralButton("Omit pin"){_,_->compose(if(kind==SosDraft.TEST)"TEST ONLY - no emergency." else kind.opening)}.show()
+    }
+    private fun snapshot(fn:(RescueFix)->Unit){
         val f=current()?:return
-        if(reliable()!=null)fn(f.payload(now))
-        else AlertDialog.Builder(this).setTitle("Check the position").setMessage(f.payload(now)+"\nThis may be far from your current location.")
-            .setNegativeButton("Cancel",null).setPositiveButton("Use snapshot"){_,_->fn(f.payload(now))}.show()
+        if(reliable()!=null)fn(f)
+        else AlertDialog.Builder(this).setTitle("Check the position").setMessage(f.locationCard(now)+"\nThis may be far from your current location.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Use snapshot"){_,_->fn(f)}.show()
     }
     private fun qr(text:String){
         val body=text.replace("•","-").replace("±","+/-")
@@ -141,7 +219,11 @@ class Rescue:Activity(),LocationListener{
                 launch(Intent(Intent.ACTION_DIAL,Uri.parse("tel:911")))
             }
         }
-        root.label("US • Opens your dialer. No automatic call or dispatch.",13,amber)
+        root.label("Confirm calls in Phone and tap Send in Messages. XJ cannot dispatch help or confirm delivery.",13,amber)
+        root.label("TRUSTED CONTACTS",15,mint)
+        contacts=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        root.addView(contacts);speedDial()
+        root.label("Text help opens a draft. More includes roadside help and a test message.",13,Style.muted)
         root.label("EMERGENCY   /   POSITION",17)
         state=root.label("",14,mint)
         coord=root.label("",24).apply{typeface=Typeface.DEFAULT_BOLD;setTextIsSelectable(true)}
@@ -150,15 +232,15 @@ class Rescue:Activity(),LocationListener{
         root.row().apply{
             gpsBtn=button("GPS"){if(!allowed())requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION),8)
                 else if(!gps.isProviderEnabled(LocationManager.GPS_PROVIDER))launch(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else listen()}
-            actions+=button("Copy"){snapshot{getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Location snapshot",it));toast("Snapshot copied")}}
-            actions+=button("Share"){snapshot{launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,it),"Share position"))}}
+            actions+=button("Copy"){snapshot{getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Location snapshot",it.locationCard(now)));toast("Snapshot copied")}}
+            actions+=button("Share"){snapshot{launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,it.locationCard(now)),"Share position"))}}
         }
         root.row().apply{
-            actions+=button("Show QR"){snapshot{qr(it)}}
-            actions+=button("SMS draft"){snapshot{launch(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")).putExtra("sms_body",it))}}
+            actions+=button("Show QR"){snapshot{qr(it.mapUrl())}}
+            actions+=button("SMS draft"){draft("",SosDraft.HELP)}
             actions+=button("View fix"){current()?.let{openPin(Place("Position snapshot",it.payload(now),it.p))}}
         }
-        root.label("QR works face to face. Sending messages requires a working connection. Nothing is sent by this screen.",13,amber)
+        root.label("QR shares a static map pin only. Opening the map may require internet. Confirm the timestamp before sharing.",13,amber)
         root.label("RETURN POINT",16,mint)
         pin=root.label("",15)
         root.row().apply{

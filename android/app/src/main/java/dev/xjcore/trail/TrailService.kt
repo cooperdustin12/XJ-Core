@@ -41,7 +41,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private fun screen(){
         val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
         val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
-        row("0.10.7,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.10.8,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
     }
     private val extras=mapOf(
         Sensor.TYPE_GRAVITY to "gravity_m_s2", Sensor.TYPE_LINEAR_ACCELERATION to "linear_m_s2",
@@ -55,7 +55,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
                 val id=s.getConstellationType(i) to s.getSvid(i)
                 all.add(id);if(s.usedInFix(i))used.add(id)
             }
-            try{row("0.10.7,gnss_counts,${SystemClock.elapsedRealtimeNanos()},${all.size},${used.size},${s.satelliteCount},")}
+            try{row("0.10.8,gnss_counts,${SystemClock.elapsedRealtimeNanos()},${all.size},${used.size},${s.satelliteCount},")}
             catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
         }
     }
@@ -84,7 +84,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.10.7,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.10.8,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
         registerReceiver(displayEvents,android.content.IntentFilter().apply{
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -125,7 +125,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
                 v.size<(if(pressure)1 else 3) || v.any{!it.isFinite()})return
             previous[type]=t
             val fields=if(pressure)"${v[0]},," else "${v[0]},${v[1]},${v[2]}"
-            try{row("0.10.7,$kind,$t,$fields,")}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
+            try{row("0.10.8,$kind,$t,$fields,")}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
             return
         }
         val gyro=event.sensor.type==Sensor.TYPE_GYROSCOPE
@@ -138,18 +138,18 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         if(gyro)window.add(t,v)
         try {
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.10.7,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.10.8,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
                 Session.tilt.bias=Vec(it[0],it[1],it[2])
                 if(Session.mountRequested){
                     Session.mountRequested=false
                     if(Session.tilt.mount(t)){
                         val up=Session.tilt.up!!
-                        row("0.10.7,mount_up,$t,${up.x},${up.y},${up.z},")
+                        row("0.10.8,mount_up,$t,${up.x},${up.y},${up.z},")
                         Session.baseline.message="Mount zero saved for this trail"
                     }else Session.baseline.message="Mount rejected • face screen upward and retry"
                 }
-                row("0.10.7,bias_rad_s,$t,${it.joinToString(",")},")
+                row("0.10.8,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -199,10 +199,10 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.10.7,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.10.8,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
             val alt=loc.altitude.takeIf{loc.hasAltitude() && it.isFinite()}?.toString().orEmpty()
             val vertical=loc.verticalAccuracyMeters.takeIf{loc.hasVerticalAccuracy() && it.isFinite()}?.toString().orEmpty()
-            row("0.10.7,fix_quality,${loc.elapsedRealtimeNanos},$alt,$vertical,${loc.accuracy},${loc.time}")
+            row("0.10.8,fix_quality,${loc.elapsedRealtimeNanos},$alt,$vertical,${loc.accuracy},${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()

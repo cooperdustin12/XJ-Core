@@ -14,6 +14,8 @@ class WestVirginia(private val assets:AssetManager){
     private val known by lazy{assets.open("wv/index.txt").bufferedReader().useLines{lines->lines.map{it.substringBefore(" ")}.toSet()}}
     private var requested=listOf<String>()
     private var visible:Atlas?=null
+    private var mode=""
+    private var field:FieldLayer?=null
     private var busy=false
     private var closed=false
     private var drawn=listOf<String>()
@@ -22,7 +24,8 @@ class WestVirginia(private val assets:AssetManager){
     }
     fun close(){closed=true;worker.shutdownNow()}
     private fun load(view:View){
-        if(closed || busy || drawn==requested)return
+        val desired=view.context.getSharedPreferences("outdoorLayers",0).getString("field","").orEmpty()
+        if(closed || busy || drawn==requested && mode==desired)return
         val keys=requested
         busy=true
         worker.execute{
@@ -30,6 +33,11 @@ class WestVirginia(private val assets:AssetManager){
             val overlay=runCatching{levels.getOrPut(level){
                 OutdoorArea.read(assets.open("wv/outdoors$level.gz"))
             }}.getOrDefault(emptyList())
+            val extra=if(desired.isEmpty())null else runCatching{
+                val all=FieldData.sites{assets.open(it)}
+                val polygons=if(desired in listOf("Ramp","Gauge","Access"))emptyList() else FieldData.shapes(level){assets.open(it)}.filter{all[it.index].group==desired}
+                FieldLayer(desired,all.filter{it.group==desired},polygons)
+            }.getOrNull()
             val result=runCatching{
                 val shapes=ArrayList<Shape>()
                 val used=HashSet<ShapeKey>()
@@ -42,7 +50,7 @@ class WestVirginia(private val assets:AssetManager){
             }.getOrNull()
             view.post{
                 if(!closed){
-                    drawn=keys
+                    drawn=keys;mode=desired;field=extra
                     visible=result;outdoors=overlay
                     busy=false
                     load(view)
@@ -68,6 +76,10 @@ class WestVirginia(private val assets:AssetManager){
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
         render(a)
+        if(mode==layers.getString("field","")&&mode.isNotEmpty()){
+            val active=field?:return "Layer unavailable"
+            active.draw(c,o,s,x0,y0,w,h)
+        }
         return ""
     }
 }

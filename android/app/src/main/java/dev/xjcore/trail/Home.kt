@@ -103,6 +103,7 @@ class Home:Activity(),LocationListener{
         val about=box(false).apply{
             gravity=Gravity.CENTER_VERTICAL
             flex(label(release,13,soft))
+            addView(action("Field guide"){dialog.dismiss();fieldGuide()})
             addView(action("About",true){aboutDrive()})
         }
         root.addView(about)
@@ -165,6 +166,11 @@ class Home:Activity(),LocationListener{
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(min(dp(480),resources.displayMetrics.widthPixels-dp(16)),WindowManager.LayoutParams.MATCH_PARENT)
         }
+    }
+    private fun fieldGuide(tab:String="Hunt"){
+        val pt=selected?.p?:viewport.center
+        val alt=map.relief?.feet(pt)?.let{"Estimated elevation $it ft"}?:"Enable Terrain to view elevation"
+        startActivityForResult(Intent(this,FieldGuide::class.java).putExtra("y",pt.lat).putExtra("x",pt.lon).putExtra("alt",alt).putExtra("tab",tab),308)
     }
     private fun aboutDrive(){
         val name=applicationInfo.loadLabel(packageManager).toString()
@@ -271,6 +277,7 @@ class Home:Activity(),LocationListener{
             val selectedLayers=BooleanArray(3){prefs.getBoolean(keys[it],it==0)}
             AlertDialog.Builder(this).setTitle("Map layers")
                 .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
+                .setNeutralButton("Field guide"){_,_->fieldGuide()}
                 .setView(label("NPS boundaries are approximate. Check access and fishing rules separately. Water names appear as you zoom in.",13,soft))
                 .setNegativeButton("Cancel",null).setPositiveButton("Apply"){_,_->
                     prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
@@ -449,6 +456,10 @@ class Home:Activity(),LocationListener{
             }
             row().apply{
                 flex(action(if(section=="Explore" && term.isEmpty() && filter.isEmpty())"Close pin" else "Results"){selected=null;render()})
+            }
+            row().apply{
+                flex(action("Field guide"){fieldGuide()})
+                flex(action("My spots"){fieldGuide("Log")})
             }
             sheet.addView(label("Around this pin",14,mint))
             chips(listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging")){near(it,p.p)}
@@ -773,6 +784,18 @@ class Home:Activity(),LocationListener{
     }
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
+        if(request==308&&result==RESULT_OK){
+            follow=false;manual=true
+            if(data!=null&&data.hasExtra("y")){
+                viewport.center=Mark(data.getDoubleExtra("y",38.65),data.getDoubleExtra("x",-80.55))
+                viewport.zoom=when(getSharedPreferences("outdoorLayers",0).getString("field","")){
+                    "Basin","US forest"->.009
+                    "Hunt","Park","Review","State forest"->.045
+                    else->.17
+                }
+            }
+            show("Explore");return
+        }
         if(request!=107)return
         val ride=File(filesDir,pendingZip?:return)
         pendingZip=null

@@ -209,4 +209,16 @@ public class PinButtonsTest {
         tap("Text help");assertNull(sent(a));pressPositive();
         assertTrue(sent(a).getStringExtra("sms_body").contains("LAST KNOWN ONLY"));
     }
+    @Test public void field() throws Exception {
+        FieldGuide a=open(FieldGuide.class);
+        for(int i=0;i<150&&find(root,"Show all • Hunting WMAs")==null;i++){
+            Thread.sleep(50);
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        assertNotNull(find(root,"Show all • Hunting WMAs"));
+        tap("Ramps"); tap("Stocking");assertNotNull(find(root,"Latest reports online"));
+        tap("Gauges");tap("Watersheds");tap("Local");dialog().dismiss();tap("Rules");dialog().dismiss();
+        tap("Hunting");tap("Show all • Hunting WMAs");
+        assertEquals("Hunt",a.getSharedPreferences("outdoorLayers",0).getString("field",""));
+    }
 }

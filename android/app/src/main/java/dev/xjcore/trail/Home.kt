@@ -142,7 +142,7 @@ class Home:Activity(),LocationListener{
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }
         item("Vehicle intelligence","Parked vibration and experimental RPM"){open(Vehicle::class.java)}
-        item("Export diagnostics","Latest trail ZIP • includes GPS coordinates"){quickExport()}
+        item("Export diagnostics","Choose ride by date and distance • includes GPS"){pickRide()}
         group("MAP & TRAILS")
         item("Explore","Search the map and nearby places"){show("Explore")}
         item("Saved places","Favorites and recent destinations"){show("Saved")}
@@ -562,8 +562,11 @@ class Home:Activity(),LocationListener{
     private fun recorder(){
         row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})
         if(!Session.active && latestRide(filesDir)!=null){
-            row().flex(action("Export diagnostics",true){quickExport()})
-            sheet.addView(label("Latest trail • includes precise GPS coordinates",12,soft))
+            row().apply{
+                flex(action("Export latest",true){quickExport()})
+                flex(action("Choose ride"){pickRide()})
+            }
+            sheet.addView(label("Diagnostics ZIP • includes precise GPS coordinates",12,soft))
         }
     }
     private fun terrainArea(file:File){

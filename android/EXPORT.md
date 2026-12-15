@@ -1,6 +1,6 @@
-# XJ Drive 0.10.2 diagnostics
+# XJ Drive 0.10.4 diagnostics
 
-After stopping a recording, tap Export diagnostics in Live, Trails or Menu. Android 10 and newer save to Downloads/XJ Drive. On Android 8 and 9 select a destination using the document picker. The quick button always uses the most recently modified recording pair and refuses to export during an active recording. For a particular older session, choose it in Diagnostics history and use Export complete session ZIP.
+After stopping, use Menu → Export diagnostics or Choose ride in Live or Trails. Tap a recording to export it. The newest appears first. Duration runs to the last fix and raw mileage skips gaps over 15 seconds. Export latest keeps the quick shortcut. Android 10 and newer save to Downloads/XJ Drive. Android 8 and 9 use the document picker.
 
 The archive contains private location information. It never automatically uploads. Share only with intended recipients. Downloads may persist after uninstall.
 

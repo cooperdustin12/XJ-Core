@@ -26,18 +26,18 @@ fun Context.exportRide(ride:File,output:OutputStream){
     diagnosticArchive(output,ride,inventory,snapshot)
 }
 
-fun Home.quickExport(){
+fun Home.quickExport(chosen:File?=null){
     val app=applicationContext
     val handler=Handler(Looper.getMainLooper())
     fun toast(s:String){handler.post{Toast.makeText(app,s,Toast.LENGTH_LONG).show()}}
     if(Session.active)return toast("Stop and save your trail first")
-    val ride=latestRide(filesDir)?:return toast("No recorded trail yet")
+    val ride=chosen?:latestRide(filesDir)?:return toast("No recorded trail yet")
     if(Build.VERSION.SDK_INT<29){
         chooseZip(ride)
         return
     }
     if(!writing.compareAndSet(false,true))return toast("Export in progress")
-    toast("Preparing latest trail • includes GPS coordinates")
+    toast("Preparing trail • includes GPS coordinates")
     Thread{
         val resolver=app.contentResolver
         val name="XJ-${ride.nameWithoutExtension}-${System.currentTimeMillis()}.zip"
@@ -55,5 +55,38 @@ fun Home.quickExport(){
             toast("Saved diagnostics ZIP in Downloads → XJ Drive")
         }catch(e:Exception){toast("Export failed • recordings retained. Try Diagnostics → Export complete session ZIP.")}
         finally{writing.set(false)}
+    }.start()
+}
+
+fun Home.pickRide(){
+    if(Session.active){Toast.makeText(this,"Stop and save first",Toast.LENGTH_SHORT).show();return}
+    val dialog=android.app.AlertDialog.Builder(this).setTitle("Choose ride")
+        .setMessage("Reading saved recordings…").setNegativeButton("Cancel",null).show()
+    Thread{
+        val choices=filesDir.listFiles().orEmpty().filter{it.isFile && (it.name=="track.csv" ||
+            it.name.startsWith("ride-") && it.extension=="csv") && (it.length()>0 || it.motion().length()>0)}
+            .mapNotNull{runCatching{describeRide(it)}.getOrNull()}.sortedByDescending{it.time}
+        runOnUiThread{
+            if(isDestroyed || isFinishing || !dialog.isShowing)return@runOnUiThread
+            dialog.dismiss()
+            if(choices.isEmpty()){Toast.makeText(this,"No saved recordings",Toast.LENGTH_LONG).show();return@runOnUiThread}
+            val list=android.widget.ListView(this)
+            val picker=android.app.AlertDialog.Builder(this).setTitle("Export ride • includes GPS")
+                .setView(list).setNegativeButton("Cancel",null).create()
+            list.adapter=object:android.widget.BaseAdapter(){
+                override fun getCount()=choices.size
+                override fun getItem(i:Int)=choices[i]
+                override fun getItemId(i:Int)=i.toLong()
+                override fun getView(i:Int,old:android.view.View?,parent:android.view.ViewGroup):android.view.View{
+                    val px=(16*parent.resources.displayMetrics.density).toInt()
+                    return (old as? android.widget.TextView ?: android.widget.TextView(parent.context)).apply{
+                        setPadding(px,px,px,px);textSize=15f;setTextColor(android.graphics.Color.WHITE)
+                        setBackgroundColor(Style.surface);text=choices[i].description
+                    }
+                }
+            }
+            list.setOnItemClickListener{_,_,i,_->picker.dismiss();quickExport(choices[i].file)}
+            picker.show()
+        }
     }.start()
 }

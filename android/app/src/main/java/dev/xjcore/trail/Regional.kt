@@ -99,7 +99,7 @@ class Regional:Activity(),LocationListener{
     }
     private fun chooseStop(index:Int){
         val body=box()
-        val input=EditText(this).apply{hint="Town, state or latitude, longitude";setSingleLine()}
+        val input=EditText(this).apply{hint="Town, WV lake, ramp or coordinates";setSingleLine()}
         body.addView(input)
         val options=box(false);body.addView(options)
         val hits=ListView(this);body.addView(hits,-1,dp(228))
@@ -115,13 +115,27 @@ class Regional:Activity(),LocationListener{
             pickPlace({fix?.takeIf{it.fresh(SystemClock.elapsedRealtime())}?.p},"WV search or saved"){accept(it)}
         })
         if(selected!=null)options.flex(key("Map center"){accept(Place(viewport.center.coords(),"Regional map",viewport.center))})
+        var generation=0
         input.addTextChangedListener(object:android.text.TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
             override fun afterTextChanged(s:android.text.Editable?){
-                val found=TripPlan.search(towns,s.toString().trim())
-                hits.adapter=ArrayAdapter(this@Regional,android.R.layout.simple_list_item_1,found.map{it.name})
-                hits.setOnItemClickListener{_,_,i,_->accept(found[i])}
+                val term=s.toString().trim()
+                val id=++generation
+                fun display(found:List<Place>){
+                    hits.adapter=ArrayAdapter(this@Regional,android.R.layout.simple_list_item_1,found.map{it.name+"\n"+it.detail})
+                    hits.setOnItemClickListener{_,_,i,_->accept(found[i])}
+                }
+                val local=TripPlan.search(towns,term)
+                display(local)
+                if(term.length>=2&&locationQuery(term)==null)input.postDelayed({
+                    if(id==generation&&dialog.isShowing)Directory.worker.execute{
+                        val places=runCatching{Directory.search(applicationContext,term,null)}.getOrDefault(emptyList())
+                        runOnUiThread{if(id==generation&&dialog.isShowing){
+                            display((local.take(15)+places.filterNot{it.mapOnly()}+local).distinct())
+                        }}
+                    }
+                },180)
             }
         })
     }
@@ -237,7 +251,7 @@ class Regional:Activity(),LocationListener{
         }
         val controls=box(false)
         controls.flex(EditText(this).apply{
-            setSingleLine();hint=if(kind=="Routes")"City or highway" else "Name, county or ID";textSize=15f;setText(term)
+            setSingleLine();hint=if(kind=="Routes")"City, highway or WV place" else "Name, county or ID";textSize=15f;setText(term)
             addTextChangedListener(object:android.text.TextWatcher{
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
                 override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
@@ -264,6 +278,13 @@ class Regional:Activity(),LocationListener{
             "Trails"->"USFS motorized trails • check width. For WV see Roads, Access and Reference. For MD see Reference."
             "Access"->"WV operator markers • verify entrance and permits"
             else->"Historical lines only • verify current trail maps and vehicle restrictions before travel"
+        }
+        if(kind=="Routes"&&term.trim().length>=2){
+            val q=term.trim()
+            val first=FieldSearch.search(this,q).firstOrNull()
+            rows.addView(key(first?.let{it.name+" • "+it.detail+"\nShow WV search results"}?:"Search WV map for “$q”"){
+                startActivity(Intent(this,Home::class.java).putExtra("findWV",q).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            })
         }
         rows.addView(label("${hits.size}   /   $help",Style.amber))
         for(a in hits.take(limit)){

@@ -52,7 +52,8 @@ object Directory{
         return rows.sortedBy{origin.distance(it.p)}.take(10)
     }
     fun search(ctx:Context,query:String,origin:Mark?):List<Place>{
-        val parts=query.trim().split(Regex("[^\\p{L}\\p{N}]+")).filter{it.isNotEmpty()}.take(8)
+        val normalized=FieldSearch.clean(query)
+        val parts=normalized.split(Regex("[^\\p{L}\\p{N}]+")).filter{it.isNotEmpty()}.take(8)
         if(parts.isEmpty())return emptyList()
         val key=parts.joinToString(" "){it.lowercase()+"*"}
         val rows=ArrayList<Pair<Double,Place>>()
@@ -65,7 +66,7 @@ object Directory{
                 val p=Mark(c.getInt(4)/1e6,c.getInt(5)/1e6)
                 val text=listOf(city,c.getString(2),k).filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
                 val rank=when{
-                    k in listOf("NPS","River","Stream","Pond","Lake / reservoir") && n.equals(query.trim(),true)->-1
+                    n.equals(normalized,true)->-1
                     first=="walmart" && k in listOf("Supermarket","Department Store")->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
                     n.startsWith(first,true) || k.startsWith(first,true)->2
@@ -74,7 +75,27 @@ object Directory{
                 rows.add((rank*1e6+(origin?.distance(p)?:0.0)) to Place(n,text,p))
             }
         }
-        return rows.sortedBy{it.first}.take(100).map{it.second}
+        val field=runCatching{FieldSearch.search(ctx,query)}.getOrDefault(emptyList())
+        val lakes=field.filter{it.detail.startsWith("Lake • map only")}.map{it.name.lowercase()}.toSet()
+        val matches=rows.sortedBy{it.first}.map{it.second}.filterNot{candidate->
+            if(candidate.name.lowercase() !in lakes||!candidate.detail.endsWith("Lake / reservoir"))false
+            else runCatching{
+                val all=FieldData.sites{ctx.assets.open(it)}
+                FieldData.shapes(2){ctx.assets.open(it)}.any{shape->
+                    val area=all[shape.index]
+                    area.group=="Lake"&&area.title.equals(candidate.name,true)&&shape.contains(candidate.p)
+                }
+            }.getOrDefault(false)
+        }
+        val exact=field.filter{FieldSearch.clean(it.name)==normalized}
+        val matched=matches.filter{it.name.equals(normalized,true)}
+        val top=field.filter{it.name.startsWith(normalized,true)&&normalized.length>=4}
+        val result=ArrayList<Place>()
+        for(p in exact+matched+top+matches.take(60)+field+matches){
+            if(result.size==100)break
+            if(result.none{it.name.equals(p.name,true)&&it.p.distance(p.p)<30})result.add(p)
+        }
+        return result
     }
 }
 fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Place)->Unit){
@@ -218,6 +239,9 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
         true
     }
     results.setOnItemClickListener{_,_,i,_->shown.getOrNull(i)?.let{p->
+        if(p.mapOnly()){
+            mode="";q.setText(p.name);msg.text="Map reference • choose an access point for driving";return@setOnItemClickListener
+        }
         val items=(listOf(p)+recent()).distinctBy{it.p}.take(20)
         history.edit().putString("items",JSONArray(items.map{it.save()}).toString()).apply()
         box.dismiss();choose(p)

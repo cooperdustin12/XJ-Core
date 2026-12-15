@@ -186,7 +186,7 @@ class FieldGuide:Activity(){
     }
     private fun render(){
         results.removeAllViews();scroll.scrollTo(0,0)
-        val words=query.text.toString().trim().lowercase().split(" ")
+        val words=FieldSearch.tokens(query.text.toString())
         fun match(s:String)=words.all{s.contains(it,true)}
         if(category=="Sync"){updates();return}
         if(category=="Log"){journal();return}
@@ -222,7 +222,13 @@ class FieldGuide:Activity(){
         more(hits.size)
     }
     private fun more(n:Int){
-        if(n==0)results.addView(text("No matches. Clear search or try another category."))
+        if(n==0){
+            results.addView(text("No matches in this category."))
+            val q=query.text.toString()
+            if(q.isNotBlank())results.add("Search all WV places"){
+                startActivity(Intent(this,Home::class.java).putExtra("findWV",q).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+        }
         if(n>limit)results.add("Show more"){val y=scroll.scrollY;limit+=25;render();scroll.post{scroll.scrollTo(0,y)}}
     }
     private fun sheet(title:String,fill:LinearLayout.()->Unit){

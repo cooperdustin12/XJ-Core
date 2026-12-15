@@ -344,4 +344,74 @@ public class PinButtonsTest {
         tap("Steps");dialog().dismiss();tap("‹ Back");tap("Saved trips");tap(modal(),"Delete");pressPositive();
         assertFalse(local.exists());
     }
+    @Test public void lakeLookup(){
+        for(String query:new String[]{"Summersville Lake","Where is Summersville Lake?","Summersville Lake, WV"}){
+            java.util.List<Place> matches=Directory.INSTANCE.search(home,query,null);
+            assertEquals("Summersville Lake",matches.get(0).getName());
+            assertTrue(matches.get(0).getDetail().contains("Nicholas County, WV"));
+            assertEquals("Summersville Lake State Park",matches.get(1).getName());
+            assertEquals(4,matches.subList(0,6).stream().filter(p->p.getDetail().startsWith("Boat ramp")).count());
+            assertTrue(matches.get(1).getDetail().contains("36 Park Rd"));
+        }
+    }
+    @Test public void everyFieldTitle() throws Exception {
+        int total=0;
+        try(java.io.BufferedReader rd=new java.io.BufferedReader(new java.io.InputStreamReader(home.getAssets().open("wv/field.psv")))){
+            String line;
+            while((line=rd.readLine())!=null){
+                String[] s=line.split("\\|");
+                Mark point=new Mark(Integer.parseInt(s[3])/1e6,Integer.parseInt(s[4])/1e6,false);
+                assertTrue(s[1],FieldSearch.INSTANCE.search(home,s[1]).stream().anyMatch(p->p.getName().equals(s[1])&&p.getP().distance(point)<1));
+                total++;
+            }
+        }
+        assertEquals(1384,total);
+    }
+    @Test public void lakeFromExplore() throws Exception {
+        home=Robolectric.buildActivity(Home.class,new Intent(home,Home.class).putExtra("findWV","Where is Summersville Lake?")).setup().get();root=home.getWindow().getDecorView();
+        for(int i=0;i<120&&find(root,"1   Summersville Lake")==null;i++){
+            Thread.sleep(30);shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+        }
+        tap("1   Summersville Lake");
+        assertNull(find(root,"Drive"));
+        tap("Summersville Lake: Battle Run");
+        assertNotNull(find(root,"Drive"));
+    }
+    <T extends View> T child(View v,Class<T> cls){
+        if(cls.isInstance(v))return cls.cast(v);
+        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
+            T r=child(g.getChildAt(i),cls);if(r!=null)return r;
+        }
+        return null;
+    }
+    void awaitLakeList(View v) throws Exception {
+        child(v,EditText.class).setText("Where is Summersville Lake?");
+        ListView list=child(v,ListView.class);
+        for(int i=0;i<130&&list.getCount()<5;i++){
+            Thread.sleep(25);shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+        }
+        assertTrue(list.getCount()>=5);
+        boolean battle=false;
+        for(int i=0;i<list.getCount();i++)if(list.getItemAtPosition(i).toString().contains("Battle Run"))battle=true;
+        assertTrue(battle);
+    }
+    @Test public void lakeFromDrive() throws Exception {
+        open(Drive.class);tap("Search");awaitLakeList(modal());
+    }
+    @Test public void lakeFromRegional() throws Exception {
+        open(Regional.class);
+        for(int i=0;i<300&&find(root,"Plan trip")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Plan trip");tap(modal(),"To  ·  Choose point");awaitLakeList(modal());
+    }
+    @Test public void lakeFromFieldGuide() throws Exception {
+        open(FieldGuide.class);
+        for(int i=0;i<200&&find(root,"Show all • Hunting WMAs")==null;i++){
+            Thread.sleep(40);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Fish");child(root,EditText.class).setText("Where is Summersville Lake?");
+        assertNotNull(find(root,"Summersville Lake"));
+        tap("Ramps");assertNotNull(find(root,"Summersville Lake: Battle Run"));
+    }
 }

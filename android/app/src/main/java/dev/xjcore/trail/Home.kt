@@ -360,6 +360,7 @@ class Home:Activity(),LocationListener{
         })
         root.isFocusableInTouchMode=true;root.requestFocus()
         render()
+        intent.getStringExtra("findWV")?.let{query.setText(it.take(120))}
     }
     @Deprecated("Legacy Android back dispatch")
     override fun onBackPressed(){
@@ -372,6 +373,7 @@ class Home:Activity(),LocationListener{
     override fun onNewIntent(intent:Intent){
         super.onNewIntent(intent)
         show("Explore")
+        intent.getStringExtra("findWV")?.let{query.setText(it.take(120))}
     }
     private fun show(s:String){
         hide();section=s;filter="";selected=null;anchor=null
@@ -396,6 +398,11 @@ class Home:Activity(),LocationListener{
     private fun focus(p:Place){
         hide();selected=p;follow=false;manual=true;viewport.center=p.p
         viewport.zoom=.22
+        if(p.detail.startsWith("Lake • map only")){
+            FieldData.sites{assets.open(it)}.firstOrNull{it.group=="Lake"&&it.title==p.name&&it.p==p.p}?.bounds?.let{b->
+                map.fit(listOf(Mark(b[1],b[0]),Mark(b[3],b[2])))
+            }
+        }
         val old=recent()
         hist.edit().putString("items",JSONArray((listOf(p)+old).distinctBy{it.p}.take(20).map{it.save()}).toString()).apply()
         render()
@@ -443,8 +450,15 @@ class Home:Activity(),LocationListener{
             map.pins=listOf(p)
             sheet.addView(label(p.name,21).apply{typeface=Typeface.DEFAULT_BOLD})
             sheet.addView(label(if(p.detail==p.p.coords())p.position() else p.detail+"  ·  "+p.position(),14,soft).apply{setTextIsSelectable(true)})
+            if(p.mapOnly()&&!p.detail.startsWith("Lake • map only"))sheet.addView(label("Map reference • choose a road access point for driving.",14,mint))
+            if(p.detail.startsWith("Lake • map only")){
+                sheet.addView(label("Lake reference point • choose a shore access point for driving.",14,mint))
+                row().flex(action("Find access points",true){selected=null;query.setText(p.name);render()})
+                val nearby=FieldSearch.search(this,p.name).filter{it.detail.startsWith("Boat ramp")||it.detail.startsWith("Fishing access")||it.detail.startsWith("State park")}
+                for(site in nearby)card(site.name,site.detail){focus(site)}
+            }
             row().apply{
-                flex(action("Drive",true){startActivity(Intent(this@Home,Drive::class.java).putExtra("dest",p.save()))})
+                if(!p.mapOnly())flex(action("Drive",true){startActivity(Intent(this@Home,Drive::class.java).putExtra("dest",p.save()))})
                 val key=p.save()
                 flex(action(if(pins.contains(key))"Unsave" else "Save"){
                     if(pins.contains(key))pins.edit().remove(key).apply() else pins.edit().putString(key,key).apply()
@@ -458,7 +472,7 @@ class Home:Activity(),LocationListener{
                 flex(action("Name pin"){namePin(p)})
             }
             row().apply{
-                flex(action("Plan trip"){startActivity(Intent(this@Home,Regional::class.java).putExtra("plan",true).putExtra("to",p.save()))})
+                if(!p.mapOnly())flex(action("Plan trip"){startActivity(Intent(this@Home,Regional::class.java).putExtra("plan",true).putExtra("to",p.save()))})
                 flex(action(if(section=="Explore" && term.isEmpty() && filter.isEmpty())"Close pin" else "Results"){selected=null;render()})
             }
             row().apply{

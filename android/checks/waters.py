@@ -23,5 +23,5 @@ for i in range(3):
         assert not f.read()
         assert (0,'Summersville Lake') in names
         assert (1,'New River Gorge National Park and Preserve') in names
-        assert len([1 for k,name in names if k==2])==3
+        assert len([1 for k,name in names if k==2])==5
 print('Water search and three zoom levels passed')

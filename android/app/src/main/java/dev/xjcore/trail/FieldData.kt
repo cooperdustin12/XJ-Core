@@ -7,7 +7,7 @@ import java.util.*
 import java.util.zip.GZIPInputStream
 import kotlin.math.*
 
-data class FieldSite(val group:String,val title:String,val notes:String,val p:Mark,val url:String)
+data class FieldSite(val group:String,val title:String,val notes:String,val p:Mark,val url:String,val counties:List<String>,val bounds:List<Double>)
 class District(val index:Int,val rings:List<Shape>){
     fun contains(p:Mark):Boolean{
         val x=p.lon*1e6;val y=p.lat*1e6
@@ -23,13 +23,14 @@ class District(val index:Int,val rings:List<Shape>){
     }
 }
 object FieldData{
-    val groups=linkedMapOf("Hunt" to "Hunting WMAs","Ramp" to "Boat ramps","Access" to "Fishing access","Lake" to "Lakes","Trout" to "Trout streams","Gauge" to "USGS gauges","US forest" to "National forests","State forest" to "State forests","Park" to "State parks","Basin" to "Watersheds","Review" to "Other WMAs")
+    val landColors=linkedMapOf("US forest" to 0xff63c994.toInt(),"State forest" to 0xffa6ce54.toInt(),"Park" to 0xff63c8fb.toInt(),"NPS" to 0xffc999ff.toInt(),"Refuge" to 0xff46e1d6.toInt(),"Wild" to 0xffeedb78.toInt(),"Hunt" to 0xffffac55.toInt(),"Review" to 0xfffa9292.toInt())
+    val groups=linkedMapOf("Land" to "WV lands","County" to "County lines","Wild" to "USFS wilderness","Refuge" to "Wildlife refuges","NPS" to "National Park Service","Hunt" to "Hunting WMAs","Ramp" to "Boat ramps","Access" to "Fishing access","Lake" to "Lakes","Trout" to "Trout streams","Gauge" to "USGS gauges","US forest" to "National forests","State forest" to "State forests","Park" to "State parks","Basin" to "Watersheds","Review" to "Other WMAs")
     @Volatile private var loaded:List<FieldSite>?=null
     private val cached=mutableMapOf<Int,List<District>>()
     @Synchronized fun sites(open:(String)->InputStream):List<FieldSite> = loaded?:open("wv/field.psv").bufferedReader().useLines{seq->
         seq.map{line->
             val a=line.split('|')
-            FieldSite(a[0],a[1],a[2],Mark(a[3].toInt()/1e6,a[4].toInt()/1e6),a[5])
+            FieldSite(a[0],a[1],a[2],Mark(a[3].toInt()/1e6,a[4].toInt()/1e6),a[5],a[6].split(",").filter{it.isNotEmpty()},a[7].split(",").map{it.toDouble()})
         }.toList()
     }.also{loaded=it}
     @Synchronized fun shapes(level:Int,open:(String)->InputStream)=cached.getOrPut(level){

@@ -41,13 +41,14 @@ class FieldGuide:Activity(){
     }
     private fun note(t:String)=Toast.makeText(this,t,Toast.LENGTH_LONG).show()
     private fun link(url:String){runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{note("Browser unavailable")}}
-    private fun map(point:Mark?,layer:String){
+    private fun map(point:Mark?,layer:String,bounds:List<Double>?=null){
         layers.edit().putString("field",layer).apply()
         val result=Intent()
+        bounds?.let{result.putExtra("fitLand",it.toDoubleArray())}
         point?.let{result.putExtra("y",it.lat).putExtra("x",it.lon)}
         setResult(RESULT_OK,result);finish()
     }
-    private val tabs=linkedMapOf("Hunt" to "Hunting","Sync" to "Updates","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Land" to "Lands","Basin" to "Watersheds","Log" to "My spots")
+    private val tabs=linkedMapOf("Hunt" to "Hunting","Land" to "Lands","Sync" to "Updates","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Basin" to "Watersheds","Log" to "My spots")
     private fun choose(t:String){
         if(category!=t&&query.text.isNotEmpty() && (t=="Log"||category=="Log"))query.setText("")
         category=t;limit=25;query.visibility=if(t=="Sync")View.GONE else View.VISIBLE
@@ -61,6 +62,7 @@ class FieldGuide:Activity(){
     }
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
+        county=b?.getString("county").orEmpty();designation=b?.getString("type")?:"Land"
         imageKey=b?.getString("photo")
         val root=box().apply{setBackgroundColor(Style.ink);setPadding(px(8),0,px(8),0)}
         root.setOnApplyWindowInsetsListener{v,i->v.setPadding(px(8)+i.systemWindowInsetLeft,i.systemWindowInsetTop,px(8)+i.systemWindowInsetRight,i.systemWindowInsetBottom);i}
@@ -96,7 +98,7 @@ class FieldGuide:Activity(){
         }.start()
     }
     override fun onSaveInstanceState(b:Bundle){
-        b.putString("tab",category);b.putString("term",query.text.toString());b.putString("photo",imageKey);super.onSaveInstanceState(b)
+        b.putString("type",designation);b.putString("county",county);b.putString("tab",category);b.putString("term",query.text.toString());b.putString("photo",imageKey);super.onSaveInstanceState(b)
     }
     private val sync by lazy{FieldSync.prefs(this)}
     private val changed=SharedPreferences.OnSharedPreferenceChangeListener{_,key->
@@ -149,6 +151,39 @@ class FieldGuide:Activity(){
         }
         results.add("Rules and official sources"){rules()}
     }
+    private var county=""
+    private var designation="Land"
+    private fun landControls(){
+        val counties=sites.filter{it.group=="County"}.sortedBy{it.title}
+        val names=listOf("All 55 counties")+counties.map{it.title}
+        val selected=counties.find{it.title==county}
+        val kinds=listOf("Land")+FieldData.landColors.keys
+        val buttons=LinearLayout(this)
+        fun button(t:String,fn:()->Unit){buttons.addView(key(t,false,fn),LinearLayout.LayoutParams(0,-2,1f))}
+        button(selected?.title?:names.first()){
+            AlertDialog.Builder(this).setTitle("Choose county").setItems(names.toTypedArray()){_,i->
+                county=if(i==0)"" else names[i];limit=25;query.setText("");render()
+            }.show()
+        }
+        button(if(designation=="Land")"All types" else FieldData.groups.getValue(designation)){
+            val labels=kinds.map{if(it=="Land")"All types" else FieldData.groups.getValue(it)}
+            AlertDialog.Builder(this).setTitle("Land type").setItems(labels.toTypedArray()){_,i->designation=kinds[i];limit=25;render()}.show()
+        }
+        results.addView(buttons)
+        results.add(if(selected==null)"Map statewide" else "Map "+selected.title){
+            val id=if(selected!=null&&designation=="Land")"Land|"+selected.title else designation
+            map(null,id,selected?.bounds?:listOf(-82.7,37.1,-77.7,40.65))
+        }
+        results.add("Map key & sources"){
+            sheet("WV lands"){
+                for((k,color) in FieldData.landColors)addView(text("●  "+FieldData.groups[k],16,color))
+                addView(text("White lines show county boundaries in All types. The county picker filters the list and frames the map. Adjacent lands remain visible. Search filters the list only. Overlapping designations blend."))
+                addView(text("Census TIGERweb counties • NPS Land Resources • USFS Basic Ownership and Wilderness • USFWS realty • WVDNR. Simplified boundaries can differ near edges. No shading does not establish private ownership."))
+                add("NPS • West Virginia"){link("https://www.nps.gov/state/wv/index.htm")}
+                add("Rules and official sources"){rules()}
+            }
+        }
+    }
     private fun render(){
         results.removeAllViews();scroll.scrollTo(0,0)
         val words=query.text.toString().trim().lowercase().split(" ")
@@ -163,11 +198,12 @@ class FieldGuide:Activity(){
             for(row in hits.take(limit))results.addView(text(row.replace("|","   ·   "),15,Color.WHITE))
             more(hits.size);return
         }
-        val groups=if(category=="Land")listOf("State forest","US forest","Park","Review") else listOf(category)
-        val hits=sites.filter{it.group in groups&&match(it.title+" "+it.notes)}
+        if(category=="Land")landControls()
+        val groups=if(category=="Land"&&designation=="Land")FieldData.landColors.keys.toList() else listOf(if(category=="Land")designation else category)
+        val hits=sites.filter{it.group in groups&&(category!="Land"||county.isEmpty()||county.removeSuffix(" County") in it.counties)&&match(it.title+" "+it.notes+" "+it.counties.joinToString(" ")+" "+FieldData.groups[it.group])}
         results.addView(text(when(category){
             "Hunt"->"Listed game opportunities only. Boundaries include exclusions and leases. Verify current rules, posted closures and access before hunting."
-            "Land"->"Context only. State parks, forests and unverified WMAs are separate from listed hunting opportunities."
+            "Land"->"Planning boundaries only • verify public access and closures."
             "Gauge"->"Stage is height above a station datum, not water depth. Tap for flow and temperature where reported. Check Updates to refresh."
             "Trout"->"Includes regulated waters. Check Stocking for dated reports. A mapped reach does not confirm stocking or public entry."
             else->"Map references only. Check conditions, signs and current regulations."
@@ -179,6 +215,7 @@ class FieldGuide:Activity(){
             val range=if(a in local)"Boundary overlaps point" else String.format(Locale.US,"%.1f mi to reference",origin.distance(a.p)/1609.344)
             row.background=Style.panel(resources.displayMetrics.density)
             row.addView(text(a.title,17,Color.WHITE));row.addView(text("${FieldData.groups[a.group]}   /   $range",13,Style.amber))
+            if(category=="Land")row.addView(text(a.counties.joinToString(", "),13,FieldData.landColors.getValue(a.group)))
             row.addView(text(a.notes));row.setOnClickListener{detail(a)};row.isFocusable=true
             results.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=px(6)})
         }
@@ -195,7 +232,8 @@ class FieldGuide:Activity(){
     private fun detail(a:FieldSite)=sheet(a.title){
         addView(text(a.notes+"\n"+a.p.coords()))
         addView(text("Approximate reference only. Check current access and restrictions.",14,Style.amber))
-        add("Show on map"){map(a.p,a.group)}
+        add("Show on map"){if(a.group in FieldData.landColors||a.group=="County")map(null,if(a.group=="County")"Land|"+a.title else a.group,a.bounds) else map(a.p,a.group)}
+        if(a.group=="NPS")add("Official NPS page"){link(a.url)}
         if(a.group=="Gauge"){
             addView(text(FieldSync.gauge(this@FieldGuide,a.url),15,Color.WHITE))
             addView(text("Snapshots only. Stage is not depth. These readings cannot establish swimming safety. Check local advisories, closures and conditions.",14,Style.amber))

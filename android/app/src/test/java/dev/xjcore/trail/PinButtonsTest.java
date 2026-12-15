@@ -252,4 +252,23 @@ public class PinButtonsTest {
             assertTrue(count>0);
         }
     }
+    @Test public void statewidePicker() throws Exception {
+        FieldGuide a=open(FieldGuide.class);
+        tap("Lands");
+        for(int i=0;i<200&&find(root,"Map statewide")==null;i++){
+            Thread.sleep(50);shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        tap("Map key & sources");dialog().dismiss();
+        tap("All 55 counties");
+        ListView list=((AlertDialog)dialog()).getListView();
+        assertEquals(56,list.getCount());
+        int j=1;
+        while(j<56&&!"Tucker County".equals(list.getItemAtPosition(j)))j++;
+        assertTrue(j<56);list.performItemClick(null,j,j);
+        assertNotNull(find(root,"Dolly Sods Wilderness"));
+        assertNotNull(find(root,"Canaan Valley National Wildlife Refuge"));
+        tap("Map Tucker County");
+        assertEquals("Land|Tucker County",a.getSharedPreferences("outdoorLayers",0).getString("field",""));
+        assertEquals(4,shadowOf(a).getResultIntent().getDoubleArrayExtra("fitLand").length);
+    }
 }

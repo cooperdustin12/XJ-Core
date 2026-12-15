@@ -35,8 +35,14 @@ class WestVirginia(private val assets:AssetManager){
             }}.getOrDefault(emptyList())
             val extra=if(desired.isEmpty())null else runCatching{
                 val all=FieldData.sites{assets.open(it)}
-                val polygons=if(desired in listOf("Ramp","Gauge","Access"))emptyList() else FieldData.shapes(level){assets.open(it)}.filter{all[it.index].group==desired}
-                FieldLayer(desired,all.filter{it.group==desired},polygons)
+                val key=desired.substringBefore('|')
+                val county=desired.substringAfter('|',"")
+                val polygons=if(desired in listOf("Ramp","Gauge","Access"))emptyList() else FieldData.shapes(level){assets.open(it)}.filter{
+                    val a=all[it.index]
+                    if(key=="Land")a.group in FieldData.landColors || a.group=="County" && (county.isEmpty()||a.title==county)
+                    else a.group==key
+                }.let{if(key=="Land")it.sortedBy{area->FieldData.landColors.keys.indexOf(all[area.index].group).let{if(it<0)99 else it}} else it}
+                FieldLayer(desired,all,polygons)
             }.getOrNull()
             val result=runCatching{
                 val shapes=ArrayList<Shape>()

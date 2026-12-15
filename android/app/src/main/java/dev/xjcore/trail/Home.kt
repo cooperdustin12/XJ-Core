@@ -151,6 +151,7 @@ class Home:Activity(),LocationListener{
         item("Trail library","Manage recordings and import GPX"){open(TrailLibrary::class.java)}
         item("Drive","Plan a route with offline road guidance"){open(Drive::class.java)}
         item("Emergency","Location and SOS tools"){rescue()}
+        item("WV lands","55 counties • parks, forests, refuges and WMAs"){fieldGuide("Land")}
         item("All West Virginia","Reset the map to statewide coverage"){
             show("Explore");manual=true;follow=false;viewport.center=Mark(38.65,-80.55)
             viewport.zoom=.00072;updateStatus();map.invalidate()
@@ -274,11 +275,11 @@ class Home:Activity(),LocationListener{
         val layers=action("Layers"){
             val prefs=getSharedPreferences("outdoorLayers",0)
             val keys=listOf("water","neri","other")
-            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS areas • Gauley, Bluestone, Harpers Ferry")
+            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV")
             val selectedLayers=BooleanArray(3){prefs.getBoolean(keys[it],it==0)}
             AlertDialog.Builder(this).setTitle("Map layers")
                 .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
-                .setNeutralButton("Field guide"){_,_->fieldGuide()}
+                .setNeutralButton("WV lands"){_,_->fieldGuide("Land")}
                 .setView(label("NPS boundaries are approximate. Check access and fishing rules separately. Water names appear as you zoom in.",13,soft))
                 .setNegativeButton("Cancel",null).setPositiveButton("Apply"){_,_->
                     prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
@@ -795,7 +796,11 @@ class Home:Activity(),LocationListener{
                     else->.17
                 }
             }
-            show("Explore");return
+            show("Explore")
+            data?.getDoubleArrayExtra("fitLand")?.let{b->
+                map.post{map.fit(listOf(Mark(b[1],b[0]),Mark(b[3],b[2])));updateStatus()}
+            }
+            return
         }
         if(request!=107)return
         val ride=File(filesDir,pendingZip?:return)

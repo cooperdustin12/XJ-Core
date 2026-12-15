@@ -38,3 +38,79 @@ Open Field guide → Updates. Daily checks default to on and use any connected n
 - These checks do not update regulations, access boundaries, closures, swimming advisories or bacterial sampling. Always check local current conditions.
 
 For optional API 35 fixture tests set the JVM property wv.samples to the filename prefix of raw agency responses suffixed 00065, 00060, 00010, news and stock. Device test by refreshing on Wi-Fi, reopening offline, checking saved timestamps, disabling and enabling daily checks and verifying an Android scheduled run after reconnecting.
+
+## 0.11.0 • WV lands
+
+Menu → WV lands → Map statewide. The county selector filters the list by polygon overlap and frames the selected county. Adjacent areas remain visible. All types combines eight classes. Its county lines show all counties or the selected county. Use a single designation to inspect overlaps. Search filters rows only. The original NPS switches now cover six units. The park and preserve boundary stays combined.
+
+Run tools/field.py after tools/waters.py. Retain the 0.10.8 inputs and add the GeoJSON files below, in EPSG 4326. Federal boundaries are clipped to the union of 55 counties. Intersection areas below 1e-8 square degrees are omitted from the county index. Border slivers may occur. These generalized polygons cannot identify a trail alignment, legal access, closure or ownership at a point.
+
+- counties from https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query with STATE='54', NAME and maxAllowableOffset 0.0001
+- nps from [NPS Land Resources](https://www.arcgis.com/home/item.html?id=a2848257cf5541338bab9b656440bd0c) layer 2. Use APPA, BLUE, CHOH, GARI, HAFE and NERI.
+- wild from https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0/query with maxAllowableOffset 0.0001. Exclude the Peters Mountain VA border artifact.
+- fws from https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer/0/query with maxAllowableOffset 0.00005. Only NWR ownership polygons. Excludes easements.
+- Use the same envelope as forests for wild and fws. Combine both Camp Creek State Park parcels. [Panther State Forest](https://wvstateparks.com/parks/panther-state-forest/) is grouped with forests.
+
+The union of the six NPS administrative boundaries intersected with the TIGERweb county union, measured in EPSG 5070, is approximately 0.59% of the state footprint including water. This is a map estimate, not a land ownership statistic.
+
+### County coverage audit
+
+Counts of intersecting indexed units, including overlaps. A zero indicates no polygon in this snapshot. Do not infer absence of public land. WMAs include four review records statewide. Multi-county areas appear in multiple rows.
+
+| County | NPS | USFS forests | Wilderness | Refuges | State parks | State forests | WMAs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Barbour | 0 | 1 | 0 | 0 | 1 | 0 | 3 |
+| Berkeley | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Boone | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| Braxton | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| Brooke | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| Cabell | 0 | 0 | 0 | 0 | 1 | 0 | 3 |
+| Calhoun | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| Clay | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Doddridge | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| Fayette | 2 | 0 | 0 | 0 | 2 | 0 | 2 |
+| Gilmer | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
+| Grant | 0 | 1 | 1 | 1 | 1 | 0 | 1 |
+| Greenbrier | 0 | 2 | 2 | 0 | 1 | 2 | 3 |
+| Hampshire | 0 | 1 | 0 | 0 | 1 | 0 | 8 |
+| Hancock | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
+| Hardy | 0 | 1 | 0 | 0 | 1 | 0 | 7 |
+| Harrison | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
+| Jackson | 0 | 0 | 0 | 1 | 0 | 0 | 7 |
+| Jefferson | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Kanawha | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| Lewis | 0 | 0 | 0 | 0 | 1 | 0 | 3 |
+| Lincoln | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| Logan | 0 | 0 | 0 | 0 | 1 | 0 | 4 |
+| Marion | 0 | 0 | 0 | 0 | 2 | 0 | 1 |
+| Marshall | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| Mason | 0 | 0 | 0 | 1 | 1 | 0 | 4 |
+| McDowell | 0 | 0 | 0 | 0 | 0 | 1 | 3 |
+| Mercer | 1 | 0 | 0 | 0 | 3 | 1 | 2 |
+| Mineral | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Mingo | 0 | 0 | 0 | 0 | 0 | 1 | 4 |
+| Monongalia | 0 | 0 | 0 | 0 | 0 | 1 | 3 |
+| Monroe | 1 | 1 | 1 | 0 | 1 | 0 | 5 |
+| Morgan | 1 | 0 | 0 | 0 | 2 | 0 | 3 |
+| Nicholas | 1 | 1 | 0 | 0 | 2 | 0 | 2 |
+| Ohio | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| Pendleton | 0 | 2 | 1 | 0 | 0 | 0 | 4 |
+| Pleasants | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| Pocahontas | 0 | 2 | 3 | 0 | 4 | 2 | 10 |
+| Preston | 0 | 1 | 0 | 0 | 1 | 1 | 5 |
+| Putnam | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Raleigh | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Randolph | 0 | 1 | 5 | 0 | 0 | 1 | 13 |
+| Ritchie | 0 | 0 | 0 | 0 | 1 | 0 | 4 |
+| Roane | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| Summers | 2 | 0 | 0 | 0 | 2 | 0 | 1 |
+| Taylor | 0 | 0 | 0 | 0 | 2 | 0 | 2 |
+| Tucker | 0 | 1 | 2 | 1 | 3 | 0 | 4 |
+| Tyler | 0 | 0 | 0 | 1 | 0 | 0 | 4 |
+| Upshur | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
+| Wayne | 0 | 0 | 0 | 0 | 1 | 1 | 2 |
+| Webster | 0 | 1 | 1 | 0 | 1 | 0 | 4 |
+| Wetzel | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| Wirt | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
+| Wood | 0 | 0 | 0 | 1 | 1 | 0 | 2 |
+| Wyoming | 0 | 0 | 0 | 0 | 1 | 0 | 2 |

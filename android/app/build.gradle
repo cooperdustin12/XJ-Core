@@ -3,6 +3,7 @@ plugins {
  id 'org.jetbrains.kotlin.android' version '2.1.20'
 }
 android {
+ testOptions { unitTests.includeAndroidResources = true }
  androidResources { noCompress += ["mp3"] }
  namespace 'dev.xjcore.trail'
  compileSdk 35
@@ -10,8 +11,8 @@ android {
   applicationId = project.hasProperty('sideBySide') ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 33
-  versionName '0.10.4'
+  versionCode 34
+  versionName '0.10.5'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -30,3 +31,7 @@ tasks.named('preBuild').configure {
  }
 }
 dependencies { implementation 'com.google.zxing:core:3.5.3' }
+dependencies {
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.robolectric:robolectric:4.14.1'
+}

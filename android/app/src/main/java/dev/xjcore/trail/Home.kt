@@ -65,7 +65,7 @@ class Home:Activity(),LocationListener{
         setPadding(dp(10),dp(4),dp(10),dp(4))
     }
     private fun action(s:String,highlight:Boolean=false,fn:()->Unit)=label(s,14,if(highlight)ink else Color.WHITE).apply{
-        gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;minHeight=dp(46);minWidth=dp(46)
+        gravity=Gravity.CENTER;typeface=Typeface.DEFAULT_BOLD;minHeight=dp(48);minWidth=dp(48)
         background=Style.panel(resources.displayMetrics.density,if(highlight)mint else slate);isFocusable=true;setOnClickListener{fn()}
     }
     private fun LinearLayout.flex(v:View){addView(v,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(2),0,dp(2),0)})}
@@ -354,6 +354,22 @@ class Home:Activity(),LocationListener{
         hide();section=s;filter="";selected=null;anchor=null
         ignore=true;query.setText("");ignore=false;render()
     }
+    private fun namePin(p:Place){
+        val input=EditText(this).apply{
+            setSingleLine();filters=arrayOf(InputFilter.LengthFilter(64))
+            setText(p.name);selectAll()
+        }
+        val dialog=AlertDialog.Builder(this).setTitle("Name and save pin").setView(input)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",null).show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+            val name=input.text.toString().trim()
+            if(name.isEmpty()){input.error="Enter a name";return@setOnClickListener}
+            val renamed=p.copy(name=name)
+            val key=renamed.save()
+            pins.edit().remove(p.save()).putString(key,key).apply()
+            dialog.dismiss();focus(renamed)
+        }
+    }
     private fun focus(p:Place){
         hide();selected=p;follow=false;manual=true;viewport.center=p.p
         viewport.zoom=.22
@@ -403,7 +419,7 @@ class Home:Activity(),LocationListener{
         if(p!=null){
             map.pins=listOf(p)
             sheet.addView(label(p.name,21).apply{typeface=Typeface.DEFAULT_BOLD})
-            sheet.addView(label(p.detail,14,soft))
+            sheet.addView(label(if(p.detail==p.p.coords())p.position() else p.detail+"  ·  "+p.position(),14,soft).apply{setTextIsSelectable(true)})
             row().apply{
                 flex(action("Drive",true){startActivity(Intent(this@Home,Drive::class.java).putExtra("dest",p.save()))})
                 val key=p.save()
@@ -411,7 +427,15 @@ class Home:Activity(),LocationListener{
                     if(pins.contains(key))pins.edit().remove(key).apply() else pins.edit().putString(key,key).apply()
                     render()
                 })
-                flex(action("Results"){selected=null;render()})
+                flex(action("Share"){sharePin(p)})
+            }
+            row().apply{
+                flex(action("Copy"){copyPin(p)})
+                flex(action("Show QR"){pinQR(p)})
+                flex(action("Name pin"){namePin(p)})
+            }
+            row().apply{
+                flex(action(if(section=="Explore" && term.isEmpty() && filter.isEmpty())"Close pin" else "Results"){selected=null;render()})
             }
             sheet.addView(label("Around this pin",14,mint))
             chips(listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging")){near(it,p.p)}

@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         switcher.addView(pageHeader("Instruments"),0)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   DIAGNOSTICS     •     0.10.4      +      OFFLINE",14,mint)
+        left.label("XJ   /   DIAGNOSTICS     •     0.10.5      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)

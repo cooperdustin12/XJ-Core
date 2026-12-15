@@ -39,6 +39,7 @@ class Drive:Activity(),LocationListener{
     private lateinit var summary:TextView
     private lateinit var note:TextView
     private lateinit var from:Button
+    private lateinit var share:Button
     private lateinit var save:Button
     private lateinit var route:Button
     private lateinit var go:Button
@@ -65,8 +66,9 @@ class Drive:Activity(),LocationListener{
         root.addView(pageHeader("Drive"))
         root.bar().apply{
             button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
-            button("Search",2f){pickPlace({live()},"Destination",origin){select(it)}}
+            button("Search",1.4f){pickPlace({live()},"Destination",origin){select(it)}}
             button("GPS"){tracking=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
+            share=button("Share"){dest?.let{pinOptions(it)}}
             save=button("Save"){dest?.let{p->
                 val key=p.save()
                 if(prefs.contains(key))prefs.edit().remove(key).apply() else prefs.edit().putString(key,key).apply()
@@ -94,6 +96,7 @@ class Drive:Activity(),LocationListener{
                 val p=at(e.x,e.y)
                 val field=EditText(this@Drive).apply{hint="Name this pin";setSingleLine()}
                 AlertDialog.Builder(this@Drive).setTitle("Dropped pin").setView(field).setPositiveButton("Destination"){_,_->select(Place(field.text.toString().ifBlank{"Dropped pin"},"Custom pin",p))}
+                    .setNeutralButton("Share"){_,_->pinOptions(Place(field.text.toString().ifBlank{"Dropped pin"},"Custom pin",p))}
                     .setNegativeButton("Set start"){_,_->setStart(Place("Pinned start","Custom pin",p))}.show()
             }
         })
@@ -133,6 +136,7 @@ class Drive:Activity(),LocationListener{
     private fun setStart(p:Place?){origin=p;cancel();note.text="From ${p?.name?:"GPS"} • select Plan"}
     private fun refresh(){
         from.text=if(origin==null)"From GPS" else "From pin"
+        share.isEnabled=dest!=null
         save.isEnabled=dest!=null;save.text=if(dest?.let{prefs.contains(it.save())}==true)"Unsave" else "Save"
         route.text=if(pending)"Working…" else if(trip==null)"Plan" else "Overview"
         route.isEnabled=dest!=null&&!pending

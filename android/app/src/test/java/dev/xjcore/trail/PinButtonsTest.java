@@ -1,0 +1,161 @@
+package dev.xjcore.trail;
+import android.app.*;
+import android.content.*;
+import android.view.*;
+import android.widget.*;
+import android.graphics.drawable.BitmapDrawable;
+import com.google.zxing.*;
+import com.google.zxing.common.HybridBinarizer;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35)
+public class PinButtonsTest {
+    Home home;
+    View root;
+    @Before public void setup(){
+        RuntimeEnvironment.getApplication().getSharedPreferences("terrainDisplay",0).edit().putBoolean("enabled",false).commit();
+        home=Robolectric.buildActivity(Home.class).setup().get();
+        root=home.getWindow().getDecorView();
+    }
+    View find(View v,String s){
+        if(s.equals(v.getContentDescription()))return v;
+        if(v instanceof TextView t && t.getText().toString().equals(s))return v;
+        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){
+            View result=find(g.getChildAt(i),s);
+            if(result!=null)return result;
+        }
+        return null;
+    }
+    void tap(View v,String s){
+        View item=find(v,s);
+        assertNotNull(s,item);
+        while(!item.isClickable())item=(View)item.getParent();
+        assertTrue(s,item.isEnabled()&&item.performClick());
+    }
+    void tap(String s){tap(root,s);}
+    Dialog dialog(){return ShadowDialog.getLatestDialog();}
+    View modal(){return dialog().getWindow().getDecorView();}
+    Intent next(){return shadowOf((Activity)home).getNextStartedActivity();}
+    @Test public void shareAndDrive() throws Exception {
+        tap("+");tap("−");tap("Drop pin");tap("Share");
+        Intent chooser=next();
+        assertEquals(Intent.ACTION_CHOOSER,chooser.getAction());
+        Intent send=chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals(Intent.ACTION_SEND,send.getAction());
+        String text=send.getStringExtra(Intent.EXTRA_TEXT);
+        assertTrue(text.contains("38.650000, -80.550000"));
+        tap("Copy");
+        assertEquals("38.650000, -80.550000",home.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString());
+        tap("Show QR");
+        ImageView image=(ImageView)((ViewGroup)modal().findViewById(android.R.id.custom)).getChildAt(0);
+        int[] pixels=new int[512*512];
+        ((BitmapDrawable)image.getDrawable()).getBitmap().getPixels(pixels,0,512,0,0,512,512);
+        String decoded=new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(512,512,pixels)))).getText();
+        assertTrue(decoded.endsWith("38.650000%2C-80.550000")&&text.endsWith(decoded));
+        dialog().dismiss();tap("Save");tap("Unsave");tap("Name pin");
+        EditText input=(EditText)((ViewGroup)modal().findViewById(android.R.id.custom)).getChildAt(0);
+        input.setText("Camp");((AlertDialog)dialog()).getButton(-1).performClick();
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        tap("Close pin");tap("Saved");tap("1   Camp");tap("Drive");
+        Intent toDrive=next();
+        assertTrue(toDrive.getStringExtra("dest").contains("Camp"));
+        Drive drive=Robolectric.buildActivity(Drive.class,toDrive).setup().get();
+        tap(drive.getWindow().getDecorView(),"Share");
+        AlertDialog options=(AlertDialog)dialog();
+        options.getListView().performItemClick(null,0,0);
+        Intent second=shadowOf((Activity)drive).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT);
+        assertTrue(second.getStringExtra(Intent.EXTRA_TEXT).endsWith(decoded));
+    }
+    @Test public void menus(){
+        String[] labels={"Dashboard","Live telemetry","Instruments","Diagnostics","Vehicle intelligence","Export diagnostics","Explore","Saved places","Trails","Trail library","Drive","Emergency","All West Virginia","Radio guide","Internet music","Offline music"};
+        String[] targets={"MainActivity",null,"Instruments","MainActivity","Vehicle",null,null,null,null,"TrailLibrary","Drive","Rescue",null,null,"Music","Campfire"};
+        for(int i=0;i<labels.length;i++){
+            tap("Menu");Dialog menu=dialog();tap(modal(),labels[i]);assertFalse(labels[i],menu.isShowing());
+            if(targets[i]!=null)assertEquals("dev.xjcore.trail."+targets[i],next().getComponent().getClassName());
+            if(dialog().isShowing())dialog().dismiss();
+        }
+        tap("Menu");tap(modal(),"About");tap(modal(),"Copy version details");dialog().dismiss();
+        tap("Explore");tap("Nearby");dialog().dismiss();
+        tap("Trails");tap("Plan route");tap("Add here");tap("Undo");tap("Exit");
+        tap("Radio");
+        for(String name:"GMRS Inputs FRS CB HAM Aviation NOAA MURS All WV Starred".split(" "))tap(name);
+        tap("Live");tap("Dashboard · HUD");assertTrue(next().getComponent().getClassName().endsWith("MainActivity"));
+    }
+    <T extends Activity> T open(Class<T> cls){
+        T a=Robolectric.buildActivity(cls).setup().get();
+        root=a.getWindow().getDecorView();
+        return a;
+    }
+    @Test public void instruments(){
+        open(Instruments.class);
+        for(String s:new String[]{"Sky","System","Hardware","Motion","Zero tilt here","Set elevation reference","Clear both references"})tap(s);
+    }
+    @Test public void radio(){
+        open(Radio.class);
+        for(String s:"GMRS Inputs FRS CB HAM Aviation NOAA MURS All WV Starred Notes Clear".split(" "))tap(s);
+    }
+    @Test public void audio(){
+        open(Campfire.class);tap("My music");tap("Campfire");tap("Credits");dialog().dismiss();
+        Music music=open(Music.class);
+        for(String s:new String[]{"Stars","Recent","World","Low data","Reset","Offline music","Radio guide"})tap(s);
+        assertTrue(shadowOf((Activity)music).getNextStartedActivity().getComponent().getClassName().endsWith(".Radio"));
+    }
+    @Test public void trails(){
+        TrailLibrary trails=open(TrailLibrary.class);
+        tap("+");tap("−");tap("All WV");tap("Map info");dialog().dismiss();
+        tap("Import GPX");assertEquals(Intent.ACTION_OPEN_DOCUMENT,shadowOf((Activity)trails).getNextStartedActivity().getAction());
+        tap("SOS");assertTrue(shadowOf((Activity)trails).getNextStartedActivity().getComponent().getClassName().endsWith(".Rescue"));
+    }
+    @Test public void driveEmpty(){
+        open(Drive.class);
+        for(String s:new String[]{"Share","Save","Plan","Guide","Steps"})assertFalse(s,find(root,s).isEnabled());
+        tap("From GPS");dialog().dismiss();tap("Search");dialog().dismiss();
+    }
+    @Test public void locationUnavailable(){
+        open(Rescue.class);
+        for(String s:new String[]{"Share","Show QR","SMS draft","View fix"})assertFalse(s,find(root,s).isEnabled());
+    }
+    void hold(Activity a,String field) throws Exception{
+        var f=a.getClass().getDeclaredField(field);f.setAccessible(true);
+        View v=(View)f.get(a);
+        long time=android.os.SystemClock.uptimeMillis();
+        v.onTouchEvent(MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,v.getWidth()/2f,v.getHeight()/2f,0));
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(750,java.util.concurrent.TimeUnit.MILLISECONDS);
+        v.onTouchEvent(MotionEvent.obtain(time,time+750,MotionEvent.ACTION_UP,v.getWidth()/2f,v.getHeight()/2f,0));
+    }
+    @Test public void longPress() throws Exception {
+        hold(home,"map");tap("Share");
+        assertEquals(Intent.ACTION_CHOOSER,next().getAction());
+        Drive drive=open(Drive.class);hold(drive,"board");
+        ((AlertDialog)dialog()).getButton(-3).performClick();
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        AlertDialog options=(AlertDialog)dialog();
+        options.getListView().performItemClick(null,0,0);
+        assertEquals(Intent.ACTION_CHOOSER,shadowOf((Activity)drive).getNextStartedActivity().getAction());
+    }
+    @Test public void vehicle(){
+        Vehicle vehicle=open(Vehicle.class);
+        tap("Mount   /   Console   •   6 cylinders");
+        ((AlertDialog)dialog()).getListView().performItemClick(null,1,1);
+        tap("Four-stroke cylinder count");
+        ((AlertDialog)dialog()).getListView().performItemClick(null,4,4);
+        assertNotNull(find(root,"Mount   /   Dashboard   •   8 cylinders"));
+        tap("Save engine-off baseline");
+        assertFalse(vehicle.getSharedPreferences("vibration",0).contains("base1"));
+    }
+    @Test public void dashboard(){
+        MainActivity a=open(MainActivity.class);
+        tap("Diag");tap("HUD");
+        for(String s:new String[]{"Trails","Drive","Radio","SOS"}){
+            tap(s);
+            assertNotNull(shadowOf((Activity)a).getNextStartedActivity().getComponent());
+        }
+    }
+}

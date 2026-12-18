@@ -38,7 +38,7 @@ fun diagnosticArchive(output:OutputStream,ride:File,hardware:String,system:Strin
     }
     val expected=listOf("accel_m_s2","gyro_rad_s","linear_m_s2","gravity_m_s2","magnetic_uT","pressure_hPa","gnss_counts","fix_quality")
     val report=buildString{
-        appendLine("XJ Drive • single-session diagnostics • 0.11.5")
+        appendLine("XJ Drive • single-session diagnostics • 0.11.6")
         appendLine("Recording: ${ride.nameWithoutExtension} • motion format $version")
         appendLine("Session start UTC: ${start?:fixes.firstOrNull()?.let{Instant.ofEpochMilli(it.t)}?:"Unavailable"}")
         if(last>=first)appendLine("Elapsed event span (seconds): ${(last-first)/1e9}")

@@ -481,4 +481,27 @@ public class PinButtonsTest {
         tap("Review measurements");
         assertNotNull(find(modal(),"RPM"));
     }
+    @Test public void offlineCatalog() throws Exception {
+        Directory d=Directory.INSTANCE;
+        Mark origin=new Mark(38.35,-81.63,false);
+        assertEquals(26,d.getCategories().size());
+        for(String category:d.getCategories()){
+            java.util.List<Place> hits=d.nearby(home,category,origin,false);
+            assertFalse(category,hits.isEmpty());
+            for(int i=1;i<hits.size();i++)assertTrue(category,origin.distance(hits.get(i-1).getP())<=origin.distance(hits.get(i).getP()));
+        }
+        assertTrue(d.search(home,"pizza Charleston",origin).stream().anyMatch(p->d.info(home,p).contains("Phone")));
+        assertTrue(d.search(home,"Summersville Lake",origin).get(0).getDetail().startsWith("Lake • map only"));
+        assertTrue(d.search(home,"parks",origin).size()>0);
+        assertFalse(d.search(home,"gas stations near me",origin).isEmpty());
+        assertFalse(d.search(home,"restaurants in Charleston",origin).isEmpty());
+        assertFalse(d.nearby(home,"Hospital",origin,true).isEmpty());
+    }
+    @Test public void layerSettings(){
+        tap("Layers");
+        android.widget.ListView list=((AlertDialog)dialog()).getListView();
+        assertEquals(6,list.getCount());
+        assertTrue(list.isItemChecked(3));
+        assertTrue(list.isItemChecked(4));assertTrue(list.isItemChecked(5));assertFalse(list.isItemChecked(1));
+    }
 }

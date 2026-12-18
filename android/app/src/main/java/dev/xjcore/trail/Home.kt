@@ -188,6 +188,12 @@ class Home:Activity(),LocationListener{
             addView(label("DEVICE SOFTWARE",12,soft))
             addView(label(summary.substringAfterLast('\n')))
             addView(label("Copy includes only the app name, version, build, package and Android version.",13,soft))
+            addView(action("Offline map sources"){
+                AlertDialog.Builder(this@Home).setTitle("WV offline atlas").setMessage("© OpenStreetMap contributors · ODbL 1.0\nUSGS Geographic Names · Census counties\nOverture Maps Foundation · 2026-12-16 places with selected records and simplified categories. Sources include Meta, Microsoft, Foursquare and other contributors.\n\nBusiness details may change. Check access and posted hours. Points can mark building centers or landscape features.").setPositiveButton("Close",null).setNeutralButton("Licenses"){_,_->
+                    val terms=listOf("Atlas-CDLA.txt","Atlas-Apache.txt").joinToString("\n"){assets.open(it).bufferedReader().use{r->r.readText()}}
+                    AlertDialog.Builder(this@Home).setMessage(terms).setPositiveButton("Close",null).show()
+                }.show()
+            })
             addView(action("Copy version details",true){
                 getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("XJ Drive",summary))
                 if(Build.VERSION.SDK_INT<33)Toast.makeText(this@Home,"Version details copied",Toast.LENGTH_SHORT).show()
@@ -277,10 +283,10 @@ class Home:Activity(),LocationListener{
         }
         val layers=action("Layers"){
             val prefs=getSharedPreferences("outdoorLayers",0)
-            val keys=listOf("water","neri","other")
-            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV")
-            val selectedLayers=BooleanArray(3){prefs.getBoolean(keys[it],it==0)}
-            AlertDialog.Builder(this).setTitle("Map layers")
+            val keys=listOf("water","neri","other","venues","landuse","geo")
+            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV","Places · food, parks, services","Land use · parks, fields, parking","Landforms · ridges, gaps, valleys")
+            val selectedLayers=BooleanArray(keys.size){prefs.getBoolean(keys[it],it==0||it>=3)}
+            val layerDialog=AlertDialog.Builder(this).setTitle("Map layers")
                 .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
                 .setNeutralButton("WV lands"){_,_->fieldGuide("Land")}
                 .setView(label("NPS boundaries are approximate. Check access and fishing rules separately. Water names appear as you zoom in.",13,soft))
@@ -288,6 +294,7 @@ class Home:Activity(),LocationListener{
                     prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
                     map.invalidate()
                 }.show()
+            selectedLayers.forEachIndexed{i,on->layerDialog.listView.setItemChecked(i,on)}
         }
         frame.addView(box(false).apply{addView(layer);addView(areas);addView(layers)},FrameLayout.LayoutParams(-2,-2,Gravity.START or Gravity.TOP).apply{leftMargin=dp(6);topMargin=dp(6)})
         val controls=box().apply{
@@ -452,6 +459,19 @@ class Home:Activity(),LocationListener{
             map.pins=listOf(p)
             sheet.addView(label(p.name,21).apply{typeface=Typeface.DEFAULT_BOLD})
             sheet.addView(label(if(p.detail==p.p.coords())p.position() else p.detail+"  ·  "+p.position(),14,soft).apply{setTextIsSelectable(true)})
+            val infoButton=action("Place details"){
+                Directory.worker.execute{
+                    val details=runCatching{Directory.info(applicationContext,p)}.getOrDefault("")
+                    runOnUiThread{
+                        if(!isDestroyed&&!isFinishing&&selected==p){
+                            val message=p.detail+"\n"+p.p.coords()+"\n\n"+details.ifEmpty{"No additional listing details."}+"\n\nOffline snapshot • check hours and access."
+                            val content=label(message,16).apply{setTextIsSelectable(true);setPadding(dp(20),dp(12),dp(20),dp(16))}
+                            AlertDialog.Builder(this@Home).setTitle(p.name).setView(ScrollView(this@Home).apply{addView(content)}).setPositiveButton("Close",null).show()
+                        }
+                    }
+                }
+            }
+            if(!p.detail.startsWith("Lake • map only")&&p.detail!=p.p.coords())sheet.addView(infoButton)
             if(p.detail.startsWith("Hiking trail •"))row().flex(action("View hiking map",true){
                 val line=Hiking.lines(this@Home).find{Hiking.place(it)==p}
                 startActivity(Intent(this@Home,Regional::class.java).putExtra("hike",line?.flags.orEmpty()))
@@ -541,7 +561,7 @@ class Home:Activity(),LocationListener{
         }
         if(filter.isNotEmpty())row().flex(action("Change category"){nearbyMenu()})
         val ref=anchor?:reference()
-        val category=filter
+        val category=filter.ifBlank{Directory.category(term).orEmpty()}
         val caption=label(if(category.isBlank())"Searching offline…" else "$category • calculating direct distances…",13,soft)
         sheet.addView(caption)
         if(category.isNotBlank())row().flex(action("Search this area"){near(category,viewport.center)})
@@ -553,13 +573,13 @@ class Home:Activity(),LocationListener{
             runOnUiThread{
                 if(id!=ticket||isDestroyed)return@runOnUiThread
                 val items=res.getOrDefault(emptyList())
-                caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${ref.coords()}"
+                caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${if(ref==live()?.p)"GPS" else "map reference"} · ${ref.coords()}"
                 results(items,ref,category.isNotEmpty())
             }
         }
     }
     private fun nearbyMenu(){
-        val categories=listOf("Fuel","Food","Hospital","Pharmacy","Camping","Charging","Police","Fire Station","Drinking Water","Shelter")
+        val categories=Directory.categories
         val ref=reference()
         val source=if(follow && !manual && live()!=null)"GPS position" else "map center"
         AlertDialog.Builder(this).setTitle("Near $source")

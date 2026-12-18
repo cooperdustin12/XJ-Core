@@ -23,9 +23,9 @@ data class Place(val name:String,val detail:String,val p:Mark){
 object Directory{
     val worker=Executors.newSingleThreadExecutor()
     private var db:SQLiteDatabase?=null
-    private fun open(ctx:Context):SQLiteDatabase{
+    @Synchronized private fun open(ctx:Context):SQLiteDatabase{
         db?.let{return it}
-        val file=File(ctx.noBackupFilesDir,"directory-0107.db")
+        val file=File(ctx.noBackupFilesDir,"directory-0116.db")
         if(!file.exists()){
             val tmp=File(ctx.noBackupFilesDir,"directory.tmp")
             ctx.assets.open("wv/search.db").use{input->tmp.outputStream().use{input.copyTo(it)}}
@@ -33,41 +33,69 @@ object Directory{
         }
         return SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).also{db=it}
     }
-    fun nearby(ctx:Context,kind:String,origin:Mark):List<Place>{
-        val kinds=when(kind){
-            "Food"->listOf("Restaurant","Fast Food","Cafe","Food Court")
-            "Camping"->listOf("Camp Site","Camping","Camp Pitch","Caravan Site")
-            "Charging"->listOf("Charging Station")
-            else->listOf(kind)
-        }
-        val placeholders=kinds.joinToString(","){"?"}
+    val categories=listOf("Fuel","Food","Coffee","Groceries","Parks","Outdoors","Camping","Lodging","Shopping","Auto service","Charging","Attractions","Sports","Medical","Hospital","Pharmacy","Pets","Banking","Public services","Restrooms","Parking","Transit","Police","Fire Station","Drinking Water","Shelter")
+    private val synonyms=mapOf("restaurants" to "Food","places to eat" to "Food","gas stations" to "Fuel","gas" to "Fuel","coffee shops" to "Coffee","grocery stores" to "Groceries","hotels" to "Lodging","motels" to "Lodging","campgrounds" to "Camping","auto repair" to "Auto service","pharmacies" to "Pharmacy","hospitals" to "Hospital","bathrooms" to "Restrooms","toilets" to "Restrooms","atm" to "Banking","banks" to "Banking","ev charging" to "Charging")
+    fun category(text:String):String?{
+        val q=FieldSearch.clean(text).removeSuffix(" near me").trim()
+        return synonyms[q]?:categories.find{it.equals(q,true)}
+    }
+    fun nearby(ctx:Context,kind:String,origin:Mark,original:Boolean=false):List<Place>{
+        val database=open(ctx)
         val rows=ArrayList<Place>()
-        open(ctx).rawQuery("SELECT title,address,locality,y,x FROM directory WHERE kind IN ($placeholders)",kinds.toTypedArray()).use{c->
+        val clause=if(original)" AND b.id<=82193" else ""
+        val sql="""SELECT d.title,d.address,d.locality,b.y,b.x,d.kind,r.id FROM browse b
+            JOIN directory d ON d.rowid=b.id LEFT JOIN refs r ON r.id=b.id
+            WHERE b.category=? $clause ORDER BY (b.y-?)*(b.y-?)+(b.x-?)*(b.x-?)*? LIMIT 100"""
+        val y=(origin.lat*1e6).toLong().toString()
+        val x=(origin.lon*1e6).toLong().toString()
+        val factor=cos(Math.toRadians(origin.lat)).pow(2).toString()
+        database.rawQuery(sql,arrayOf(kind,y,y,x,x,factor)).use{c->
             while(c.moveToNext()){
                 val p=Mark(c.getInt(3)/1e6,c.getInt(4)/1e6)
-                val detail=listOfNotNull(c.getString(2),c.getString(1)).filter{it.isNotBlank()}.joinToString(" • ")
+                val detail=listOf(c.getString(2),c.getString(1),c.getString(5),if(c.isNull(6))"" else "Map reference only").filter{it.isNotBlank()}.joinToString(" • ")
                 rows.add(Place(c.getString(0)?:kind,detail,p))
             }
         }
-        return rows.sortedBy{origin.distance(it.p)}.take(10)
+        val result=ArrayList<Place>()
+        for(p in rows.sortedBy{origin.distance(it.p)}){
+            if(result.none{it.name.equals(p.name,true)&&it.p.distance(p.p)<60})result.add(p)
+            if(result.size==10)break
+        }
+        return result
+    }
+    fun info(ctx:Context,p:Place):String{
+        val args=arrayOf((p.p.lat*1e6).roundToInt().toString(),(p.p.lon*1e6).roundToInt().toString(),p.name)
+        open(ctx).rawQuery("SELECT i.source,i.phone,i.url,i.hours,i.extra FROM locator l JOIN info i ON i.id=l.id JOIN directory d ON d.rowid=l.id WHERE l.y=CAST(? AS INTEGER) AND l.x=CAST(? AS INTEGER) AND d.title=?",args).use{c->
+            if(!c.moveToFirst())return ""
+            val values=listOf("Source","Phone","Website","Hours","Details").mapIndexedNotNull{i,name->
+                c.getString(i)?.trim()?.takeIf{it.isNotEmpty()&&it!="Map reference only"}?.let{"$name   $it"}
+            }
+            return values.joinToString("\n")
+        }
     }
     fun search(ctx:Context,query:String,origin:Mark?):List<Place>{
         val normalized=FieldSearch.clean(query)
-        val parts=normalized.split(Regex("[^\\p{L}\\p{N}]+")).filter{it.isNotEmpty()}.take(8)
+        if(origin!=null)category(normalized)?.let{return nearby(ctx,it,origin)}
+        val lookup=normalized.removeSuffix(" near me")
+            .replace(Regex("^gas stations? (?:in |near )?"),"fuel ")
+            .replace(Regex("^(restaurant|hotel|park|hospital|bank|museum|cafe|motel|playground)s (?:in |near )?"),"$1 ")
+            .replace(Regex("^pharmacies (?:in |near )?"),"pharmacy ")
+        val parts=lookup.split(Regex("[^\\p{L}\\p{N}]+")).filter{it.isNotEmpty()}.take(8)
         if(parts.isEmpty())return emptyList()
         val key=parts.joinToString(" "){it.lowercase()+"*"}
         val rows=ArrayList<Pair<Double,Place>>()
         val first=parts.first().lowercase()
-        open(ctx).rawQuery("SELECT title,kind,address,locality,y,x FROM directory WHERE directory MATCH ?",arrayOf(key)).use{c->
+        open(ctx).rawQuery("SELECT title,kind,address,locality,y,x,r.id FROM directory LEFT JOIN refs r ON r.id=directory.rowid WHERE directory MATCH ? LIMIT 5000",arrayOf(key)).use{c->
             while(c.moveToNext()){
                 val n=c.getString(0)
                 val k=c.getString(1)
                 val city=c.getString(3)
                 val p=Mark(c.getInt(4)/1e6,c.getInt(5)/1e6)
-                val text=listOf(city,c.getString(2),k).filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
+                val text=listOf(city,c.getString(2),k,if(c.isNull(6))"" else "Map reference only").filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
                 val rank=when{
+                    n.equals(normalized,true)&&k in listOf("Platform","Stop Position","Fuel","Bus Stop") && first=="walmart"->3
                     n.equals(normalized,true)->-1
-                    first=="walmart" && k in listOf("Supermarket","Department Store")->0
+                    first=="walmart" && k in listOf("Supermarket","Department Store","Superstore")->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
                     n.startsWith(first,true) || k.startsWith(first,true)->2
                     else->3
@@ -78,7 +106,8 @@ object Directory{
         val field=runCatching{FieldSearch.search(ctx,query)}.getOrDefault(emptyList())
         val lakes=field.filter{it.detail.startsWith("Lake • map only")}.map{it.name.lowercase()}.toSet()
         val matches=rows.sortedBy{it.first}.map{it.second}.filterNot{candidate->
-            if(candidate.name.lowercase() !in lakes||!candidate.detail.endsWith("Lake / reservoir"))false
+            if(candidate.name.lowercase() in lakes && candidate.mapOnly())true
+            else if(candidate.name.lowercase() !in lakes||!candidate.detail.endsWith("Lake / reservoir"))false
             else runCatching{
                 val all=FieldData.sites{ctx.assets.open(it)}
                 FieldData.shapes(2){ctx.assets.open(it)}.any{shape->
@@ -88,10 +117,11 @@ object Directory{
             }.getOrDefault(false)
         }
         val exact=field.filter{FieldSearch.clean(it.name)==normalized}
-        val matched=matches.filter{it.name.equals(normalized,true)}
+        val matched=matches.filter{it.name.equals(normalized,true)&&!(first=="walmart"&&listOf("Fuel","Platform","Stop Position","Bus Stop").any{type->it.detail.endsWith(type)})}
         val top=field.filter{it.name.startsWith(normalized,true)&&normalized.length>=4}
         val result=ArrayList<Place>()
-        for(p in exact+matched+top+matches.take(60)+field+matches){
+        val priority=if(lakes.contains(normalized))top else emptyList()
+        for(p in exact+priority+matched+top+matches.take(60)+field+matches){
             if(result.size==100)break
             if(result.none{it.name.equals(p.name,true)&&it.p.distance(p.p)<30})result.add(p)
         }
@@ -215,7 +245,7 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
     if(start!=null)controls.addView(control().apply{
         isAllCaps=false;text="From pin";setOnClickListener{manual=true;update()}
     })
-    for(s in listOf("Saved","Fuel","Hospital","Pharmacy","Recent","Food","Camping","Charging","Police","Shelter","Fire Station","Drinking Water")){
+    for(s in (listOf("Saved","Fuel","Hospital","Pharmacy","Recent")+Directory.categories).distinct()){
         shortcuts.addView(control().apply{
             isAllCaps=false;text=s
             setOnClickListener{editing=false;q.setText("");editing=true;mode=s;update()}

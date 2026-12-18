@@ -12,6 +12,25 @@ class WestVirginia(private val assets:AssetManager){
     private val levels=HashMap<Int,List<OutdoorArea>>()
     private var outdoors=emptyList<OutdoorArea>()
     private val known by lazy{assets.open("wv/index.txt").bufferedReader().useLines{lines->lines.map{it.substringBefore(" ")}.toSet()}}
+    private val contextKeys by lazy{assets.open("wv/details.txt").bufferedReader().use{it.readLines().toSet()}}
+    private fun tile(key:String):Atlas{
+        val base=if(key in known)Atlas.read(assets.open("wv/$key.xjmap")) else Atlas(extent.sw,extent.ne,emptyList())
+        if(key !in contextKeys)return base
+        val shapes=ArrayList<Shape>()
+        java.io.DataInputStream(java.util.zip.GZIPInputStream(assets.open("wv/$key.ctx")).buffered()).use{d->
+            while(true){
+                val k=d.readUnsignedByte()
+                if(k==255)break
+                val len=d.readUnsignedShort()
+                val count=d.readInt()
+                require((k in 10..14||k in 20..28)&&count in 1..30000&&len<=512)
+                val b=ByteArray(len)
+                d.readFully(b)
+                shapes.add(Shape(k,String(b,Charsets.UTF_8),IntArray(count*2){d.readInt()}))
+            }
+        }
+        return Atlas(base.sw,base.ne,base.items+shapes)
+    }
     private var requested=listOf<String>()
     private var visible:Atlas?=null
     private var mode=""
@@ -48,11 +67,11 @@ class WestVirginia(private val assets:AssetManager){
                 val shapes=ArrayList<Shape>()
                 val used=HashSet<ShapeKey>()
                 for(key in keys){
-                    if(key !in known)continue
-                    val tile=cache.get(key)?:Atlas.read(assets.open("wv/$key.xjmap")).also{cache.put(key,it)}
+                    if(key !in known&&key !in contextKeys)continue
+                    val tile=cache.get(key)?:tile(key).also{cache.put(key,it)}
                     for(f in tile.items)if(used.add(ShapeKey(f)))shapes.add(f)
                 }
-                Atlas(extent.sw,extent.ne,shapes.sortedBy{when(it.kind){6->-2;7->-1;else->it.kind}})
+                Atlas(extent.sw,extent.ne,shapes.sortedBy{when(it.kind){in 20..28->it.kind-40;6->-2;7->-1;else->it.kind}})
             }.getOrNull()
             view.post{
                 if(!closed){
@@ -77,7 +96,7 @@ class WestVirginia(private val assets:AssetManager){
         load(view)
         val layers=view.context.getSharedPreferences("outdoorLayers",0)
         fun render(a:Atlas)=a.draw(c,o,s,x0,y0,w,h,outdoors,layers.getBoolean("water",true),
-            layers.getBoolean("neri",false),layers.getBoolean("other",false))
+            layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true))
         if(requested!=drawn){visible?.let{render(it)};return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"

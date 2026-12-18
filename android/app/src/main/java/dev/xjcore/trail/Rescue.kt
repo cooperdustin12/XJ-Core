@@ -194,7 +194,7 @@ class Rescue:Activity(),LocationListener{
         val f=reliable()
         if(f==null){toast("A fresh fix within 25 m is needed to rank locations.");return}
         Directory.worker.execute{
-            val found=runCatching{Directory.nearby(applicationContext,kind,f.p)}
+            val found=runCatching{Directory.nearby(applicationContext,kind,f.p,true)}
             runOnUiThread{
                 if(isFinishing||isDestroyed)return@runOnUiThread
                 val rows=found.getOrNull()

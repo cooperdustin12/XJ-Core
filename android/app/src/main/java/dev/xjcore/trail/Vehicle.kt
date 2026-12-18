@@ -84,6 +84,15 @@ class Vehicle:Activity(),SensorEventListener {
                 cylinders=options[i];prefs.edit().putInt("cyl",cylinders).apply();reset()
             }.show()
         })
+        capture=control("Record 30 s · steady idle"){
+            if(started!=0L)cancelCapture()
+            else{
+                started=SystemClock.elapsedRealtime()
+                capture.text="Recording · tap to cancel"
+            }
+        }
+        body.addView(capture)
+        body.addView(control("Vehicle health history"){startActivity(android.content.Intent(this,Health::class.java))})
         body.addView(control("Save engine-off baseline"){
             if(level>0 && level<.08 && state=="Quiet" && fresh()){
                 prefs.edit().putFloat("base$mount",level.toFloat()).apply();reset()
@@ -92,7 +101,16 @@ class Vehicle:Activity(),SensorEventListener {
         body.addView(field(13,Style.muted).apply{text="OBD-II   /   Disconnected\nUse only while parked with phone secured. RPM assumes the strongest vibration matches combustion frequency. Other sources can mimic idle. No diagnostic or ignition confirmation."})
         events=field(14,Style.muted);body.addView(events)
     }
+    private val levels=ArrayList<Double>()
+    private val spins=ArrayList<Double>()
+    private var started=0L
+    private lateinit var capture:TextView
+    private fun cancelCapture(){
+        started=0L;levels.clear();spins.clear()
+        capture.text="Record 30 s · steady idle"
+    }
     private fun reset(){
+        cancelCapture()
         generation++;samples.clear();rotations.clear();latest=null;graph.invalidate()
         baseline=prefs.getFloat("base$mount",.02f).toDouble()
         gate=Pulse.Gate();state="";level=0.0
@@ -141,6 +159,25 @@ class Vehicle:Activity(),SensorEventListener {
     }
     private fun update(s:Spectrum?,spin:Double){
         latest=s;graph.invalidate()
+        if(started!=0L){
+            val elapsed=(SystemClock.elapsedRealtime()-started)/1000.0
+            capture.text="Recording   ${elapsed.toInt()} / 30 s · Cancel"
+            if(spin>=.08){
+                cancelCapture()
+                Toast.makeText(this,"Phone moved. Repeat with a fixed mount.",Toast.LENGTH_LONG).show()
+            }else if(elapsed>=3&&s!=null){
+                levels.add(s.rms);spins.add(spin)
+            }
+            if(started!=0L&&elapsed>=30){
+                if(levels.size>=20){
+                    HealthData.save(this,org.json.JSONObject().put("source","Phone").put("utc",java.time.Instant.now().toString())
+                        .put("mount",mounts[mount]).put("seconds",elapsed.roundToInt())
+                        .put("samples",org.json.JSONObject().put("rms",org.json.JSONArray(levels)).put("spin",org.json.JSONArray(spins))))
+                    Toast.makeText(this,"Saved to Vehicle health",Toast.LENGTH_LONG).show()
+                }else Toast.makeText(this,"Too few samples. Repeat test.",Toast.LENGTH_LONG).show()
+                cancelCapture()
+            }
+        }
         if(s==null){gate=Pulse.Gate();display.text="Collecting…";return}
         level=s.rms
         val match=gate.accept(Pulse.candidate(s,baseline,spin))

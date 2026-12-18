@@ -449,4 +449,36 @@ public class PinButtonsTest {
         Intent next=shadowOf(home).getNextStartedActivity();
         assertFalse(next.getStringExtra("hike").isEmpty());
     }
+    @Test public void offRoadTab() throws Exception {
+        open(FieldGuide.class);
+        tap("Off-road");
+        EditText query=child(root,EditText.class);
+        query.setText("Hatfield McCoy Indian Ridge");
+        assertNotNull(find(root,"Indian Ridge"));
+        query.setText("Outlaw Trails");
+        assertNotNull(find(root,"Appalachian Outlaw Trails"));
+        tap("4x4");
+        assertNotNull(find(root,"Ivy Branch"));
+        assertNull(find(root,"Indian Ridge"));
+        assertNull(find(root,"Burning Rock"));
+        tap("E-bike");assertNotNull(find(root,"Tornado"));
+        tap("All");
+        java.util.List<RegionalLine> lines=RegionalLine.Companion.read(home.getAssets().open("ridge.gz"));
+        for(RidingArea a:Offroad.INSTANCE.getAreas())if(a.getHmt())
+            assertEquals(1,lines.stream().filter(l->l.getKind().equals("Access")&&l.getTitle().equals(a.getName())).count());
+    }
+    @Test public void healthHistory() throws Exception {
+        HealthData d=HealthData.INSTANCE;
+        String raw="{\"format\":\"xj-health-1\",\"utc\":\"2026-12-18T15:00:00Z\",\"demo\":false,\"seconds\":30,\"stored\":[\"P0302\"],\"pending\":null,\"samples\":{\"rpm\":[740,750,760]}}";
+        org.json.JSONObject o=d.parse(raw);
+        assertEquals("Unavailable",d.codes(o,"pending"));
+        assertTrue(d.codes(o,"stored").contains("cylinder 2"));
+        try {d.parse(raw.replace("false","true"));fail();}catch(IllegalArgumentException expected){}
+        d.save(home,o);
+        d.save(home,d.parse(raw.replace("15:00","16:00")));
+        open(Health.class);
+        assertNotNull(find(root,"Compare with earlier test"));
+        tap("Review measurements");
+        assertNotNull(find(modal(),"RPM"));
+    }
 }

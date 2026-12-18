@@ -142,6 +142,7 @@ class Home:Activity(),LocationListener{
         item("Diagnostics","Calibration, trip history and exports"){
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }
+        item("Vehicle health","Before and after • service history • OBD reports"){open(Health::class.java)}
         item("Vehicle intelligence","Parked vibration and experimental RPM"){open(Vehicle::class.java)}
         item("Export diagnostics","Choose ride by date and distance • includes GPS"){pickRide()}
         group("MAP & TRAILS")
@@ -170,10 +171,10 @@ class Home:Activity(),LocationListener{
             setLayout(min(dp(480),resources.displayMetrics.widthPixels-dp(16)),WindowManager.LayoutParams.MATCH_PARENT)
         }
     }
-    private fun fieldGuide(tab:String="Hunt"){
+    private fun fieldGuide(tab:String="Hunt",lookup:String=""){
         val pt=selected?.p?:viewport.center
         val alt=map.relief?.feet(pt)?.let{"Estimated elevation $it ft"}?:"Enable Terrain to view elevation"
-        startActivityForResult(Intent(this,FieldGuide::class.java).putExtra("y",pt.lat).putExtra("x",pt.lon).putExtra("alt",alt).putExtra("tab",tab),308)
+        startActivityForResult(Intent(this,FieldGuide::class.java).putExtra("y",pt.lat).putExtra("x",pt.lon).putExtra("alt",alt).putExtra("tab",tab).putExtra("lookup",lookup),308)
     }
     private fun aboutDrive(){
         val name=applicationInfo.loadLabel(packageManager).toString()
@@ -518,6 +519,8 @@ class Home:Activity(),LocationListener{
             val items=if(filter=="Recent")recent() else pins.all.values.mapNotNull{runCatching{Place.read(it.toString())}.getOrNull()}.sortedBy{ref.distance(it.p)}
             results(items.filter{(it.name+" "+it.detail).contains(term,true)},ref,false);return
         }
+        if(term.length>=3&&filter.isEmpty()&&Offroad.areas.any{it.matches(term)})
+            card("WV off-road","View matching systems and access rules"){fieldGuide("OHV",term)}
         if(compact){
             row().apply{
                 for(name in listOf("Drive","Nearby","Drop pin")){

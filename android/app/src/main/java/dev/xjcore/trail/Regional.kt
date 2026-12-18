@@ -215,6 +215,8 @@ class Regional:Activity(),LocationListener{
             draft[1]=intent.getStringExtra("to")?.let{Place.read(it)}
         }
         state=b?.getString("state")?:"All";kind=b?.getString("kind")?:if(intent.hasExtra("hike"))"Hiking" else "Routes";term=b?.getString("term").orEmpty();vehicle=b?.getString("class")?:"Any class"
+        if(b==null&&intent.hasExtra("accessName"))kind="Access"
+        if(b==null&&intent.getBooleanExtra("wvRoads",false)){kind="Roads";state="WV"}
         setContentView(root("Regional").apply{addView(label("Opening offline maps…"))})
         Thread{
             runCatching{
@@ -225,7 +227,7 @@ class Regional:Activity(),LocationListener{
                 runOnUiThread{if(!isDestroyed&&!isFinishing){
                     all=data
                     savedFile=saved
-                    val item=if(b==null&&kind=="Hiking")data.find{it.kind=="Hiking"&&it.flags==intent.getStringExtra("hike")} else custom?:all.getOrNull(b?.getInt("index",-1)?:-1)
+                    val item=if(b==null&&kind=="Access")data.find{it.kind=="Access"&&it.title==intent.getStringExtra("accessName")} else if(b==null&&kind=="Hiking")data.find{it.kind=="Hiking"&&it.flags==intent.getStringExtra("hike")} else custom?:all.getOrNull(b?.getInt("index",-1)?:-1)
                     if(item==null){
                         list()
                         if(b==null&&intent.getBooleanExtra("plan",false))planner()

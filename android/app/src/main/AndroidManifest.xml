@@ -12,6 +12,7 @@
   <activity android:name=".Regional" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
   <activity android:name=".FieldGuide" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
   <activity android:name=".Vehicle" android:exported="false"/>
+  <activity android:name=".Health" android:exported="false"/>
   <activity android:name=".Instruments" android:exported="false"/>
   <activity android:name=".Campfire" android:exported="false" android:launchMode="singleTop"/>
   <activity android:name=".Music" android:exported="false" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize|stateHidden"/>

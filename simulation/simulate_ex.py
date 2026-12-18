@@ -9,6 +9,7 @@ def check(case,error=None):
     master,slave=pty.openpty()
     p=subprocess.Popen([sys.executable,str(root/'xjcore.py'),'--ex','--port',os.ttyname(slave),'--seconds','1'],cwd=folder,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     replies={'ATZ':'ELM327 v1.4b','ATI':'ELM327 v1.4b','ATE0':'OK','ATH0':'OK','ATSP0':'OK','STI':'STN simulated EX',
+        '03':'43 03 02 00 00 00 00','07':'NO DATA',
         '0100':'SEARCHING...\rBUS INIT: OK\r41 00 0E 3B 90 00','ATDP':'AUTO, ISO 9141-2',
         '010C':'41 0C 0C 80','0111':'41 11 20','0114':'41 14 90 80','0106':'41 06 80','010B':'41 0B 23',
         '0107':'41 07 7F','0105':'41 05 80','010F':'41 0F 41','010D':'41 0D 00'}
@@ -46,6 +47,8 @@ def check(case,error=None):
             assert p.returncode==0 and 'AUTO, ISO 9141-2' in result,result
             assert commands[5:8]==['STI','0100','ATDP']
             samples=next(folder.glob('XJ-*/samples.csv'))
+            report=json.loads((samples.parent/"health.json").read_text())
+            assert report["stored"]==["P0302"] and report["pending"] is None and "04" not in commands
             with samples.open() as f: rows=list(csv.DictReader(f))
             values={r['signal']:float(r['value']) for r in rows}
             assert values['rpm']==800 and values['coolant_C']==88 and values['map_kPa']==35
@@ -57,6 +60,8 @@ def check(case,error=None):
         os.close(master);os.close(slave)
         for file in folder.glob('XJ-*/samples.csv'):
             file.write_text(file.read_text().replace(',False',',True'))
+        for file in folder.glob("XJ-*/health.json"):
+            file.write_text(file.read_text().replace('"demo": false','"demo": true'))
         for file in folder.glob('XJ-*/session.jsonl'):
             file.write_text(file.read_text().replace('"demo": false','"demo": true'))
 print('SIMULATED ONLY',out)

@@ -48,9 +48,10 @@ class FieldGuide:Activity(){
         point?.let{result.putExtra("y",it.lat).putExtra("x",it.lon)}
         setResult(RESULT_OK,result);finish()
     }
-    private val tabs=linkedMapOf("Hunt" to "Hunting","Land" to "Lands","Sync" to "Updates","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Basin" to "Watersheds","Log" to "My spots")
+    private val tabs=linkedMapOf("Hunt" to "Hunting","OHV" to "Off-road","Land" to "Lands","Sync" to "Updates","Ramp" to "Ramps","Access" to "Access","Lake" to "Fish","Trout" to "Trout","Dates" to "Stocking","Gauge" to "Gauges","Basin" to "Watersheds","Log" to "My spots")
     private fun choose(t:String){
         if(category!=t&&query.text.isNotEmpty() && (t=="Log"||category=="Log"))query.setText("")
+        query.hint=if(t=="OHV")"Trail, town or vehicle" else "Water, county, species or site"
         category=t;limit=25;query.visibility=if(t=="Sync")View.GONE else View.VISIBLE
         for(i in 0 until bar.childCount){
             val b=bar.getChildAt(i) as TextView
@@ -86,7 +87,7 @@ class FieldGuide:Activity(){
             override fun afterTextChanged(s:android.text.Editable?){limit=25;render()}
         })
         choose(b?.getString("tab")?:intent.getStringExtra("tab")?:"Hunt")
-        query.setText(b?.getString("term").orEmpty())
+        query.setText(b?.getString("term")?:intent.getStringExtra("lookup").orEmpty())
         Thread{
             runCatching{
                 val all=FieldData.sites{assets.open(it)}
@@ -190,6 +191,28 @@ class FieldGuide:Activity(){
         fun match(s:String)=words.all{s.contains(it,true)}
         if(category=="Sync"){updates();return}
         if(category=="Log"){journal();return}
+        if(category=="OHV"){
+            val matches=Offroad.areas.filter{it.matches(query.text.toString())}
+            results.addView(text("WV   /   ${matches.size} listings   •   Dec 2026",16,Style.amber))
+            results.addView(text("Includes paid parks and tours. Check opening dates, permits and vehicle limits. No live closure feed."))
+            val strip=LinearLayout(this)
+            for(t in listOf("All","ATV","UTV","4x4","Dirt bike","E-bike"))strip.addView(key(t){query.setText(if(t=="All")"" else t)})
+            results.addView(HorizontalScrollView(this).apply{addView(strip)})
+            results.add("WV forest roads • vehicle classes"){startActivity(Intent(this,Regional::class.java).putExtra("wvRoads",true))}
+            for(a in matches){
+                val card=box()
+                card.background=Style.panel(resources.displayMetrics.density)
+                card.addView(text(a.name,18,Color.WHITE))
+                card.addView(text(a.location+"\n"+a.types,14,Style.amber))
+                card.addView(text(a.note))
+                val actions=LinearLayout(this)
+                if(a.hmt)actions.addView(key("Access map"){startActivity(Intent(this,Regional::class.java).putExtra("accessName",a.name))},LinearLayout.LayoutParams(0,-2,1f))
+                actions.addView(key("Operator ↗"){link(a.url)},LinearLayout.LayoutParams(0,-2,1f))
+                card.addView(actions)
+                results.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=px(9)})
+            }
+            return
+        }
         if(sites.isEmpty()){results.addView(text("Loading offline data…"));return}
         if(category=="Dates"){
             results.addView(text("WVDNR reports • Latest listed date ${dates.firstOrNull()?.substringBefore('|') ?: "—"}\nHistorical dates only. Search by water or YYYY-MM-DD."))

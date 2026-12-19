@@ -544,4 +544,54 @@ public class PinButtonsTest {
         assertTrue(w.display(3300000000L).contains("100 Hz"));
         assertTrue(w.display(8000000000L).contains("unavailable"));
     }
+    void awaitLabel(View parent,String text) throws Exception{
+        var loop=shadowOf(android.os.Looper.getMainLooper());
+        loop.idleFor(java.time.Duration.ofMillis(260));
+        for(int i=0;i<500&&find(parent,text)==null;i++){
+            Thread.sleep(20);loop.idle();
+        }
+        assertNotNull(text,find(parent,text));
+    }
+    @Test public void quickTypeAndChooseLake() throws Exception{
+        EditText field=child(root,EditText.class);
+        field.requestFocus();
+        field.setText("walm");field.setText("summ");field.setText("summersville l");
+        awaitLabel(root,"Summersville Lake");
+        assertNull(find(root,"Walmart"));
+        tap("Summersville Lake");
+        assertEquals("Summersville Lake",field.getText().toString());
+        awaitLabel(root,"1   Summersville Lake");
+        tap("1   Summersville Lake");
+        assertNotNull(find(root,"Find access points"));
+    }
+    @Test public void driveCompletion() throws Exception{
+        open(Drive.class);tap("Search");
+        EditText edit=child(modal(),EditText.class);
+        edit.setText("summersville l");
+        awaitLabel(modal(),"Summersville Lake");
+        tap(modal(),"Summersville Lake");
+        assertEquals("Summersville Lake",edit.getText().toString());
+        var list=child(modal(),ListView.class);
+        var loop=shadowOf(android.os.Looper.getMainLooper());
+        loop.idleFor(java.time.Duration.ofMillis(260));
+        for(int i=0;i<500&&list.getCount()==0;i++){Thread.sleep(20);loop.idle();}
+        assertTrue(list.getCount()>0);
+        assertEquals("Summersville Lake",((Place)list.getItemAtPosition(0)).getName());
+        list.performItemClick(null,0,0);
+        assertTrue(dialog().isShowing());
+        assertNotNull(find(modal(),"Map reference • choose an access point for driving"));
+    }
+    @Test public void predictionVocabulary(){
+        var none=java.util.Collections.<Place>emptyList();
+        for(String[] pair:new String[][]{{"charl","Charleston"},{"walma","Walmart"},{"walmat","Walmart"},{"summersvile","Summersville"},{"walmart charl","walmart Charleston"},{"phamracy","Pharmacy"},{"gas st","Fuel"}}){
+            var hints=Suggestions.INSTANCE.find(home,pair[0],none,none);
+            assertTrue(pair[0]+hints,hints.stream().anyMatch(h->h.getAction().equalsIgnoreCase(pair[1])));
+        }
+        assertTrue(Suggestions.INSTANCE.find(home,"38.6, -81.2",none,none).isEmpty());
+        var cabin=new Place("Cabin","Private",new Mark(38,-81,false));
+        var list=java.util.List.of(cabin);
+        var suggestions=Suggestions.INSTANCE.find(home,"cab",list,list);
+        assertSame(cabin,suggestions.get(0).getPlace());
+        assertEquals(1,suggestions.stream().filter(h->h.getPlace()!=null).count());
+    }
 }

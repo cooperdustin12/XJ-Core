@@ -96,6 +96,7 @@ object Directory{
                     n.equals(normalized,true)&&k in listOf("Platform","Stop Position","Fuel","Bus Stop") && first=="walmart"->3
                     n.equals(normalized,true)->-1
                     first=="walmart" && k in listOf("Supermarket","Department Store","Superstore")->0
+                    n.startsWith(normalized,true) && parts.size>1->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
                     n.startsWith(first,true) || k.startsWith(first,true)->2
                     else->3
@@ -143,6 +144,8 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
     val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;addView(q)}
     val shortcuts=LinearLayout(this)
     val scroll=HorizontalScrollView(this).apply{addView(shortcuts)}
+    val hints=HintStrip(this)
+    column.addView(hints)
     column.addView(scroll)
     val controls=LinearLayout(this)
     column.addView(controls)
@@ -182,6 +185,14 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
             }
         }
     }
+    fun selectPlace(p:Place){
+        if(p.mapOnly()){
+            mode="";q.setText(p.name);msg.text="Map reference • choose an access point for driving";return
+        }
+        val items=(listOf(p)+recent()).distinctBy{it.p}.take(20)
+        history.edit().putString("items",JSONArray(items.map{it.save()}).toString()).apply()
+        box.dismiss();choose(p)
+    }
     fun update(){
         for(i in 0 until shortcuts.childCount){
             val tab=shortcuts.getChildAt(i) as Button
@@ -200,13 +211,26 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
         clear.visibility=if(mode=="Recent")View.VISIBLE else View.GONE
         val s=q.text.toString().trim()
         val category=mode
+        if(mode.isEmpty()&&s.isNotEmpty()){
+            hints.suggest(s,recent()){hint->
+                if(hint.place!=null)selectPlace(hint.place)
+                else{
+                    val kind=Directory.category(hint.action)
+                    if(kind!=null && origin!=null){
+                        editing=false;q.setText("");editing=true;mode=kind;update()
+                    }else{
+                        q.setText(hint.action);q.setSelection(q.length());hints.reset()
+                    }
+                }
+            }
+        }else hints.reset()
         if(category=="Recent"){
             display(recent(),"Recent • newest first • $source")
             return
         }
         if(category=="Saved" || (category=="" && s.length<2)){
             val saved=prefs.all.values.mapNotNull{runCatching{Place.read(it.toString())}.getOrNull()}
-            val ranked=if(ref==null)saved.sortedBy{it.name} else saved.sortedBy{ref.distance(it.p)}
+            val ranked=(if(ref==null)saved.sortedBy{it.name} else saved.sortedBy{ref.distance(it.p)}).filter{it.name.startsWith(s,true)}
             display(ranked,when{
                 saved.isEmpty()->"No saved places • hold a result to save"
                 ref==null->"$source • Saved A–Z"
@@ -268,14 +292,7 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
         }
         true
     }
-    results.setOnItemClickListener{_,_,i,_->shown.getOrNull(i)?.let{p->
-        if(p.mapOnly()){
-            mode="";q.setText(p.name);msg.text="Map reference • choose an access point for driving";return@setOnItemClickListener
-        }
-        val items=(listOf(p)+recent()).distinctBy{it.p}.take(20)
-        history.edit().putString("items",JSONArray(items.map{it.save()}).toString()).apply()
-        box.dismiss();choose(p)
-    }}
+    results.setOnItemClickListener{_,_,i,_->shown.getOrNull(i)?.let{selectPlace(it)}}
     val poll=object:Runnable{
         override fun run(){
             if(!box.isShowing)return
@@ -287,7 +304,7 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
             q.postDelayed(this,2000)
         }
     }
-    box.setOnDismissListener{q.removeCallbacks(poll)}
+    box.setOnDismissListener{hints.reset();q.removeCallbacks(poll)}
     update()
     q.postDelayed(poll,2000)
 }

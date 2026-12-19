@@ -41,6 +41,17 @@ class Home:Activity(),LocationListener{
     private lateinit var lower:LinearLayout
     private var landscape=false
     private lateinit var pages:LinearLayout
+    private lateinit var hints:HintStrip
+    private fun predict(){
+        if(section!="Explore"||!query.hasFocus()){hints.reset();return}
+        hints.suggest(query.text.toString(),recent()){hint->
+            if(hint.place!=null)focus(hint.place)
+            else{
+                query.setText(hint.action);query.setSelection(query.length())
+                hide();render()
+            }
+        }
+    }
     private lateinit var query:EditText
     private lateinit var status:TextView
     private lateinit var telemetry:TextView
@@ -49,7 +60,7 @@ class Home:Activity(),LocationListener{
     private var follow=false
     private var selected:Place?=null
     private var section="Explore"
-    private var ticket=0
+    @Volatile private var ticket=0
     private var filter=""
     private var manual=false
     private var meter:TextView?=null
@@ -203,6 +214,7 @@ class Home:Activity(),LocationListener{
             .setPositiveButton("Done",null).show()
     }
     private fun hide(){
+        hints.reset()
         query.clearFocus()
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(query.windowToken,0)
     }
@@ -242,6 +254,8 @@ class Home:Activity(),LocationListener{
         top.addView(clearSearch)
         top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
         root.addView(top)
+        hints=HintStrip(this)
+        root.addView(hints,LinearLayout.LayoutParams(-1,-2).apply{marginStart=dp(8);marginEnd=dp(8)})
         telemetry=label("",11,soft).apply{gravity=Gravity.CENTER;minHeight=dp(26);letterSpacing=.04f}
         root.addView(telemetry)
         val wide=resources.configuration.screenWidthDp>resources.configuration.screenHeightDp
@@ -356,6 +370,8 @@ class Home:Activity(),LocationListener{
             query.setText(b.getString("q"))
             b.getString("trail")?.let{loadTrail(File(filesDir,"routes/$it"),false)}
         }
+        query.setOnFocusChangeListener{_,focused->if(focused)predict() else hints.reset()}
+        query.setOnClickListener{predict()}
         query.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
             override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int){}
@@ -364,8 +380,9 @@ class Home:Activity(),LocationListener{
                 if(section=="Live")section="Explore"
                 if(planning){planning=false;map.route=null;map.pins=emptyList()}
                 selected=null;filter="";anchor=null
+                predict()
                 val id=++ticket
-                query.postDelayed({if(id==ticket)render()},220)
+                query.postDelayed({if(id==ticket)render()},175)
             }
         })
         root.isFocusableInTouchMode=true;root.requestFocus()
@@ -564,12 +581,17 @@ class Home:Activity(),LocationListener{
             return
         }
         if(filter.isNotEmpty())row().flex(action("Change category"){nearbyMenu()})
+        if(filter.isEmpty()&&term.length==1){
+            sheet.addView(label("Keep typing for places and streets",14,soft))
+            map.invalidate();return
+        }
         val ref=anchor?:reference()
         val category=filter.ifBlank{Directory.category(term).orEmpty()}
         val caption=label(if(category.isBlank())"Searching offline…" else "$category • calculating direct distances…",13,soft)
         sheet.addView(caption)
         if(category.isNotBlank())row().flex(action("Search this area"){near(category,viewport.center)})
         Directory.worker.execute{
+            if(id!=ticket)return@execute
             val res=runCatching{
                 if(category.isNotEmpty())Directory.nearby(applicationContext,category,ref)
                 else locationQuery(term)?.let{listOf(Place("Coordinates",it.coords(),it))}?:Directory.search(applicationContext,term,ref)
@@ -600,10 +622,19 @@ class Home:Activity(),LocationListener{
         }
         map.invalidate()
         if(items.isEmpty())sheet.addView(label("Nothing found. Try a different name or area.",14,soft))
-        items.take(100).forEachIndexed{i,p->
+        fun appendPage(offset:Int){
+        items.drop(offset).take(12).forEachIndexed{index,p->
+            val i=offset+index
             val mi=String.format(Locale.US,"%.1f mi direct",ref.distance(p.p)/1609.344)
             card("${i+1}   "+p.name,listOf(p.detail,mi).filter{it.isNotBlank()}.joinToString("  ·  ")){focus(p)}
         }
+        if(items.size>offset+12){
+            val more=action("Show more results"){}
+            more.setOnClickListener{sheet.removeView(more);appendPage(offset+12)}
+            sheet.addView(more)
+        }
+        }
+        appendPage(0)
     }
     private fun radioPanel(term:String){
         chips(listOf("WV","Starred","GMRS","Inputs","FRS","CB","HAM","Aviation","NOAA","MURS","All"),filter.ifBlank{if(term.isBlank())"WV" else "All"}){filter=it;render()}

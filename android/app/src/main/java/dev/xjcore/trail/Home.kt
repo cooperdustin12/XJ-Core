@@ -238,7 +238,7 @@ class Home:Activity(),LocationListener{
             setOnEditorActionListener{_,_,_->hide();true}
         }
         top.addView(query,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(8)})
-        clearSearch=action("×"){show("Explore")}.apply{contentDescription="Clear search and return to map";background=null;textSize=21f}
+        clearSearch=action("×"){show(section)}.apply{contentDescription="Clear search";background=null;textSize=21f}
         top.addView(clearSearch)
         top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
         root.addView(top)
@@ -362,6 +362,7 @@ class Home:Activity(),LocationListener{
             override fun afterTextChanged(e:Editable?){
                 if(ignore)return
                 if(section=="Live")section="Explore"
+                if(planning){planning=false;map.route=null;map.pins=emptyList()}
                 selected=null;filter="";anchor=null
                 val id=++ticket
                 query.postDelayed({if(id==ticket)render()},220)
@@ -375,7 +376,9 @@ class Home:Activity(),LocationListener{
     override fun onBackPressed(){
         when{
             selected!=null->{selected=null;render()}
-            section!="Explore" || query.length()>0 || filter.isNotBlank()->show("Explore")
+            planning->{planning=false;map.route=null;map.pins=emptyList();render()}
+            query.length()>0 || filter.isNotBlank()->show(section)
+            section!="Explore"->show("Explore")
             else->super.onBackPressed()
         }
     }
@@ -516,6 +519,7 @@ class Home:Activity(),LocationListener{
             return
         }
 
+        map.pins=emptyList()
         if(section=="Radio"){radioPanel(term);return}
         if(section=="Trails"){trails(term);return}
         if(section=="Live"){
@@ -660,8 +664,49 @@ class Home:Activity(),LocationListener{
                 flex(action("Export latest",true){quickExport()})
                 flex(action("Choose ride"){pickRide()})
             }
+            row().flex(action("Review recording"){pickRide{reviewRide(it)}})
             sheet.addView(label("Diagnostics ZIP • includes precise GPS coordinates",12,soft))
         }
+    }
+    private fun reviewRide(choice:RideChoice){
+        val progress=AlertDialog.Builder(this).setMessage("Checking GPS continuity…").setNegativeButton("Cancel",null).show()
+        Thread{
+            val result=runCatching{
+                val fixes=choice.file.useLines{rows->rows.mapNotNull(::parseFix).toList()}
+                val stats=fixes.summary()
+                val gaps=fixes.interruptions()
+                val route=if(fixes.size in 2..100000)Route("Recording",Style.amber,fixes.mapIndexed{i,f->
+                    Mark(f.lat,f.lon,i>0&&f.t-fixes[i-1].t>15000)
+                }) else null
+                val clock=java.text.SimpleDateFormat("HH:mm:ss",Locale.US)
+                val text=buildString{
+                    appendLine(choice.description)
+                    if(fixes.size>=2){
+                        appendLine()
+                        appendLine("Moving ${stats.moving/1000}s  •  Stopped ${stats.stopped/1000}s")
+                        appendLine("Unknown ${stats.unknown/1000}s")
+                        appendLine("GPS gaps over 15 seconds break the map line. Coverage before the first fix and after the last is unknown.")
+                        if(gaps.isNotEmpty())appendLine("\nLongest gaps • local time")
+                        for((a,b) in gaps.sortedByDescending{it.second-it.first}.take(8)){
+                            appendLine("${clock.format(java.util.Date(a))}   ·   ${(b-a)/1000}s")
+                        }
+                        if(route==null)appendLine("Map preview limited to 100,000 fixes.")
+                    }
+                }
+                text to route
+            }
+            runOnUiThread{
+                if(isDestroyed||isFinishing||!progress.isShowing)return@runOnUiThread
+                progress.dismiss()
+                val (text,route)=result.getOrNull()?:return@runOnUiThread notice("Could not read recording")
+                val box=AlertDialog.Builder(this).setTitle("Recording quality").setMessage(text)
+                    .setNegativeButton("Close",null).setPositiveButton("Export ZIP"){_,_->quickExport(choice.file)}
+                if(route!=null)box.setNeutralButton("Map"){_,_->
+                    follow=false;manual=true;trailFile=null;map.route=route;map.fit(route.points);show("Trails")
+                }
+                box.show()
+            }
+        }.start()
     }
     private fun terrainArea(file:File){
         val dem=map.relief?:return
@@ -772,10 +817,12 @@ class Home:Activity(),LocationListener{
         })}
         val files=File(filesDir,"routes").listFiles()?.filter{it.extension=="xjr"}?.sortedByDescending{it.lastModified()}.orEmpty()
         if(files.isEmpty())sheet.addView(label("Import a GPX in Manage trails, or start a recording here.",14,soft))
+        var matches=0
         for(file in files){
             val name=runCatching{java.io.DataInputStream(file.inputStream()).use{it.readUTF()}}.getOrNull()?:continue
-            if(name.contains(term,true))card(name,if(file==trailFile)"Visible on map" else "Preview on this map"){loadTrail(file,true);render()}
+            if(name.contains(term,true)){matches++;card(name,if(file==trailFile)"Visible on map" else "Preview on this map"){loadTrail(file,true);render()}}
         }
+        if(matches==0&&term.isNotBlank())sheet.addView(label("No matching trails",14,soft))
     }
     private fun readout(){
         if(wasActive!=Session.active){
@@ -787,11 +834,11 @@ class Home:Activity(),LocationListener{
         val l=last
         val mph=if(f!=null&&l!=null&&l.hasSpeed())"${(l.speed*2.23694).roundToInt()} mph" else "— mph"
         val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "GPS unavailable"
-        telemetry.text=listOfNotNull(if(Session.active)"● Recording" else "WV OFFLINE",quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
+        telemetry.text=listOfNotNull(if(Session.active)"● "+Session.health() else "WV OFFLINE",if(Session.active)null else quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
         updateStatus()
         val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
         val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"
-        meter?.text="${f?.coord()?:"No fresh position"}\nSpeed   $mph      Course   $course\nGPS altitude   $altitude\n"+if(Session.active)"Recording   ·   ${Session.points.size} fixes" else "Recorder idle"
+        meter?.text="${f?.coord()?:"No fresh position"}\nSpeed   $mph      Course   $course\nGPS altitude   $altitude\n"+if(Session.active)"${Session.health()}   ·   ${Session.points.size} fixes\n${Session.movement.display(SystemClock.elapsedRealtimeNanos())}" else "Recorder idle"
     }
     private val timer=object:Runnable{override fun run(){readout();telemetry.postDelayed(this,1000)}}
     private fun listen(){
@@ -825,7 +872,7 @@ class Home:Activity(),LocationListener{
         pendingZip=ride.name
         runCatching{startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
             .setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE)
-            .putExtra(Intent.EXTRA_TITLE,"XJ-${ride.nameWithoutExtension}.zip"),107)}
+            .putExtra(Intent.EXTRA_TITLE,ride.archiveName()),107)}
             .onFailure{pendingZip=null;notice("No document picker available")}
     }
     override fun onActivityResult(request:Int,result:Int,data:Intent?){

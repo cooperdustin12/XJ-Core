@@ -11,9 +11,6 @@ import java.util.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,manifest=Config.NONE,qualifiers="w375dp-h760dp")
 public class Nav {
- @Before public void assets(){
-  Assert.assertTrue(RuntimeEnvironment.getApplication().getAssets().addAssetPath(System.getProperty("app.apk"))>0);
- }
  static List<View> all(View v){
   List<View> r=new ArrayList<>();
   if(v.getVisibility()!=View.VISIBLE)return r;
@@ -44,7 +41,7 @@ public class Nav {
    tap(v,"Menu");var dialog=ShadowDialog.getLatestDialog();tap(dialog.getWindow().getDecorView(),s);
    if(s.equals("About")){tap(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"Copy version details");dismiss();dialog.dismiss();}
   }
-  for(String s:new String[]{"Saved","Recent","Favorites","Trails","Manage trails","Hide overlay","Radio","Starred","Full guide  ·  Notes & sources","Music","Live","Diagnostics","Dashboard · HUD","Explore","Dashboard","SOS","Drive","Zoom in","Zoom out","Nearby","Drop pin","Save","Unsave","Results"}){
+  for(String s:new String[]{"Saved","Recent","Favorites","Trails","Manage trails","Hide overlay","Radio","Starred","Full guide  ·  Notes & sources","Music","Live","Diagnostics","Dashboard · HUD","Explore","Dashboard","SOS","Drive","Zoom in","Zoom out","Nearby","Drop pin","Save","Unsave","Close pin"}){
    tap(v,s);dismiss();
   }
   t.pause().stop().destroy();

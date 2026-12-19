@@ -504,4 +504,44 @@ public class PinButtonsTest {
         assertTrue(list.isItemChecked(3));
         assertTrue(list.isItemChecked(4));assertTrue(list.isItemChecked(5));assertFalse(list.isItemChecked(1));
     }
+
+    @Test public void plannerBackKeepsDraftAndTab(){
+        tap("Trails");tap("Plan route");tap("Add here");home.onBackPressed();
+        tap("Resume plan");tap("Undo");tap("Exit");
+        assertNotNull(find(root,"Plan route"));
+        home.onBackPressed();assertNotNull(find(root,"Drop pin"));
+    }
+    @Test public void clearStaysInTrailSearch(){
+        tap("Trails");
+        EditText query=child(root,EditText.class);
+        query.setText("zzMissingRoute");
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(250));
+        assertNotNull(find(root,"No matching trails"));
+        tap("Clear search");assertEquals("",query.getText().toString());
+        assertNotNull(find(root,"Manage trails"));
+    }
+    @Test @Config(qualifiers="w760dp-h375dp-land")
+    public void landscapeNav(){
+        tap("Live");tap("Trails");tap("Plan route");tap("Exit");tap("Saved");tap("Recent");
+        home.onBackPressed();assertNotNull(find(root,"Favorites"));
+        tap("Explore");tap("Drop pin");tap("Close pin");tap("Menu");tap(modal(),"Close");
+    }
+    @Test public void gpsContinuityStates(){
+        assertEquals("Acquiring GPS",TrackKt.recordingHealth(0,null));
+        assertEquals("GPS healthy",TrackKt.recordingHealth(6000,5f));
+        assertEquals("GPS degraded",TrackKt.recordingHealth(6001,5f));
+        assertEquals("GPS degraded",TrackKt.recordingHealth(500,26f));
+        assertEquals("GPS interrupted",TrackKt.recordingHealth(15001,null));
+        assertEquals("GPS healthy",TrackKt.recordingHealth(200,4f));
+    }
+    @Test public void handlingAndRate(){
+        MotionWindow w=new MotionWindow();
+        for(int i=1;i<=330;i++){
+            w.acceleration(i*10000000L);
+            w.gyro(i*10000000L,new float[]{0,0,1});
+        }
+        assertTrue(w.display(3300000000L).contains("Possible handling"));
+        assertTrue(w.display(3300000000L).contains("100 Hz"));
+        assertTrue(w.display(8000000000L).contains("unavailable"));
+    }
 }

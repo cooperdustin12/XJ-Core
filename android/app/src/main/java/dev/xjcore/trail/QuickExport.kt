@@ -40,7 +40,7 @@ fun Home.quickExport(chosen:File?=null){
     toast("Preparing trail • includes GPS coordinates")
     Thread{
         val resolver=app.contentResolver
-        val name="XJ-${ride.nameWithoutExtension}-${System.currentTimeMillis()}.zip"
+        val name=ride.archiveName()
         try{
             val uri=requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,ContentValues().apply{
                 put(MediaStore.MediaColumns.DISPLAY_NAME,name)
@@ -58,7 +58,7 @@ fun Home.quickExport(chosen:File?=null){
     }.start()
 }
 
-fun Home.pickRide(){
+fun Home.pickRide(review:((RideChoice)->Unit)?=null){
     if(Session.active){Toast.makeText(this,"Stop and save first",Toast.LENGTH_SHORT).show();return}
     val dialog=android.app.AlertDialog.Builder(this).setTitle("Choose ride")
         .setMessage("Reading saved recordings…").setNegativeButton("Cancel",null).show()
@@ -71,7 +71,7 @@ fun Home.pickRide(){
             dialog.dismiss()
             if(choices.isEmpty()){Toast.makeText(this,"No saved recordings",Toast.LENGTH_LONG).show();return@runOnUiThread}
             val list=android.widget.ListView(this)
-            val picker=android.app.AlertDialog.Builder(this).setTitle("Export ride • includes GPS")
+            val picker=android.app.AlertDialog.Builder(this).setTitle(if(review==null)"Export ride • ${Build.MODEL}" else "Review recording")
                 .setView(list).setNegativeButton("Cancel",null).create()
             list.adapter=object:android.widget.BaseAdapter(){
                 override fun getCount()=choices.size
@@ -81,11 +81,11 @@ fun Home.pickRide(){
                     val px=(16*parent.resources.displayMetrics.density).toInt()
                     return (old as? android.widget.TextView ?: android.widget.TextView(parent.context)).apply{
                         setPadding(px,px,px,px);textSize=15f;setTextColor(android.graphics.Color.WHITE)
-                        setBackgroundColor(Style.surface);text=choices[i].description
+                        setBackgroundColor(Style.surface);text=(if(i==0)"NEWEST  •  " else "")+choices[i].description
                     }
                 }
             }
-            list.setOnItemClickListener{_,_,i,_->picker.dismiss();quickExport(choices[i].file)}
+            list.setOnItemClickListener{_,_,i,_->picker.dismiss();if(review==null)quickExport(choices[i].file) else review(choices[i])}
             picker.show()
         }
     }.start()

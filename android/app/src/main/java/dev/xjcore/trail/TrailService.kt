@@ -9,6 +9,9 @@ import java.io.File
 
 // All callbacks and session state run on the main looper.
 object Session {
+    var movement=MotionWindow()
+    fun ageMs():Long=if(fixTime==0L)SystemClock.elapsedRealtime()-since else (SystemClock.elapsedRealtimeNanos()-fixTime)/1000000L
+    fun health()=recordingHealth(ageMs(),points.lastOrNull()?.accuracy)
     var since=0L
     var course:Float?=null
     var tilt=Tilt()
@@ -31,6 +34,42 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private var sensors:SensorManager?=null
     private var writer:java.io.BufferedWriter?=null
     private lateinit var log:File
+    private val heartbeat=Handler(Looper.getMainLooper())
+    private var lastAttempt=0L
+    private var lastState=""
+    private var noteBuilder:Notification.Builder?=null
+    private fun conditions(){
+        val power=getSystemService(PowerManager::class.java)
+        fun bit(b:Boolean)=if(b)1 else 0
+        row("0.11.7,power_state,${SystemClock.elapsedRealtimeNanos()},${bit(power.isPowerSaveMode)},${bit(power.isDeviceIdleMode)},${bit(power.isIgnoringBatteryOptimizations(packageName))},${System.currentTimeMillis()}")
+    }
+    private val monitor=object:Runnable{
+        override fun run(){
+            if(!Session.active||writer==null)return
+            val now=SystemClock.elapsedRealtime()
+            val age=Session.ageMs()
+            val state=Session.health()
+            try{
+                if(state!=lastState){
+                    lastState=state
+                    conditions()
+                    row("0.11.7,gps_health,${SystemClock.elapsedRealtimeNanos()},$age,${Session.points.lastOrNull()?.accuracy?:""},${state.substringAfterLast(' ')},${System.currentTimeMillis()}")
+                    runCatching{noteBuilder?.let{getSystemService(NotificationManager::class.java).notify(31,it.setContentText("$state • tap to review").setOnlyAlertOnce(true).build())}}
+                }
+                // Refresh the same listener. Never drop an existing subscription to retry.
+                if(age>=30000 && now-lastAttempt>=60000){
+                    lastAttempt=now
+                    val result=runCatching{
+                        if(!gps.isProviderEnabled(LocationManager.GPS_PROVIDER))"disabled"
+                        else {gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000L,0f,this@TrailService);"requested"}
+                    }.getOrElse{"failed"}
+                    row("0.11.7,gps_retry,${SystemClock.elapsedRealtimeNanos()},$age,,$result,${System.currentTimeMillis()}")
+                    writer?.flush()
+                }
+            }catch(e:java.io.IOException){finishTrail("Storage error • stopped");return}
+            heartbeat.postDelayed(this,2000L)
+        }
+    }
     private var rows=0
     private val displayEvents=object:android.content.BroadcastReceiver(){
         override fun onReceive(context:android.content.Context,intent:Intent){
@@ -41,7 +80,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
     private fun screen(){
         val mode=if(getSystemService(PowerManager::class.java).isInteractive)"interactive" else "noninteractive"
         val lock=if(getSystemService(KeyguardManager::class.java).isKeyguardLocked)"locked" else "unlocked"
-        row("0.11.6,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.11.7,${mode}_$lock,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
     }
     private val extras=mapOf(
         Sensor.TYPE_GRAVITY to "gravity_m_s2", Sensor.TYPE_LINEAR_ACCELERATION to "linear_m_s2",
@@ -55,11 +94,14 @@ class TrailService : Service(), LocationListener, SensorEventListener {
                 val id=s.getConstellationType(i) to s.getSvid(i)
                 all.add(id);if(s.usedInFix(i))used.add(id)
             }
-            try{row("0.11.6,gnss_counts,${SystemClock.elapsedRealtimeNanos()},${all.size},${used.size},${s.satelliteCount},")}
+            try{row("0.11.7,gnss_counts,${SystemClock.elapsedRealtimeNanos()},${all.size},${used.size},${s.satelliteCount},")}
             catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
         }
     }
     private fun startMotion(){
+        Session.movement=MotionWindow()
+        lastState=""
+        lastAttempt=Session.since-60000L
         Session.tilt=Tilt()
         Session.mountRequested=false
         window=GyroWindow()
@@ -84,13 +126,14 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         listen(Sensor.TYPE_GYROSCOPE,Session.gyro)
         listen(Sensor.TYPE_ACCELEROMETER,Session.accel)
-        row("0.11.6,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
+        row("0.11.7,start,${SystemClock.elapsedRealtimeNanos()},,,,${System.currentTimeMillis()}")
         registerReceiver(displayEvents,android.content.IntentFilter().apply{
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         })
         screen()
+        heartbeat.post(monitor)
         previous.clear()
         for(type in extras.keys)runCatching{
             manager.getDefaultSensor(type)?.let{manager.registerListener(this,it,if(type==6)500000 else 100000)}
@@ -106,6 +149,8 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
     }
     private fun stopGyro(){
+        heartbeat.removeCallbacks(monitor)
+        noteBuilder=null
         runCatching{gps.unregisterGnssStatusCallback(satellites)}
         runCatching { unregisterReceiver(displayEvents) }
         runCatching { sensors?.unregisterListener(this) }
@@ -125,7 +170,7 @@ class TrailService : Service(), LocationListener, SensorEventListener {
                 v.size<(if(pressure)1 else 3) || v.any{!it.isFinite()})return
             previous[type]=t
             val fields=if(pressure)"${v[0]},," else "${v[0]},${v[1]},${v[2]}"
-            try{row("0.11.6,$kind,$t,$fields,")}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
+            try{row("0.11.7,$kind,$t,$fields,")}catch(e:java.io.IOException){finishTrail("Storage error • stopped")}
             return
         }
         val gyro=event.sensor.type==Sensor.TYPE_GYROSCOPE
@@ -137,19 +182,21 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         Session.tilt.feed(t,gyro,Vec(v[0].toDouble(),v[1].toDouble(),v[2].toDouble()))
         if(gyro)window.add(t,v)
         try {
+            if(gyro)Session.movement.gyro(t,v)?.let{row("0.11.7,rotation_window,$t,$it,")}
+            else Session.movement.acceleration(t)
             val kind=if(gyro)"gyro_rad_s" else "accel_m_s2"
-            row("0.11.6,$kind,$t,${v[0]},${v[1]},${v[2]},")
+            row("0.11.7,$kind,$t,${v[0]},${v[1]},${v[2]},")
             Session.baseline.feed(t,gyro,v)?.let{
                 Session.tilt.bias=Vec(it[0],it[1],it[2])
                 if(Session.mountRequested){
                     Session.mountRequested=false
                     if(Session.tilt.mount(t)){
                         val up=Session.tilt.up!!
-                        row("0.11.6,mount_up,$t,${up.x},${up.y},${up.z},")
+                        row("0.11.7,mount_up,$t,${up.x},${up.y},${up.z},")
                         Session.baseline.message="Mount zero saved for this trail"
                     }else Session.baseline.message="Mount rejected • face screen upward and retry"
                 }
-                row("0.11.6,bias_rad_s,$t,${it.joinToString(",")},")
+                row("0.11.7,bias_rad_s,$t,${it.joinToString(",")},")
                 writer?.flush()
             }
         } catch(e:java.io.IOException){finishTrail("Motion storage error • stopped")}
@@ -172,9 +219,9 @@ class TrailService : Service(), LocationListener, SensorEventListener {
             val stop=PendingIntent.getService(this,2,Intent(this,TrailService::class.java)
                 .setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
             val note=Notification.Builder(this,"trail").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("XJ Trails WV").setContentText("GPS session active • tap to review fixes")
+                .setContentTitle("XJ Drive • Recording").setContentText("GPS session active • tap to review fixes")
                 .setContentIntent(open).setOngoing(true)
-                .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).build()
+                .addAction(Notification.Action.Builder(null,"Stop & save",stop).build()).also{noteBuilder=it}.build()
             startForeground(31,note)
             check(gps.isProviderEnabled(LocationManager.GPS_PROVIDER))
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000L,0f,this)
@@ -199,10 +246,10 @@ class TrailService : Service(), LocationListener, SensorEventListener {
         }
         try {
             Session.fixTime=loc.elapsedRealtimeNanos
-            row("0.11.6,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
+            row("0.11.7,fix,${loc.elapsedRealtimeNanos},,,,${loc.time}")
             val alt=loc.altitude.takeIf{loc.hasAltitude() && it.isFinite()}?.toString().orEmpty()
             val vertical=loc.verticalAccuracyMeters.takeIf{loc.hasVerticalAccuracy() && it.isFinite()}?.toString().orEmpty()
-            row("0.11.6,fix_quality,${loc.elapsedRealtimeNanos},$alt,$vertical,${loc.accuracy},${loc.time}")
+            row("0.11.7,fix_quality,${loc.elapsedRealtimeNanos},$alt,$vertical,${loc.accuracy},${loc.time}")
             log.appendText(f.line()+"\n") }
         catch(e:Exception){finishTrail("Storage error • stopped");return}
         window=GyroWindow()

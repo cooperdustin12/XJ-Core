@@ -22,7 +22,7 @@ fun parseFix(s: String): Fix? {
 
 fun List<Fix>.gpx() = buildString {
     appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Horizon 0.11.6" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
+    appendLine("""<gpx xmlns:xj="urn:xjcore:field:1" version="1.1" creator="XJ Horizon 0.11.7" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>XJ Trail</name><trkseg>""")
     for ((i,p) in this@gpx.withIndex()) {
         if(i>0 && p.t-this@gpx[i-1].t>15000) appendLine("</trkseg><trkseg>")
         appendLine("""<trkpt lat="${p.lat}" lon="${p.lon}"><time>${Instant.ofEpochMilli(p.t)}</time><extensions><xj:accuracy_m>${p.accuracy}</xj:accuracy_m>${p.speed?.let { "<xj:speed_mps>$it</xj:speed_mps>" } ?: ""}${p.gyro?.xml() ?: ""}</extensions></trkpt>""")
@@ -136,3 +136,12 @@ fun writeSession(out:java.io.OutputStream,source:java.io.File,fixes:List<Fix>){
         }
     }
 }
+
+fun recordingHealth(ageMs:Long,accuracy:Float?):String=when{
+    ageMs>15000L->"GPS interrupted"
+    accuracy==null->"Acquiring GPS"
+    ageMs>6000L||accuracy>25f->"GPS degraded"
+    else->"GPS healthy"
+}
+
+fun List<Fix>.interruptions():List<Pair<Long,Long>> = zipWithNext{a,b->a.t to b.t}.filter{it.second-it.first>15000L}

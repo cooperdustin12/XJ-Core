@@ -67,3 +67,46 @@ class Baseline {
         return b
     }
 }
+
+// Rotation is evidence of movement, not proof the phone has been picked up.
+class MotionWindow {
+    var state="Collecting motion";private set
+    private var start=0L
+    private var last=0L
+    private var n=0
+    private var energy=0.0
+    private var angle=0.0
+    private var rate=0.0
+    private var count=0
+    private var prior=0L
+    fun acceleration(t:Long){
+        if(prior>0 && t>prior){
+            if(t-prior>2000000000L){count=0;rate=0.0}
+            else if(++count>=20){rate=count*1e9/(t-prior);count=0;prior=t}
+        }else prior=t
+        if(rate==0.0&&count==0)prior=t
+    }
+    fun display(t:Long):String{
+        val hz=if(t-prior in 0..2000000000L)rate.roundToInt() else 0
+        return (if(last==0L||t-last>2000000000L)"Motion unavailable" else state)+
+            "  ·  "+if(hz>0)"Accel $hz Hz" else "Accel —"
+    }
+    fun gyro(t:Long,v:FloatArray):String?{
+        if(t<=last)return null
+        val gap=t-last
+        if(start==0L||gap>500000000L){start=t;n=0;energy=0.0;angle=0.0;state="Collecting motion"}
+        val p=(0..2).sumOf{v[it].toDouble().pow(2)}
+        if(n>0)angle+=sqrt(p)*gap/1e9
+        energy+=p;n++;last=t
+        if(t-start<3000000000L)return null
+        val spin=sqrt(energy/n)
+        state=when{
+            n<15->"Sparse motion"
+            angle>1.2->"Possible handling"
+            spin>.08->"Rotating"
+            else->"Low rotation"
+        }
+        n=0;energy=0.0;angle=0.0;start=t
+        return "$spin,$angle,$rate"
+    }
+}

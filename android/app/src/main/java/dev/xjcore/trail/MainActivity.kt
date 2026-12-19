@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         switcher.addView(pageHeader("Instruments"),0)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   DIAGNOSTICS     •     0.11.6      +      OFFLINE",14,mint)
+        left.label("XJ   /   DIAGNOSTICS     •     0.11.7      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)
@@ -214,7 +214,7 @@ class MainActivity : Activity() {
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type="application/zip"
-                    putExtra(Intent.EXTRA_TITLE,"XJ-${log.nameWithoutExtension}.zip")
+                    putExtra(Intent.EXTRA_TITLE,log.archiveName())
                 },11)
             } catch(e:ActivityNotFoundException){exporting=false;refresh();status.text="No document picker available"}
         }

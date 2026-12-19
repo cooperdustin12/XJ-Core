@@ -594,6 +594,54 @@ public class PinButtonsTest {
         assertSame(cabin,suggestions.get(0).getPlace());
         assertEquals(1,suggestions.stream().filter(h->h.getPlace()!=null).count());
     }
+    @Test public void montgomeryStore(){
+        Directory d=Directory.INSTANCE;
+        Mark ref=new Mark(38.1764,-81.3043,false);
+        for(String s:new String[]{"Dairy Queen","DQ","Dairy Q","DQ near me","Dairy Queen near me","Dairy Queen Grill & Chill","Dairy Queen in Montgomery WV","DQ Montgomery"}){
+            var results=d.search(home,s,ref);
+            assertFalse(s,results.isEmpty());
+            var first=results.get(0);
+            assertTrue(s+" "+first,first.getDetail().contains("1304 Fayette Pike")&&first.getDetail().contains("Montgomery"));
+            assertTrue(s,d.info(home,first).replaceAll("[^0-9]","").contains("3044424555"));
+            assertEquals(s,1,results.stream().filter(p->p.getP().distance(first.getP())<30).count());
+        }
+    }
+
+    @Test public void broadPrefixIncludesLateRows(){
+        Mark ref=new Mark(37.750350,-80.461090,false);
+        var results=Directory.INSTANCE.search(home,"Main",ref);
+        assertTrue(results.stream().anyMatch(p->p.getName().equals("Main Street United Methodist Church")&&ref.distance(p.getP())<1));
+    }
+    @Test public void statewideStoreOrigins() throws Exception {
+        Directory d=Directory.INSTANCE;
+        java.io.File fixture=new java.io.File(home.getCacheDir(),"audit.db");
+        try(var input=home.getAssets().open("wv/search.db");var out=new java.io.FileOutputStream(fixture)){
+            input.transferTo(out);
+        }
+        try(var db=android.database.sqlite.SQLiteDatabase.openDatabase(fixture.getPath(),null,android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            var c=db.rawQuery("SELECT title,y,x FROM directory WHERE kind in ('Restaurant','Fast Food','Ice Cream') AND (lower(title) LIKE 'dairy queen%' OR lower(title) LIKE 'dq %' OR lower(title)='dq')",null)){
+            for(String name:new String[]{"Burger King","CVS Pharmacy","Dollar General","Exxon","GoMart","Kroger","McDonald's","Sheetz","Starbucks","Subway","Taco Bell","Tudor's Biscuit World","Walgreens","Walmart Supercenter","Wendy's"}){
+                String term=name.replace("'","").replace(" Supercenter","");
+                try(var stores=db.rawQuery("SELECT y,x FROM directory WHERE title=? ORDER BY x",new String[]{name})){
+                    assertTrue(name,stores.getCount()>=5);
+                    for(int i=0;i<5;i++){
+                        stores.moveToPosition(i*(stores.getCount()-1)/4);
+                        Mark origin=new Mark(stores.getInt(0)/1e6,stores.getInt(1)/1e6,false);
+                        var hit=d.search(home,term,origin).get(0);
+                        assertTrue(term+" "+hit,origin.distance(hit.getP())<30);
+                    }
+                }
+            }
+            assertEquals(138,c.getCount());
+            while(c.moveToNext()){
+                Mark ref=new Mark(c.getInt(1)/1e6,c.getInt(2)/1e6,false);
+                for(String term:new String[]{"Dairy Queen","DQ"}){
+                    var first=d.search(home,term,ref).get(0);
+                    assertTrue(term+" "+c.getString(0)+" "+first,ref.distance(first.getP())<30);
+                }
+            }
+        }
+    }
     @Test public void smithersBrand(){
         Mark ref=new Mark(38.1764,-81.3043,false);
         Directory d=Directory.INSTANCE;

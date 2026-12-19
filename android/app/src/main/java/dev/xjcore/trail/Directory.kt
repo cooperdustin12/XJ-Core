@@ -40,6 +40,18 @@ object Directory{
         val q=FieldSearch.clean(text).removeSuffix(" near me").trim()
         return synonyms[q]?:categories.find{it.equals(q,true)}
     }
+    private val foodTypes=setOf("Fast Food","Ice Cream","Restaurant")
+    private val shops=foodTypes+setOf("Cafe","Coffee Shop","Bakery","Hotel","Motel","Supermarket","Department Store","Superstore","Convenience","Convenience Store","Fuel","Pharmacy","Pharmacy And Drug Store","Grocery Store","Bank","Discount Store","Pizza Restaurant","Gas Station","Auto Parts","Car Repair")
+    private val dqWord=Regex("\\bdq\\b")
+    private val separators=Regex("[^\\p{L}\\p{N}]+")
+    private fun words(name:String)=name.compactName().replace(separators," ").trim()
+    private val dqNames=setOf("dq","dq grill & chill","dairy queen","dairy queen grill & chill","dairy queen grill and chill")
+    private fun equivalent(a:Place,b:Place):Boolean{
+        if(a.name.equals(b.name,true))return true
+        if(!a.name.startsWith("d",true)||!b.name.startsWith("d",true))return false
+        fun dq(p:Place)=p.name.lowercase() in dqNames
+        return dq(a)&&dq(b)
+    }
     fun nearby(ctx:Context,kind:String,origin:Mark,original:Boolean=false):List<Place>{
         val database=open(ctx)
         val rows=ArrayList<Place>()
@@ -59,7 +71,7 @@ object Directory{
         }
         val result=ArrayList<Place>()
         for(p in rows.sortedBy{origin.distance(it.p)}){
-            if(result.none{it.name.equals(p.name,true)&&it.p.distance(p.p)<60})result.add(p)
+            if(result.none{equivalent(it,p)&&it.p.distance(p.p)<60})result.add(p)
             if(result.size==10)break
         }
         return result
@@ -88,23 +100,49 @@ object Directory{
         val rows=ArrayList<Pair<Double,Place>>()
         val first=parts.first().lowercase()
         val brand=lookup.substringBefore(" ").compactName()
-        open(ctx).rawQuery("SELECT title,kind,address,locality,y,x,r.id,u.id FROM directory LEFT JOIN refs r ON r.id=directory.rowid LEFT JOIN disputed u ON u.id=directory.rowid WHERE directory MATCH ? LIMIT 5000",arrayOf(key)).use{c->
+        val phrase=words(lookup).replace(dqWord,"dairy queen")
+        val keys=linkedSetOf(key)
+        // Include abbreviated stores even when the source did not supply a brand alias.
+        if(phrase=="dairy queen"||phrase.startsWith("dairy queen ")||phrase in listOf("dairy q","dairy qu","dairy que","dairy quee")){
+            val suffix=phrase.removePrefix("dairy queen").trim().takeIf{phrase.startsWith("dairy queen")}.orEmpty()
+            val tail=if(suffix.isEmpty())"" else " "+suffix.split(" ").joinToString(" "){it+"*"}
+            keys.add("dq"+tail)
+            keys.add("dairy* queen*"+tail)
+        }
+        val seen=HashSet<Long>()
+        val leading=HashSet<Place>()
+        // Apply the candidate cap only after ordering. Bind both query and location.
+        val order=if(origin==null)" ORDER BY title=? COLLATE NOCASE DESC" else
+            " ORDER BY title=? COLLATE NOCASE DESC,(directory.y-?)*(directory.y-?)+(directory.x-?)*(directory.x-?)*?"
+        val args=if(origin==null)emptyArray<String>() else {
+            val y=(origin.lat*1e6).roundToInt().toString()
+            val x=(origin.lon*1e6).roundToInt().toString()
+            arrayOf(y,y,x,x,cos(Math.toRadians(origin.lat)).pow(2).toString())
+        }
+        for(pattern in keys)open(ctx).rawQuery("SELECT title,kind,address,locality,y,x,r.id,u.id,directory.rowid FROM directory LEFT JOIN refs r ON r.id=directory.rowid LEFT JOIN disputed u ON u.id=directory.rowid WHERE directory MATCH ?$order LIMIT 5000",arrayOf(pattern,lookup,*args)).use{c->
             while(c.moveToNext()){
+                if(!seen.add(c.getLong(8)))continue
                 val n=c.getString(0)
                 val k=c.getString(1)
                 val city=c.getString(3)
                 val p=Mark(c.getInt(4)/1e6,c.getInt(5)/1e6)
                 val text=listOf(city,c.getString(2),k,if(c.isNull(6))"" else "Map reference only",if(c.isNull(7))"" else "Verify pin • sources differ").filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
+                val store=k in shops
+                val title=if(store)words(n).replace(dqWord,"dairy queen") else ""
                 val rank=when{
-                    n.equals(normalized,true)&&k in listOf("Platform","Stop Position","Fuel","Bus Stop") && first=="walmart"->3
+                    first=="walmart" && k in listOf("Supermarket","Department Store","Superstore")->-1
+                    first=="walmart" && phrase=="walmart"->3
                     n.equals(normalized,true)->-1
-                    first=="walmart" && k in listOf("Supermarket","Department Store","Superstore")->0
+                    store && phrase.isNotBlank() && (title==phrase || title.startsWith("$phrase ") || phrase.startsWith("$title "))->-1
+                    k in foodTypes && phrase.startsWith("dairy queen") && title.startsWith("dairy queen ")->-1
                     n.startsWith(normalized,true) && parts.size>1->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
                     n.startsWith(first,true) || k.startsWith(first,true) || (brand.length>=3&&n.compactName().startsWith(brand))->2
                     else->3
                 }
-                rows.add((rank*1e6+(origin?.distance(p)?:0.0)) to Place(n,text,p))
+                val item=Place(n,text,p)
+                if(rank<0)leading.add(item)
+                rows.add((rank*1e6+(origin?.distance(p)?:0.0)) to item)
             }
         }
         val field=runCatching{FieldSearch.search(ctx,query)}.getOrDefault(emptyList())
@@ -121,13 +159,13 @@ object Directory{
             }.getOrDefault(false)
         }
         val exact=field.filter{FieldSearch.clean(it.name)==normalized}
-        val matched=matches.filter{it.name.equals(normalized,true)&&!(first=="walmart"&&listOf("Fuel","Platform","Stop Position","Bus Stop").any{type->it.detail.endsWith(type)})}
+        val matched=matches.filter{it in leading}
         val top=field.filter{it.name.startsWith(normalized,true)&&normalized.length>=4}
         val result=ArrayList<Place>()
         val priority=if(lakes.contains(normalized))top else emptyList()
         for(p in exact+priority+matched+top+matches.take(60)+field+matches){
             if(result.size==100)break
-            if(result.none{it.name.equals(p.name,true)&&it.p.distance(p.p)<30})result.add(p)
+            if(result.none{equivalent(it,p)&&it.p.distance(p.p)<30})result.add(p)
         }
         return result
     }

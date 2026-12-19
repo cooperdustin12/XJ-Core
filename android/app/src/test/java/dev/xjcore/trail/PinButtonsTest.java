@@ -594,4 +594,51 @@ public class PinButtonsTest {
         assertSame(cabin,suggestions.get(0).getPlace());
         assertEquals(1,suggestions.stream().filter(h->h.getPlace()!=null).count());
     }
+    @Test public void smithersBrand(){
+        Mark ref=new Mark(38.1764,-81.3043,false);
+        Directory d=Directory.INSTANCE;
+        for(String s:new String[]{"Tudors","Tudor’s","Tudor's Biscuit World","Tudors Smithers","Tudors in Smithers WV","Tudors near me","173 Virginia Ave Smithers"}){
+            var places=d.search(home,s,ref);
+            assertFalse(s,places.isEmpty());
+            var p=places.get(0);
+            assertEquals(s,"Tudor's Biscuit World",p.getName());
+            assertTrue(s,p.getDetail().contains("Smithers, WV 25186"));
+            assertTrue(p.getDetail().contains("173 Virginia Ave"));
+            assertTrue(ref.distance(p.getP())<130);
+            assertTrue(d.info(home,p).contains("3044428989"));
+            assertEquals(1,places.stream().filter(q->q.getName().equals(p.getName())&&ref.distance(q.getP())<2000).count());
+        }
+        assertTrue(d.nearby(home,"Food",ref,false).stream().anyMatch(p->p.getDetail().contains("173 Virginia Ave")));
+        assertTrue(Suggestions.INSTANCE.find(home,"tudors",java.util.List.of(),java.util.List.of()).stream().anyMatch(h->h.getTitle().equals("Tudor's Biscuit World")));
+    }
+    @Test public void smithersFreshGpsBeforeFollow() throws Exception{
+        var loc=new android.location.Location("gps");
+        loc.setLatitude(38.1764);loc.setLongitude(-81.3043);loc.setAccuracy(8);
+        loc.setTime(System.currentTimeMillis());loc.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
+        home.onLocationChanged(loc);
+        child(root,EditText.class).setText("Tudors");
+        awaitLabel(root,"1   Tudor's Biscuit World");
+        tap("1   Tudor's Biscuit World");
+        assertTrue(child(root,FieldMap.class).getView().getCenter().distance(new Mark(38.175725,-81.303543,false))<3);
+    }
+    @Test public void searchAfterPanAndLateFix() throws Exception{
+        var map=child(root,FieldMap.class);
+        map.getView().setCenter(new Mark(38.35,-81.63,false));
+        map.getMoved().invoke();
+        child(root,EditText.class).setText("Tudors");
+        awaitLabel(root,"Use my GPS");
+        var loc=new android.location.Location("gps");
+        loc.setLatitude(38.1764);loc.setLongitude(-81.3043);loc.setAccuracy(7);
+        loc.setTime(System.currentTimeMillis());loc.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
+        home.onLocationChanged(loc);
+        awaitLabel(root,"Refresh GPS");
+        awaitLabel(root,"1   Tudor's Biscuit World");
+        assertTrue(map.getPins().get(0).getDetail().contains("Smithers"));
+        tap("Search this area");
+        awaitLabel(root,"1   Tudor's Biscuit World");
+        assertFalse(map.getPins().get(0).getDetail().contains("Smithers"));
+        tap("Use my GPS");
+        awaitLabel(root,"1   Tudor's Biscuit World");
+        assertTrue(map.getPins().get(0).getDetail().contains("Smithers"));
+    }
 }

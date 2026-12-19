@@ -25,11 +25,12 @@ object Directory{
     private var db:SQLiteDatabase?=null
     @Synchronized private fun open(ctx:Context):SQLiteDatabase{
         db?.let{return it}
-        val file=File(ctx.noBackupFilesDir,"directory-0116.db")
+        val file=File(ctx.noBackupFilesDir,"directory-0119.db")
         if(!file.exists()){
             val tmp=File(ctx.noBackupFilesDir,"directory.tmp")
             ctx.assets.open("wv/search.db").use{input->tmp.outputStream().use{input.copyTo(it)}}
             check(tmp.renameTo(file))
+            File(ctx.noBackupFilesDir,"directory-0116.db").delete()
         }
         return SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).also{db=it}
     }
@@ -43,8 +44,8 @@ object Directory{
         val database=open(ctx)
         val rows=ArrayList<Place>()
         val clause=if(original)" AND b.id<=82193" else ""
-        val sql="""SELECT d.title,d.address,d.locality,b.y,b.x,d.kind,r.id FROM browse b
-            JOIN directory d ON d.rowid=b.id LEFT JOIN refs r ON r.id=b.id
+        val sql="""SELECT d.title,d.address,d.locality,b.y,b.x,d.kind,r.id,u.id FROM browse b
+            JOIN directory d ON d.rowid=b.id LEFT JOIN refs r ON r.id=b.id LEFT JOIN disputed u ON u.id=b.id
             WHERE b.category=? $clause ORDER BY (b.y-?)*(b.y-?)+(b.x-?)*(b.x-?)*? LIMIT 100"""
         val y=(origin.lat*1e6).toLong().toString()
         val x=(origin.lon*1e6).toLong().toString()
@@ -52,7 +53,7 @@ object Directory{
         database.rawQuery(sql,arrayOf(kind,y,y,x,x,factor)).use{c->
             while(c.moveToNext()){
                 val p=Mark(c.getInt(3)/1e6,c.getInt(4)/1e6)
-                val detail=listOf(c.getString(2),c.getString(1),c.getString(5),if(c.isNull(6))"" else "Map reference only").filter{it.isNotBlank()}.joinToString(" • ")
+                val detail=listOf(c.getString(2),c.getString(1),c.getString(5),if(c.isNull(6))"" else "Map reference only",if(c.isNull(7))"" else "Verify pin • sources differ").filter{it.isNotBlank()}.joinToString(" • ")
                 rows.add(Place(c.getString(0)?:kind,detail,p))
             }
         }
@@ -74,9 +75,10 @@ object Directory{
         }
     }
     fun search(ctx:Context,query:String,origin:Mark?):List<Place>{
-        val normalized=FieldSearch.clean(query)
+        val normalized=FieldSearch.clean(query).replace('’', '\'').replace('‘','\'')
         if(origin!=null)category(normalized)?.let{return nearby(ctx,it,origin)}
         val lookup=normalized.removeSuffix(" near me")
+            .replace(Regex("^(.+?) (?:in|near) (?=\\p{L})"),"$1 ")
             .replace(Regex("^gas stations? (?:in |near )?"),"fuel ")
             .replace(Regex("^(restaurant|hotel|park|hospital|bank|museum|cafe|motel|playground)s (?:in |near )?"),"$1 ")
             .replace(Regex("^pharmacies (?:in |near )?"),"pharmacy ")
@@ -85,20 +87,21 @@ object Directory{
         val key=parts.joinToString(" "){it.lowercase()+"*"}
         val rows=ArrayList<Pair<Double,Place>>()
         val first=parts.first().lowercase()
-        open(ctx).rawQuery("SELECT title,kind,address,locality,y,x,r.id FROM directory LEFT JOIN refs r ON r.id=directory.rowid WHERE directory MATCH ? LIMIT 5000",arrayOf(key)).use{c->
+        val brand=lookup.substringBefore(" ").compactName()
+        open(ctx).rawQuery("SELECT title,kind,address,locality,y,x,r.id,u.id FROM directory LEFT JOIN refs r ON r.id=directory.rowid LEFT JOIN disputed u ON u.id=directory.rowid WHERE directory MATCH ? LIMIT 5000",arrayOf(key)).use{c->
             while(c.moveToNext()){
                 val n=c.getString(0)
                 val k=c.getString(1)
                 val city=c.getString(3)
                 val p=Mark(c.getInt(4)/1e6,c.getInt(5)/1e6)
-                val text=listOf(city,c.getString(2),k,if(c.isNull(6))"" else "Map reference only").filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
+                val text=listOf(city,c.getString(2),k,if(c.isNull(6))"" else "Map reference only",if(c.isNull(7))"" else "Verify pin • sources differ").filter{it.isNotEmpty() && it!=n}.distinct().joinToString("  •  ")
                 val rank=when{
                     n.equals(normalized,true)&&k in listOf("Platform","Stop Position","Fuel","Bus Stop") && first=="walmart"->3
                     n.equals(normalized,true)->-1
                     first=="walmart" && k in listOf("Supermarket","Department Store","Superstore")->0
                     n.startsWith(normalized,true) && parts.size>1->0
                     n.startsWith(first,true) && k in listOf("City","Town","Village")->1
-                    n.startsWith(first,true) || k.startsWith(first,true)->2
+                    n.startsWith(first,true) || k.startsWith(first,true) || (brand.length>=3&&n.compactName().startsWith(brand))->2
                     else->3
                 }
                 rows.add((rank*1e6+(origin?.distance(p)?:0.0)) to Place(n,text,p))
@@ -254,7 +257,7 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
                             items.isEmpty()->"No matches • try fewer words"
                             category!=""->"$category • $source • nearest first • hold to save"
                             items.size==100->"Top 100 • add a town or ZIP"
-                            else->"${items.size} results • Near and By are estimates"
+                            else->"${items.size} results • $source • direct distances"
                         })
                     }
                 }
@@ -296,10 +299,10 @@ fun Activity.pickPlace(gps:()->Mark?,title:String,start:Place?=null,choose:(Plac
     val poll=object:Runnable{
         override fun run(){
             if(!box.isShowing)return
-            if(!manual && mode!="" && mode!="Recent"){
+            if(!manual && mode!="Recent" && (mode.isNotEmpty()||q.length()>=2)){
                 val latest=gps()
                 val old=origin
-                if((old==null)!=(latest==null) || (latest!=null && old!=null && old.distance(latest)>=100 && results.firstVisiblePosition==0 && !results.isPressed))update()
+                if((old==null&&latest!=null) || (mode.isNotEmpty()&&old!=null&&latest==null) || (latest!=null && old!=null && old.distance(latest)>=100 && results.firstVisiblePosition==0 && !results.isPressed))update()
             }
             q.postDelayed(this,2000)
         }

@@ -5,10 +5,13 @@ import android.view.View
 import android.widget.*
 import java.util.concurrent.Executors
 
+private val possessiveMarks=Regex("['’‘ʼ]")
+fun String.compactName()=lowercase().replace(possessiveMarks,"")
+
 // Only public labels are indexed. Personal matches are supplied per request.
 data class Hint(val title:String,val action:String=title,val place:Place?=null)
 object Suggestions{
-    private data class Word(val name:String,val weight:Int,val key:String=name.lowercase())
+    private data class Word(val name:String,val weight:Int,val key:String=name.compactName())
     private class Index(val words:List<Word>,val popular:List<Word>)
     @Volatile private var loaded:Index?=null
     val worker=Executors.newSingleThreadExecutor()
@@ -36,11 +39,11 @@ object Suggestions{
             (i+1<a.length&&a[i]==b[i+1]&&a[i+1]==b[i]&&a.regionMatches(i+2,b,i+2,a.length-i-2))
     }
     fun find(ctx:Context,text:String,saved:List<Place>,recent:List<Place>):List<Hint>{
-        val q=FieldSearch.clean(text)
+        val q=FieldSearch.clean(text).compactName()
         if(q.isBlank()&&text.isNotBlank()||q.length>65||q.none{it.isLetter()}&&q.isNotEmpty())return emptyList()
         val out=mutableListOf<Hint>()
         fun personal(list:List<Place>,prefix:String){
-            for(p in list)if(p.name.startsWith(q,true)&&out.none{it.place?.p==p.p}){
+            for(p in list)if(p.name.compactName().startsWith(q)&&out.none{it.place?.p==p.p}){
                 out.add(Hint("$prefix  "+p.name,p.name,p))
                 if(out.size>=3)break
             }

@@ -440,9 +440,10 @@ class Home:Activity(),LocationListener{
         val a=JSONArray(hist.getString("items","[]"));List(a.length()){Place.read(a.getString(it))}
     }.getOrDefault(emptyList())
     private fun live()=last?.rescueFix()?.takeIf{it.fresh(SystemClock.elapsedRealtime())&&it.accuracy<=25}
-    private fun reference()=if(follow&&!manual)live()?.p?:viewport.center else viewport.center
+    private var awaitingSearchFix=false
+    private fun reference()=anchor?:live()?.p?:viewport.center
     private fun updateStatus(){
-        val source=if(!follow||manual||live()==null)"MAP CENTER" else "GPS POSITION"
+        val source=if(anchor!=null)"SEARCH AREA" else if(live()==null)"MAP CENTER" else "GPS POSITION"
         status.text=when{
             selected!=null->"PIN   /   "+selected!!.p.coords()
             section=="Explore"||section=="Saved"->"$source\n"+reference().coords()
@@ -454,6 +455,7 @@ class Home:Activity(),LocationListener{
     private fun render(){
         val id=++ticket
         if(isDestroyed)return
+        awaitingSearchFix=false
         meter=null;sheet.removeAllViews();scroll.scrollTo(0,0)
         val term=query.text.toString().trim()
         val compact=section=="Explore" && term.isEmpty() && filter.isEmpty() && selected==null
@@ -585,11 +587,26 @@ class Home:Activity(),LocationListener{
             sheet.addView(label("Keep typing for places and streets",14,soft))
             map.invalidate();return
         }
-        val ref=anchor?:reference()
+        val gpsPoint=live()?.p
+        val ref=anchor?:gpsPoint?:viewport.center
+        val fromGps=anchor==null&&gpsPoint!=null
+        awaitingSearchFix=anchor==null&&gpsPoint==null
+        val originLabel=when{
+            fromGps->"GPS snapshot"
+            anchor!=null->"selected map point"
+            else->"map center (GPS unavailable)"
+        }
         val category=filter.ifBlank{Directory.category(term).orEmpty()}
         val caption=label(if(category.isBlank())"Searching offline…" else "$category • calculating direct distances…",13,soft)
         sheet.addView(caption)
-        if(category.isNotBlank())row().flex(action("Search this area"){near(category,viewport.center)})
+        if(locationQuery(term)==null)row().apply{
+            flex(action(if(fromGps)"Refresh GPS" else "Use my GPS"){
+                anchor=null
+                if(live()==null){locate();notice("Waiting for precise GPS")}
+                render()
+            })
+            flex(action("Search this area"){anchor=viewport.center;render()})
+        }
         Directory.worker.execute{
             if(id!=ticket)return@execute
             val res=runCatching{
@@ -599,20 +616,19 @@ class Home:Activity(),LocationListener{
             runOnUiThread{
                 if(id!=ticket||isDestroyed)return@runOnUiThread
                 val items=res.getOrDefault(emptyList())
-                caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${if(ref==live()?.p)"GPS" else "map reference"} · ${ref.coords()}"
+                caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${originLabel} · ${ref.coords()}"
                 results(items,ref,category.isNotEmpty())
             }
         }
     }
     private fun nearbyMenu(){
         val categories=Directory.categories
-        val ref=reference()
-        val source=if(follow && !manual && live()!=null)"GPS position" else "map center"
+        val source=if(live()!=null)"GPS position" else "map center"
         AlertDialog.Builder(this).setTitle("Near $source")
-            .setItems(categories.toTypedArray()){_,i->near(categories[i],ref)}
+            .setItems(categories.toTypedArray()){_,i->near(categories[i],null)}
             .setNegativeButton("Cancel",null).show()
     }
-    private fun near(s:String,ref:Mark){
+    private fun near(s:String,ref:Mark?){
         show("Explore");filter=s;anchor=ref;render()
     }
     private fun results(items:List<Place>,ref:Mark,fit:Boolean){
@@ -880,6 +896,7 @@ class Home:Activity(),LocationListener{
         val f=l.rescueFix()?:return
         if(!f.fresh(SystemClock.elapsedRealtime())||f.elapsed<=(last?.elapsedRealtimeNanos?.div(1000000)?:-1L))return
         last=l
+        if(awaitingSearchFix && live()!=null && section=="Explore" && selected==null && anchor==null)render()
         if(live()!=null && follow){
             viewport.center=f.p;if(viewport.zoom<.002)viewport.zoom=.32
         }

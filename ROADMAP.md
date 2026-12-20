@@ -2,7 +2,11 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
-## Current priority · Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
+## Current priority · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
+
+Check outdoor cardinal references, rotation, mount interference, true north fallback, permission changes, lock alignment and battery impact on the physical phone. No independent heading calibration or vehicle connection. Keep hardware disconnected pending bench checks.
+
+## Carried forward · Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
 
 Check phone GPS loss and recovery, provider toggles, manual zoom retention and legibility on a parked device. Check near-road ambiguity at parallel streets and overpasses. Continue the county reference checks from #19 before routing edits. Keep Jeep and ESP32 disconnected.
 

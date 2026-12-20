@@ -4,6 +4,12 @@
 
 ## Current Android candidate · 2026-12-20
 
+Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
+
+Continue from feature/compass-0140 at e607369 stacked on #21. Check outdoor cardinal references, rotation, mount interference, true north fallback, permission changes, lock alignment and battery impact on the physical phone. No independent heading calibration or vehicle connection. Keep hardware disconnected pending bench checks.
+
+## Prior Android candidate · 2026-12-20
+
 Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
 
 Continue from feature/drive-0133 at e299866 stacked on #19. Check phone GPS loss and recovery, provider toggles, manual zoom retention and legibility on a parked device. Check near-road ambiguity at parallel streets and overpasses. Continue the county reference checks from #19 before routing edits. Keep Jeep and ESP32 disconnected.
@@ -163,3 +169,9 @@ OpenJDK 17, SDK 35, Gradle 8.11.1, one worker, local trip and sample fixtures. F
 Reviewed main through 92d16da and the #18 follow-up. No new partner comments or review threads on #19 or #20 at check time. Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
 
 Drive varies scale with speed and turn distance until manual pinch. GPS resumes follow. A progress strip shows matched route distance. Stale, invalid or poor fixes pause guidance and reset consecutive misses. Late callbacks are ignored. Explore and Drive use loaded road geometry for proximity captions without moving the phone fix. No new data, permissions, routing or vehicle changes. OpenJDK 17, SDK 35, Gradle 8.11.1, one worker and local trip/sample fixtures. Ran ./gradlew :app:assembleDebug and :app:testDebugUnitTest. 82 tests passed including simulated Drive recovery, late fixes and a native Charleston render. 68 Kotlin warnings remain. The shell exited 143 after Gradle logged success. Ran package verification separately and confirmed XML totals, Local signer, ZIP, alignment, asset hashes and pinned datasets. No release approval.
+
+## 2026-12-20 · Codex compass review
+
+Reviewed main through d29bc99 and the #21 follow-up. No newer partner notes or review threads on #21 and #22 at check time. Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
+
+Instruments opens on Compass. Motion previously rejected upright phones and lacked display rotation correction. HUD previously showed travel course only. Shared foreground sensing now uses rotation vector or gravity and magnetic field, filters angular wrap, and selects screen top or rear camera axis by tilt. The dial offers local magnetic bearing lock, sensor diagnostics and optional GPS-based true north. The dashboard labels magnetic heading separately from GPS course. Existing terrain, routing and recording data remain unchanged. OpenJDK 17, SDK 35, Gradle 8.11.1, one worker and local trip/sample fixtures. Ran ./gradlew :app:assembleDebug and :app:testDebugUnitTest. First test process exited 143 before XML completion. An independent rerun passed all 90 tests, including eight compass tests covering 96 rotation cases, fallback, mount axis, stale data, wrap and native dial rendering. Both HUD browser suites passed at three sizes each. Verified Local signer, alignment, ZIP and 3,915 asset digests. 68 Kotlin warnings remain. No release approval.

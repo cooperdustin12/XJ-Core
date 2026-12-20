@@ -2,7 +2,17 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
+## Android development candidate · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
+
+Local debug APK XJ-Drive-Local-0.14.0-56.apk in Downloads. SHA-256 `0afaf1e5636b911786723520c10a17c1053c602d68515440c5139cfea77f476c`.
+
+Instruments opens on Compass. Motion previously rejected upright phones and lacked display rotation correction. HUD previously showed travel course only. Shared foreground sensing now uses rotation vector or gravity and magnetic field, filters angular wrap, and selects screen top or rear camera axis by tilt. The dial offers local magnetic bearing lock, sensor diagnostics and optional GPS-based true north. The dashboard labels magnetic heading separately from GPS course. Existing terrain, routing and recording data remain unchanged.
+
+OpenJDK 17, SDK 35, Gradle 8.11.1, one worker and local trip/sample fixtures. Ran ./gradlew :app:assembleDebug and :app:testDebugUnitTest. First test process exited 143 before XML completion. An independent rerun passed all 90 tests, including eight compass tests covering 96 rotation cases, fallback, mount axis, stale data, wrap and native dial rendering. Both HUD browser suites passed at three sizes each. Verified Local signer, alignment, ZIP and 3,915 asset digests. 68 Kotlin warnings remain.
+
+Check outdoor cardinal references, rotation, mount interference, true north fallback, permission changes, lock alignment and battery impact on the physical phone. No independent heading calibration or vehicle connection. Keep hardware disconnected pending bench checks.
+
+## Prior Android candidate · Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
 
 Local debug APK XJ-Drive-Local-0.13.3-55.apk in Downloads. SHA-256 `1781db637d1452f852e2d046eb44e6ff0a34e7188d0028a8bf95a2dd05bd17ca`.
 

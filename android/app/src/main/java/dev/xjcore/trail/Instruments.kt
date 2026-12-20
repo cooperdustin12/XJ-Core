@@ -18,8 +18,12 @@ class Instruments:Activity(), SensorEventListener {
     private val sm by lazy { getSystemService(SensorManager::class.java) }
     private val lm by lazy { getSystemService(LocationManager::class.java) }
     private val handler=Handler(Looper.getMainLooper())
-    private val tabs=listOf("Motion","Sky","System","Hardware")
-    private var tab=0
+    private val tabs=listOf("Motion","Sky","System","Hardware","Compass")
+    private val compass by lazy{PhoneCompass(this)}
+    private var dial:CompassDial?=null
+    private var locked:Double?=null
+    private var useTrue=false
+    private var tab=4
     private lateinit var stack:LinearLayout
     private lateinit var strip:LinearLayout
     private lateinit var scroll:ScrollView
@@ -60,7 +64,9 @@ class Instruments:Activity(), SensorEventListener {
     private fun set(name:String,s:String){fields[name]?.let{if(it.text!=s)it.text=s}}
     override fun onCreate(b:Bundle?){
         super.onCreate(b)
-        tab=b?.getInt("tab")?:0
+        tab=b?.getInt("tab")?:4
+        useTrue=b?.getBoolean("trueNorth")?:false
+        if(b?.containsKey("lock")==true)locked=b.getDouble("lock")
         base=b?.getDouble("base")?:0.0
         zero=b?.getFloatArray("zero")
         val root=LinearLayout(this).apply{
@@ -71,7 +77,7 @@ class Instruments:Activity(), SensorEventListener {
         root.addView(pageHeader("Instruments"))
         strip=LinearLayout(this)
         root.addView(HorizontalScrollView(this).apply{addView(strip)})
-        tabs.forEachIndexed{i,t->strip.addView(button(t){if(i!=tab){stop();tab=i;show();start()}})}
+        listOf(4,0,1,2,3).forEach{i->strip.addView(button(tabs[i]){if(i!=tab){stop();tab=i;show();start()}})}
         stack=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(0,px(8),0,px(20))}
         scroll=ScrollView(this).apply{addView(stack)}
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
@@ -82,12 +88,12 @@ class Instruments:Activity(), SensorEventListener {
         }.start()
     }
     override fun onSaveInstanceState(b:Bundle){
-        super.onSaveInstanceState(b);b.putInt("tab",tab);b.putDouble("base",base);b.putFloatArray("zero",zero)
+        super.onSaveInstanceState(b);b.putInt("tab",tab);b.putBoolean("trueNorth",useTrue);locked?.let{b.putDouble("lock",it)};b.putDouble("base",base);b.putFloatArray("zero",zero)
     }
     private fun show(){
-        fields.clear();sky=null;stack.removeAllViews();scroll.scrollTo(0,0)
-        tabs.indices.forEach{
-            val t=strip.getChildAt(it) as TextView
+        fields.clear();sky=null;dial=null;stack.removeAllViews();scroll.scrollTo(0,0)
+        listOf(4,0,1,2,3).forEachIndexed{index,it->
+            val t=strip.getChildAt(index) as TextView
             t.isSelected=it==tab;t.setTextColor(if(t.isSelected)Style.ink else Style.muted)
             t.background=Style.panel(resources.displayMetrics.density,if(t.isSelected)Style.amber else Style.ink)
             if(t.isSelected)t.post{t.requestRectangleOnScreen(Rect(0,0,t.width,t.height))}
@@ -109,6 +115,31 @@ class Instruments:Activity(), SensorEventListener {
                 card("GNSS");sky=Sky();stack.addView(sky,-1,px(224))
                 stack.addView(label("North up   ·   Amber used in fix   ·   Gray tracked",13,Style.muted))
                 card("Position quality");card("Signals")
+            }
+            4->{
+                dial=CompassDial(this)
+                stack.addView(dial,-1,px(292))
+                card("Heading")
+                val row=LinearLayout(this)
+                fun add(name:String,action:()->Unit){
+                    row.addView(button(name,action),LinearLayout.LayoutParams(0,-2,1f))
+                }
+                add(if(locked==null)"Lock bearing" else "Clear bearing"){
+                    if(locked!=null)locked=null else {
+                        locked=compass.read().degrees
+                        if(locked==null){toast("Wait for a reliable heading");return@add}
+                    }
+                    show()
+                }
+                add(if(useTrue)"Use magnetic" else "Use true north"){
+                    useTrue=!useTrue
+                    if(useTrue && checkSelfPermission(ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,ACCESS_FINE_LOCATION),7)
+                    stop();show();start()
+                }
+                stack.addView(row)
+                card("Sensor check")
+                stack.addView(label("Flat • point the screen’s top edge forward. Upright • aim the rear camera. The amber pointer is forward. A mint dot marks a locked bearing.\n\nIf the reading drifts, step away from vehicles, steel and magnetic mounts. Remove magnetic accessories and slowly turn the phone through several orientations. Compare against a known direction. Magnetic interference can go undetected.",14,Style.muted))
             }
             2->{card("Power");card("Thermal status");card("Surroundings")}
             else->{
@@ -136,7 +167,7 @@ class Instruments:Activity(), SensorEventListener {
         }.start()
     }
     private val listener=object:LocationListener{
-        override fun onLocationChanged(l:Location){if(active&&tab==1)fix=l}
+        override fun onLocationChanged(l:Location){if(active && (tab==1 || tab==4))fix=l}
         override fun onProviderDisabled(p:String){fix=null;status=null;gpsState="Location disabled"}
         override fun onProviderEnabled(p:String){gpsState="Waiting for satellites"}
         override fun onStatusChanged(p:String?,s:Int,b:Bundle?){}
@@ -145,20 +176,24 @@ class Instruments:Activity(), SensorEventListener {
         override fun onSatelliteStatusChanged(s:GnssStatus){if(active&&tab==1){status=s;seen=now();sky?.invalidate()}}
         override fun onStopped(){status=null;fix=null;gpsState="GNSS stopped"}
     }
-    override fun onResume(){super.onResume();if(fields.isEmpty() || tab==1)show();start()}
+    override fun onResume(){super.onResume();if(fields.isEmpty() || tab==1 || tab==4)show();start()}
     override fun onPause(){stop();super.onPause()}
     private val tick=object:Runnable{
         override fun run(){
             if(!active)return
-            when(tab){0->motion();1->satellites();2->system()}
-            if(tab!=3)handler.postDelayed(this,if(tab==0)250L else 1000L)
+            when(tab){0->motion();1->satellites();2->system();4->heading()}
+            if(tab!=3)handler.postDelayed(this,when(tab){4->80L;0->250L;else->1000L})
         }
     }
     private fun start(){
         active=true
         gravityType=if(sm.getDefaultSensor(9)!=null)9 else 1
-        val types=when(tab){0->listOf(gravityType,6,10,2,4);2->listOf(5,8);else->emptyList()}
+        val types=when(tab){0->listOf(gravityType,6,10,4);2->listOf(5,8);else->emptyList()}
         for(type in types)sm.getDefaultSensor(type)?.let{sm.registerListener(this,it,50000)}
+        if(tab==4 || tab==0)compass.start()
+        if(tab==4 && useTrue && checkSelfPermission(ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED){
+            runCatching{lm.requestLocationUpdates("gps",2000L,0f,listener)}
+        }
         if(tab==1){
             gpsState=when{
                 checkSelfPermission(ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED->"Precise location required"
@@ -173,7 +208,9 @@ class Instruments:Activity(), SensorEventListener {
     }
     private fun stop(){
         active=false;handler.removeCallbacks(tick);sm.unregisterListener(this)
-        if(tab==1){runCatching{lm.removeUpdates(listener)};runCatching{lm.unregisterGnssStatusCallback(callback)}}
+        compass.stop()
+        if(tab==1 || tab==4)runCatching{lm.removeUpdates(listener)}
+        if(tab==1)runCatching{lm.unregisterGnssStatusCallback(callback)}
         samples.clear();timestamps.clear();quality.clear();recent.clear();pressure=0.0;fix=null;status=null
     }
     override fun onAccuracyChanged(s:Sensor?,a:Int){}
@@ -205,13 +242,41 @@ class Instruments:Activity(), SensorEventListener {
         val rms=if(w.isEmpty())"—" else sqrt(w.map{it*it}.average()).f()
         val spin=sample(4)?.let{Math.toDegrees(FieldMath.magnitude(it)).f()}?:"—"
         set("Movement","Rotation   $spin °/s\nLinear RMS   $rms m/s²   •   last 3 s")
-        val m=sample(2)
-        val r=FloatArray(9)
-        val heading=if(g!=null && m!=null && (quality[2]?:0)>=2 && FieldMath.magnitude(m) in 20.0..75.0 && abs(g[2])>3 && SensorManager.getRotationMatrix(r,null,g,m)){
-            val a=SensorManager.getOrientation(r,FloatArray(3))[0]
-            ((Math.toDegrees(a.toDouble())+360).roundToInt()%360).toString()+"° magnetic • phone top"
-        }else "Heading unavailable • check tilt or interference"
-        set("Magnetic field",(m?.let{FieldMath.magnitude(it).f()+" μT\n"}?:"")+heading)
+        val h=compass.read()
+        set("Magnetic field",h.title()+(h.field?.let{" · ${it.f()} μT"}?:""))
+    }
+    private fun heading(){
+        val h=compass.read()
+        val l=fix
+        val fresh=l?.takeIf{driveFix(it,now())!=null}
+        val correction=if(useTrue && fresh!=null)GeomagneticField(fresh.latitude.toFloat(),fresh.longitude.toFloat(),
+            if(fresh.hasAltitude())fresh.altitude.toFloat() else 0f,System.currentTimeMillis()).declination.toDouble() else null
+        val reference=if(correction!=null)"TRUE" else "MAGNETIC"
+        val offset=correction?:0.0
+        val angle=h.degrees?.let{CompassMath.wrap(it+offset)}
+        dial?.update(angle,reference,locked?.let{CompassMath.wrap(it+offset)})
+        val lock=locked
+        val line=when{
+            angle==null->h.status
+            lock==null->"${h.axis}  ·  ${CompassMath.label(angle)} ${reference.lowercase()}"
+            else->{
+                val turn=CompassMath.delta(angle,lock+offset)
+                val action=if(abs(turn)<3)"Aligned" else "${abs(turn).roundToInt()}° "+if(turn>0)"right" else "left"
+                "${h.axis} · Locked ${CompassMath.label(lock+offset)} · $action"
+            }
+        }
+        val note=when{
+            !useTrue->"Magnetic north · no GPS needed"
+            correction!=null->"True north · declination ${correction.f()}°"
+            checkSelfPermission(ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED->"Magnetic · precise location permission needed for true north"
+            else->"Magnetic · waiting for fresh GPS for true north"
+        }
+        set("Heading",line+"\n"+note)
+        val course=fresh?.takeIf{it.hasSpeed() && it.speed>=1.5f && it.accuracy<=15 && it.hasBearing() &&
+            (!it.hasBearingAccuracy() || it.bearingAccuracyDegrees in 0f..25f)}
+        set("Sensor check",listOfNotNull(h.source.takeIf{it.isNotBlank()},h.field?.let{"${it.f()} μT"},
+            h.error?.let{"Estimated error ${it.f()}°"}).joinToString(" · ")+
+            if(useTrue)"\nGPS course · "+(course?.let{CompassMath.label(it.bearing.toDouble())+" true"}?:"needs movement and a good fix") else "")
     }
     private fun system(){
         val b=registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -268,7 +333,7 @@ class Instruments:Activity(), SensorEventListener {
 internal fun Context.hardwareInventory()=buildString{
         val lm=getSystemService(LocationManager::class.java)
         val sm=getSystemService(SensorManager::class.java)
-        appendLine("XJ Drive 0.13.3 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
+        appendLine("XJ Drive 0.14.0 • ${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE}")
         val pm=packageManager
         for((name,id) in mapOf("USB host" to "android.hardware.usb.host","Bluetooth" to "android.hardware.bluetooth","BLE" to "android.hardware.bluetooth_le","Wi-Fi" to "android.hardware.wifi","GPS" to "android.hardware.location.gps"))
             appendLine("$name   "+if(pm.hasSystemFeature(id))"Reported" else "Not reported")

@@ -54,7 +54,7 @@ section,.tile{border-radius:13px;border-color:#293d49;background:#101d27}
 <div id="slots"></div></div>
 <div id="hint"></div><div id="sources"><b id="input">PHONE GPS</b><span>ESP32 · OFFLINE</span><span>JEEP · OFFLINE</span></div></main>
 <div id="sheet" hidden><aside><div class="row"><h2>Customize HUD</h2><button id="done">Done</button></div>
-<label><input id="showDial" type="checkbox"> Speed &amp; GPS course</label>
+<label><input id="showDial" type="checkbox"> Speed, compass &amp; GPS course</label>
 <label><input id="showMap" type="checkbox"> Terrain &amp; trail trace</label>
 <label><input id="metric" type="checkbox"> Metric units</label>
 <div id="choices"></div><p style="color:#afc3cc;font-size:13px">Edge angle is for stationary tests with the screen upright. Long edge down is 0°. Short edge down is 90°. It does not measure vehicle slope.</p><button id="reset">Restore defaults</button></aside></div>
@@ -112,6 +112,14 @@ function text(c,t,x,y,size,color='#f4f7f1',weight=700){
 function line(c,x,y,a,b,col,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
 const dir=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]
 const bearing=d=>d==null?'—':dir(d)+' '+(Math.round(d)%360)+'°'
+let phoneLabel='COMPASS —'
+window.phoneHeading=label=>{
+ phoneLabel=label
+ if(!demo && cfg.dial && data.course==null)render()
+}
+function dialDirection(course){
+ return course==null?(demo?'GPS COURSE —':phoneLabel):'GPS '+bearing(course)
+}
 function gauge(speed,course){
  const [c,w,h]=surface('gauge'),x=w/2,y=h*.485,r=Math.min(h*.365,w*.34)
  // A decorative ridge silhouette under the dial, never terrain data.
@@ -140,8 +148,8 @@ function gauge(speed,course){
  text(c,speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),x,y-2,r*.76)
  text(c,cfg.metric?'KM/H':'MPH',x,y+r*.47,11,lime)
  const b=h-17
- text(c,course==null?'GPS COURSE —':bearing(course),x,b,12,course==null?dim:ice)
- for(let k of [-1,1])line(c,x+k*53,b,x+k*(w*.46),b,'#35434c')
+ text(c,dialDirection(course),x,b,11,course==null&&phoneLabel==='COMPASS —'?dim:ice)
+ for(let k of [-1,1])line(c,x+k*76,b,x+k*(w*.46),b,'#35434c')
 }
 function vehicle(c,x,y,d){
  c.save();c.translate(x,y);c.rotate((d||0)*Math.PI/180)
@@ -312,7 +320,7 @@ function render(){
  let speed=v.speed==null?null:v.speed*2.236936,d=v.course,dist=v.distance
  if(cfg.dial)gauge(speed,d)
  $('input').textContent=demo?'SIMULATION':v.fresh?'PHONE GPS':'GPS · IDLE'
- $('gauge').setAttribute('aria-label',speed==null?'Speed unavailable':Math.round(speed*(cfg.metric?1.609344:1))+(cfg.metric?' km/h':' mph')+' · '+bearing(d))
+ $('gauge').setAttribute('aria-label',(speed==null?'Speed unavailable':Math.round(speed*(cfg.metric?1.609344:1))+(cfg.metric?' km/h':' mph'))+' · '+dialDirection(d))
  $('mode').textContent=mode==='terrain'?'Trace':'3D terrain'
  $('map').setAttribute('aria-label',mode==='terrain'?'Sampled terrain, drag to rotate':'North-up GPS path')
  if(cfg.map){if(mode==='terrain')landscape();else route(path,d)}

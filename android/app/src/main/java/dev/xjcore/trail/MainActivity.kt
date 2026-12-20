@@ -19,9 +19,12 @@ class MainActivity : Activity() {
     private lateinit var hud:Hud
     private lateinit var switcher:LinearLayout
     private lateinit var recordButton:Button
+    private val phoneCompass by lazy{PhoneCompass(this)}
+    private var started=false
     private var dash=true
     private fun navigate(show:Boolean){
         dash=show
+        if(started && show)phoneCompass.start() else phoneCompass.stop()
         hud.visibility=if(show)View.VISIBLE else View.GONE
         switcher.getChildAt(1).visibility=if(show)View.GONE else View.VISIBLE
         recordButton.visibility=if(show)View.VISIBLE else View.GONE
@@ -57,7 +60,10 @@ class MainActivity : Activity() {
                 val gpsState=if(Session.fixTime==0L)"Waiting for GPS" else if(now-Session.fixTime>6000000000L)"GPS stale • last fix shown" else "GPS live"
                 panel.text=listOf(gpsState,Session.gyro.display(now),Session.accel.display(now),Session.baseline.message).joinToString("\n")
             }
-            if(dash)hud.tick()
+            if(dash){
+                hud.compass(phoneCompass.read())
+                hud.tick()
+            }
             panel.postDelayed(this,250)
         }
     }
@@ -149,7 +155,7 @@ class MainActivity : Activity() {
         switcher.addView(pageHeader("Instruments"),0)
         setContentView(switcher)
         navigate(state?.getBoolean("dash")?:!intent.getBooleanExtra("diag",false))
-        left.label("XJ   /   DIAGNOSTICS     •     0.13.3      +      OFFLINE",14,mint)
+        left.label("XJ   /   DIAGNOSTICS     •     0.14.0      +      OFFLINE",14,mint)
         readout=left.label("",30).apply{typeface=Typeface.DEFAULT_BOLD}
         status=left.label("",15,amber)
         horizon=Horizon(this)
@@ -329,11 +335,13 @@ class MainActivity : Activity() {
     }
     override fun onStart(){
         super.onStart()
+        started=true
+        if(dash)phoneCompass.start()
         pulse.run()
         Session.listener={status.text=Session.message;refresh()}
         if(Session.message.isNotEmpty())Session.listener?.invoke()
     }
-    override fun onStop(){panel.removeCallbacks(pulse);Session.listener=null;super.onStop()}
+    override fun onStop(){started=false;phoneCompass.stop();panel.removeCallbacks(pulse);Session.listener=null;super.onStop()}
     override fun onSaveInstanceState(out:Bundle){out.putBoolean("dash",dash);out.putString("ride",Session.selected?.name);out.putBoolean("export",exporting);super.onSaveInstanceState(out)}
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)

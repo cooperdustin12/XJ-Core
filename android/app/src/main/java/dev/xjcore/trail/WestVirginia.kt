@@ -42,6 +42,13 @@ class WestVirginia(private val assets:AssetManager){
     private var loadedStreets=false
     private val files by lazy{assets.list("wv/atlas").orEmpty().toSet()}
     private val extras=android.util.LruCache<String,AtlasPlus>(6)
+    private val images=object:android.util.LruCache<String,android.graphics.Bitmap>(4*1024*1024){
+        override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.allocationByteCount
+    }
+    private var wantPhotos=false
+    private var loadedPhotos=false
+    private val directions by lazy{runCatching{listOf(laneIndex(assets))}.getOrDefault(emptyList())}
+    private var guidance=emptyList<AtlasPlus>()
     private var plus=emptyList<AtlasPlus>()
     private var requested=listOf<String>()
     private var visible:Atlas?=null
@@ -53,13 +60,14 @@ class WestVirginia(private val assets:AssetManager){
     private val cache=object:android.util.LruCache<String,Atlas>(12000000){
         override fun sizeOf(key:String,value:Atlas)=value.items.sumOf{128+it.xy.size*4+2*it.label.length}+64
     }
-    fun laneLabel(from:Mark,to:Mark)=approachLanes(plus,from,to)
+    fun laneLabel(from:Mark,to:Mark)=approachLanes(guidance,from,to)
     fun close(){closed=true;worker.shutdownNow()}
     private fun load(view:View){
         val desired=view.context.getSharedPreferences("outdoorLayers",0).getString("field","").orEmpty()
-        if(closed || busy || drawn==requested && mode==desired && loadedStreets==needStreets)return
+        if(closed || busy || drawn==requested && mode==desired && loadedStreets==needStreets && wantPhotos==loadedPhotos)return
         val keys=requested
         val streetRequest=needStreets
+        val photos=wantPhotos
         busy=true
         worker.execute{
             val level=when{keys.firstOrNull()=="state"->0;keys.firstOrNull()?.startsWith("m_")==true->1;else->2}
@@ -93,12 +101,23 @@ class WestVirginia(private val assets:AssetManager){
                         .also { streetCache.put(key,it) }
                 }.sortedBy { when(it.kind){31,32,33->0;36->1;30->3;else->2} }
             }.getOrNull()
+            val index=directions
+            if(!photos)images.evictAll()
             val detail=keys.filter{it.startsWith("d_")}.mapNotNull{key->
-                runCatching{extras.get(key)?:AtlasPlus.read(assets,key,files).also{extras.put(key,it)}}.getOrNull()
+                val tile=runCatching{extras.get(key)?:AtlasPlus.read(assets,key,files).also{extras.put(key,it)}}.getOrNull()?:return@mapNotNull null
+                val bitmap=if(photos && "$key.jpg" in files)runCatching{
+                    images.get(key)?:assets.open("wv/atlas/$key.jpg").use{
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }?.also{images.put(key,it)}
+                }.getOrNull() else null
+                tile to bitmap
             }
             view.post{
-                plus=detail
                 if(!closed){
+                    guidance=index
+                    loadedPhotos=photos
+                    plus.forEach{it.image=null}
+                    plus=detail.map{(tile,bitmap)->tile.apply{image=bitmap}}
                     drawn=keys;mode=desired;field=extra
                     streetPoints=points;loadedStreets=streetRequest
                     visible=result;outdoors=overlay
@@ -120,6 +139,7 @@ class WestVirginia(private val assets:AssetManager){
         requested=cells(Mark(lat,lon),w/s,h/s)
         val layers=view.context.getSharedPreferences("outdoorLayers",0)
         needStreets=s>=StreetDetail.MIN && layers.getBoolean("streets",true)
+        wantPhotos=layers.getBoolean("satellite",false)
         load(view)
         val points=if(needStreets && drawn==requested)streetPoints.orEmpty() else emptyList()
         val satellite=layers.getBoolean("satellite",false)
@@ -136,7 +156,9 @@ class WestVirginia(private val assets:AssetManager){
         }
         if(needStreets && !loadedStreets)return "Loading street detail…"
         if(needStreets && streetPoints==null)return "Street detail unavailable"
+        if(satellite && !loadedPhotos)return "Loading satellite…"
         if(satellite && plus.none{it.image!=null})return if(requested.firstOrNull()?.startsWith("d_")==true)"Outside satellite coverage" else "Zoom in for satellite"
+        if(satellite)return if(plus.count{it.image!=null}<requested.size)"Satellite edge · 22 Oct 2026" else "Sentinel-2 · 22 Oct 2026"
         return ""
     }
 }

@@ -11,15 +11,14 @@ class Ring(val xy:IntArray){
     override fun equals(other:Any?)=other is Ring && xy.contentEquals(other.xy)
 }
 data class Roof(val ground:Int,val meters:Float)
-class AtlasPlus(val south:Int,val west:Int,val image:Bitmap?){
+class AtlasPlus(val south:Int,val west:Int,var image:Bitmap?){
     val roofs=HashMap<Ring,Roof>()
     val tracks=ArrayList<Shape>()
     val lanes=ArrayList<Shape>()
     companion object{
-        fun read(a:AssetManager,key:String,files:Set<String>):AtlasPlus{
+        fun read(a:AssetManager,key:String,files:Set<String>,image:Bitmap?=null):AtlasPlus{
             val (_,y,x)=key.split('_')
-            val photo=if("$key.jpg" in files)a.open("wv/atlas/$key.jpg").use{BitmapFactory.decodeStream(it)} else null
-            val tile=AtlasPlus(y.toInt(),x.toInt(),photo)
+            val tile=AtlasPlus(y.toInt(),x.toInt(),image)
             if("$key.gz" in files)GZIPInputStream(a.open("wv/atlas/$key.gz")).bufferedReader().useLines{rows->
                 rows.forEach{row->
                     val (type,label,raw)=row.split('\t')
@@ -35,9 +34,9 @@ class AtlasPlus(val south:Int,val west:Int,val image:Bitmap?){
         }
     }
     fun photo(c:Canvas,x:(Int)->Float,y:(Int)->Float){
-        image?:return
+        val bitmap=image?:return
         val dst=RectF(x(west*100000),y((south+1)*100000),x((west+1)*100000),y(south*100000))
-        c.drawBitmap(image,null,dst,Paint(Paint.FILTER_BITMAP_FLAG).apply{alpha=196})
+        c.drawBitmap(bitmap,null,dst,Paint(Paint.FILTER_BITMAP_FLAG).apply{alpha=196})
     }
 }
 
@@ -80,6 +79,22 @@ object AddressBook {
     @Volatile private var index:Map<String,List<String>>?=null
     @Synchronized private fun load(a:AssetManager)=index?:GZIPInputStream(a.open("wv/atlas/addresses.gz"))
         .bufferedReader().useLines{lines->lines.groupBy{it.substringBefore('\t').lowercase()}}.also{index=it}
+    fun matches(query:String,street:String,city:String,zip:String):Boolean{
+        val tokens=words(query)
+        if(tokens.isEmpty() || '#' in query)return false
+        val address=words(street)
+        val postal=words(zip)
+        val locality=words(city)
+        // Complete street first, then optional locality and ZIP in source order.
+        // Only the final alphabetic word can be a type-ahead prefix.
+        return listOf(address+locality+postal,address+postal).any{candidate->
+            tokens.size<=candidate.size && tokens.indices.all{i->
+                val t=tokens[i]
+                candidate[i]==t || (i==tokens.lastIndex && t.length>=3 &&
+                    t.all{it.isLetter()} && candidate[i].startsWith(t))
+            }
+        }
+    }
     fun find(a:AssetManager,q:String,origin:Mark?):List<Place>{
         val number=q.trim().substringBefore(' ').lowercase()
         if(number.firstOrNull()?.isDigit()!=true || ' ' !in q.trim())return emptyList()
@@ -87,8 +102,7 @@ object AddressBook {
         if(tokens.isEmpty())return emptyList()
         return load(a)[number].orEmpty().mapNotNull{row->
             val f=row.split('\t')
-            val candidate=words(f[1]+" "+f[2]+" "+f[3])
-            if(tokens.any{t->candidate.none{it.startsWith(t)}})null else
+            if(!matches(q.trim().substringAfter(' '),f[1],f[2],f[3]))null else
                 Place(f[0]+" "+f[1],listOf(f[2],f[3],"Mapped address").filter{it.isNotEmpty()}.joinToString(" · "),
                     Mark(f[4].toDouble()/1e6,f[5].toDouble()/1e6))
         }.sortedWith(compareByDescending<Place>{words(it.name.substringAfter(' '))==tokens}
@@ -125,5 +139,19 @@ fun approachLanes(tiles:List<AtlasPlus>,from:Mark,to:Mark):String?{
         val road=codes.indexOf(it.label.substringBefore(' '))
         road>=0 && abs((heading-road*45+540)%360-180)<=24 &&
             to.distance(Mark(it.minY/1e6,it.minX/1e6))<=8
-    }.map{it.label}.distinct().singleOrNull()
+    }.map{it.label}.singleOrNull()
+}
+
+fun laneIndex(a:AssetManager):AtlasPlus{
+    val index=AtlasPlus(0,0,null)
+    a.open("wv/lanes.tsv").bufferedReader().useLines{rows->
+        rows.forEach{row->
+            val (kind,label,point)=row.split('\t')
+            val pair=point.split(',').map{it.toInt()}
+            require(kind=="L" && pair.size==2 && label.isNotBlank())
+            index.lanes.add(Shape(37,label,pair.toIntArray()))
+        }
+    }
+    require(index.lanes.size==821)
+    return index
 }

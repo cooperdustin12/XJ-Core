@@ -1,3 +1,14 @@
+# Atlas stabilization · 0.13.1 (53)
+
+Apply the 0.13.0 instructions below with one extra step. After creating the Atlas files and before running Gradle, run `python3 tools/lane_index.py` from android. This writes the local-only wv/lanes.tsv asset. The APK check reconstructs all 821 rows from the pinned Atlas tiles and compares the exact bytes. No new map download is needed.
+
+- Drive reads all lane candidates independently of viewport and zoom. Pending, missing or ambiguous data suppresses the maneuver hint, even if two nearby approaches share a label. The arrows remain advisory. GPS and route conditions below still apply.
+- Search mapped addresses in order with a complete house number, street, optional city and ZIP. Only the final alphabetic token supports partial matching from three letters. Include any directional suffix before the city. Unit-level positioning is unavailable. Distinct coordinates can indicate duplicate source records or separate mapped points. Confirm the entrance. Business listings still use the inherited directory.
+- Satellite imagery decodes on the worker only when selected. A separate 4 MiB bitmap cache per map supplements active viewport references. This is not a total heap limit. Turning the layer off releases the cached photos after the worker updates. The HUD reads geometry without decoding imagery. Check the map status for imagery date and partial or absent coverage.
+- Device validation remains open. Exercise stale GPS, recovery, rapid pan and layer toggles, boundary turns and repeated HUD rotation. Compare frame times, heap, GC, temperature and screen-off battery to build 52. Confirm geographic data independently before release.
+
+---
+
 # XJ Drive Local 0.13.0 (52) · Atlas
 
 Start with the [0.12.1 street bundle](STREETS.md). Keep Local and Preview separate. The additions work offline after packaging. The existing optional network services retain their own behavior.

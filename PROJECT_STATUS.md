@@ -2,7 +2,17 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
+## Android development candidate · Road coverage 0.13.2 (54) · [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
+
+Local signed debug XJ-Drive-Local-0.13.2-54.apk in Downloads. SHA-256 `a22862b0723036bab6f36b4d867c9b4061bef8c3e229d9714644815aaabe200a`. XJ-Road-Coverage.html and CSV are local aggregate reports.
+
+Restores 75,645 distinct named local segments at intermediate zoom from the existing OSM atlas. Drive shows phone horizontal uncertainty. Explore has an optional violet comparison of 2025 Census lines. No changes to routing, search data, GPS sampling, Google services or vehicle integration. Generate the new assets with tools/road_coverage.py before Gradle. Across all 55 WV counties, about 96.25% of sampled named reference length ran within 35 m of a packaged road or path. Parallel roads and aliases affect this measure. The 9,095 unmatched runs of 120 m or more require review. No geographic completeness claim.
+
+OpenJDK 17, SDK 35, Gradle 8.11.1, one worker, local trip and sample fixtures. First combined run disconnected during Kotlin compilation (exit 143). Repeated ./gradlew :app:assembleDebug :app:testDebugUnitTest. All 77 Android tests passed including the Smithers-area layer comparison and review visibility. 68 Kotlin warnings remain. Verified Local signer, alignment, ZIP and 3,915 packaged assets including 751 pinned road tiles. Checked 55 report links and rows and exercised Kanawha navigation in Chromium.
+
+Field-check the Montgomery and Smithers corridor, Charleston, Wheeling and rural Hampshire, Mingo and Lincoln. Verify discrepancies against WVDOT, current signs and access records before any routing changes. Test layer performance, GPS loss and reacquisition on a parked phone. Keep hardware disconnected pending bench review.
+
+## Prior Android candidate · Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
 
 Signed Local debug APK XJ-Drive-Local-0.13.1-53.apk in Downloads. SHA-256 `f62bbc665743338a6b35a9bcd86d66df6ac6ec00e9462f9e769d8f374d876baf`.
 

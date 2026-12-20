@@ -2,11 +2,18 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
+## Current priority · Ridgeline 0.12.0
+
+- [ ] Review [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) against the Android branch, then run the physical checks below. Verify drag responsiveness, vertical scrolling, font scaling, stale GPS, screen-off recovery and diagnostics access.
+- [ ] Verify a clean Studio sync with a second environment and repeat the package checks. The candidate uses the existing geographic snapshot.
+- [ ] Before any firmware trial, identify delivered boards, review storage error cleanup and design an orderly stop for logging. Keep bench and vehicle work separate.
+
 ## 1. Make the verified build portable
 
-- [ ] Port the local debug identity and asset-preservation step into a reviewed Android change. Keep the standard and Preview identities intact. Verify `hiking.gz`, `ridge.gz`, `wv/car.gz`, and all three levels each of `wv/field*.gz` and `wv/outdoors*.gz` by path and digest in a clean APK.
+- [x] Port the local debug identity and asset-preservation step into a reviewed Android change. Keep the standard and Preview identities intact. Verify `hiking.gz`, `ridge.gz`, `wv/car.gz`, and all three levels each of `wv/field*.gz` and `wv/outdoors*.gz` by path and digest in a clean APK.
 - [ ] Make the host tests compile with JDK 17 while retaining Android API 35. Provide reproducible public or synthetic fixtures and verify all 52 baseline tests without private paths or skipped cases.
-- [ ] Update the legacy nearby check to use the browse index. Scan all DEX files in dashboard and menu checks. Retain negative tests for missing labels and broken categories.
+- [x] Update the legacy nearby check to use the browse index. Scan all DEX files in dashboard and menu checks.
+- [ ] Add explicit negative fixtures for missing labels and broken categories.
 - [ ] Document trusted asset recovery and regeneration, checksums, licensing and version compatibility. Verify a fresh checkout on a second machine. Keep large assets and credentials outside Git.
 - [ ] Add Android validation to CI when appropriate inputs are available. Report host checks and Android checks separately.
 

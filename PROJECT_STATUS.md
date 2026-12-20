@@ -2,7 +2,19 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Source and versions
+## Android development candidate · Ridgeline 0.12.0 (50)
+
+[PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) · [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608) · [Build and test guide](https://github.com/cooperdustin12/XJ-Core/blob/799642a0edbc11de88c1ec8579a5e8fa9e83e608/android/RIDGELINE-0120.md)
+
+The Android candidate is on `feature/ridgeline-0120`. It builds as `dev.xjcore.trail.wv.local` by default in debug. It retains min SDK 26 and target SDK 35. Standard and Preview IDs are separate. The 0.11.10 snapshot below remains the comparison baseline.
+
+- The offline HUD renders a static map-center or pin elevation surface, with rotation, approximate contours and trace switching. It uses the bundled elevation grid without network requests. Nearby results now show direct distance, direction and GPS snapshot uncertainty. No new survey or map data was introduced.
+- Two API 35 Robolectric runs passed all 61 tests with no failures, errors or skips. Five browser sizes passed terrain, rotation and layout checks. Demo isolation, stale GPS, coverage fallback, HUD preferences and the three existing HUD controls checks passed. The geographic audit checked 251,678 records in 55 counties and 26 categories at three simulated origins. Six host tests, seven simulated vehicle scenarios, GPS parser checks and remote host CI passed.
+- Clean build 50 APK SHA-256 `c0f29e869593834d518f32f77ecc01a7511eb53f0371c318cbfa4885d632854f`. Local signing certificate matches build 49. Signature, ZIP integrity, alignment, all 1,743 asset digests, 20 menu entries and dashboard checks passed. There are 68 Kotlin warnings. No hardware data was used.
+- The updated project includes the local debug ID, gzip preservation and portable test source changes. Host fixture locations are supplied at test time. CLI Gradle was exercised on the restored machine. Studio GUI sync and a second-machine build remain unverified.
+- No ESP32 or vehicle telemetry integration. ADB reported no connected device. Actual WebView rendering, battery use, sensor performance and background behavior remain open.
+
+## Historical baseline · 0.11.10 (49)
 
 | Component | Verified baseline |
 | --- | --- |

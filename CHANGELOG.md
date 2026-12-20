@@ -19,3 +19,12 @@ Next work is tracked in [ROADMAP.md](ROADMAP.md).
 ## 2026-12-20 · Shared engineering reviews
 
 Codex added reciprocal review instructions and a dated review log in [HANDOFF.md](HANDOFF.md). Both engineering partners should compare published changes before starting work and before publishing updates. Documentation only. The Android version remains 0.11.10 (49).
+
+## 2026-12-20 · Android 0.12.0 (50) candidate
+
+[PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) · [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608) · [Build and test guide](https://github.com/cooperdustin12/XJ-Core/blob/799642a0edbc11de88c1ec8579a5e8fa9e83e608/android/RIDGELINE-0120.md)
+
+- Kept the existing native diagnostics, recorder and offline HUD. Added a background elevation reader and a rotatable 3D view with approximately 50 m contour intervals. Selected map pins take priority over the panned center. The static terrain stays separate from the north-up recording trace.
+- Added GPS uncertainty and direct compass ranges. Suppressed bearings inside the uncertainty circle. Added guards for corrupt HUD preferences and stale speed readings.
+- Integrated Local debug identity, preservation of compressed assets and host-test compatibility into the project. Updated browse-index and multi-DEX checks. Added package digest verification, browser interaction tests and nine JVM tests.
+- See [status](PROJECT_STATUS.md) for measured results. Physical phone validation and hardware work remain pending.

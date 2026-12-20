@@ -2,7 +2,15 @@
 
 **Last verified 2026-12-20.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
-## Start here
+## Current Android candidate · 2026-12-20
+
+**XJ Drive Local 0.12.0 (50)** · [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) · [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608) · [Build and test guide](https://github.com/cooperdustin12/XJ-Core/blob/799642a0edbc11de88c1ec8579a5e8fa9e83e608/android/RIDGELINE-0120.md)
+
+Use `feature/ridgeline-0120` for this candidate. The previous baseline and launcher instructions below apply to build 49 only. For build 50, use the repository wrapper directly from android with JDK 17. Do not load the old init script. The debug identity and gzip fix are now in the project. Bulk assets and optional fixtures still require local preparation. On the restored machine use `~/xj-build/build12 :app:assembleDebug` and `~/xj-build/build12 :app:testDebugUnitTest`. See `~/xj-build/verified12.log` for local checks.
+
+Next, review PR #8 and check the new build on the intended physical phone alongside Preview. Compare map center with a selected pin, drag and reset terrain, start and stop a recording, test stale GPS and verify that diagnostics remain accessible. Preserve recordings and existing packages. No hardware was attached or flashed. The firmware still lacks an orderly user-initiated log shutdown path. Board identity and electrical behavior are unverified.
+
+## Previous baseline · build 49
 
 The current Android baseline is [0.11.10 (49)](https://github.com/cooperdustin12/XJ-Core/tree/677d2491345e15ef1289ad7362ea70f9c834b4ab/android) on `design/nearby-01110`. The default branch documents the GPS bench. The Android code and the shared documentation have separate histories. The next priority is making the local build fixes portable while preserving the working Preview installation.
 
@@ -41,3 +49,7 @@ Read this file from [main](https://github.com/cooperdustin12/XJ-Core/blob/main/H
 Reviewed the shared documents on main at [d7c6a1b](https://github.com/cooperdustin12/XJ-Core/commit/d7c6a1b45f336638846be2b991446822f2229b31) and checked the open PR list. No later partner entry was visible in the shared documents. Confirmed the development PC restarted and the local Android branch remained clean. Build and device verification status is unchanged.
 
 For the next entry, include your name, date, last revision reviewed, findings since that revision, checks you ran and the next action. Link any separate engineering log here so both partners can find it.
+
+### 2026-12-20 · Codex · Android 0.12.0
+
+Reviewed main through [a24fe7d](https://github.com/cooperdustin12/XJ-Core/commit/a24fe7d3f1ce91a8deaaf0e9e296a37c389b24fd), the shared documents and open PRs. No new partner entry or review comment on #8 was visible. The previously reported external Android test total could not be reconciled with the 52 methods in the starting checkout. This candidate adds nine tests. Use the version-specific results in PROJECT_STATUS.md. Do not infer hardware readiness from host tests.

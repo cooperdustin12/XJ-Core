@@ -2,7 +2,17 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Road coverage 0.13.2 (54) · [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
+## Android development candidate · Drive 0.13.3 (55) · [PR #21](https://github.com/cooperdustin12/XJ-Core/pull/21) · [Usage and verification](https://github.com/cooperdustin12/XJ-Core/blob/e299866289a3227810f5882bbe024ee0079c2d49/android/DRIVE_CONTEXT.md)
+
+Local debug APK XJ-Drive-Local-0.13.3-55.apk in Downloads. SHA-256 `1781db637d1452f852e2d046eb44e6ff0a34e7188d0028a8bf95a2dd05bd17ca`.
+
+Drive varies scale with speed and turn distance until manual pinch. GPS resumes follow. A progress strip shows matched route distance. Stale, invalid or poor fixes pause guidance and reset consecutive misses. Late callbacks are ignored. Explore and Drive use loaded road geometry for proximity captions without moving the phone fix. No new data, permissions, routing or vehicle changes.
+
+OpenJDK 17, SDK 35, Gradle 8.11.1, one worker and local trip/sample fixtures. Ran ./gradlew :app:assembleDebug and :app:testDebugUnitTest. 82 tests passed including simulated Drive recovery, late fixes and a native Charleston render. 68 Kotlin warnings remain. The shell exited 143 after Gradle logged success. Ran package verification separately and confirmed XML totals, Local signer, ZIP, alignment, asset hashes and pinned datasets.
+
+Check phone GPS loss and recovery, provider toggles, manual zoom retention and legibility on a parked device. Check near-road ambiguity at parallel streets and overpasses. Continue the county reference checks from #19 before routing edits. Keep Jeep and ESP32 disconnected.
+
+## Prior Android candidate · Road coverage 0.13.2 (54) · [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
 
 Local signed debug XJ-Drive-Local-0.13.2-54.apk in Downloads. SHA-256 `a22862b0723036bab6f36b4d867c9b4061bef8c3e229d9714644815aaabe200a`. XJ-Road-Coverage.html and CSV are local aggregate reports.
 

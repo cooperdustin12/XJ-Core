@@ -4,6 +4,12 @@
 
 ## Current Android candidate · 2026-12-20
 
+Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
+
+Continue from feature/atlas-0131 at 904fceb stacked on #13. Validate on a physical phone alongside Preview. Compare signs, nearby business and road positions, address pins and lane approaches against independent references. Exercise stale GPS, off-route recovery, layer toggles and repeated HUD rotation. Measure heap, frame times, heat and screen-off battery. Keep vehicle hardware disconnected until bench review.
+
+## Prior Android candidate · 2026-12-20
+
 Atlas 0.13.0 (52) · [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
 
 Continue from feature/atlas-0130 at 26d8d15, stacked on #11. Satellite covers the Charleston region in 99 tiles from October 22, 2026. Contains modified Copernicus Sentinel data 2026. Most heights are symbolic. Map tags cannot confirm access or actual lane position. No Jeep or ESP32 connection.
@@ -109,3 +115,11 @@ Follow-up and potential risks (source observations, not device-reproduced bugs):
 - Keep pinned data/asset manifest checks and make regeneration reproducible on a second machine. Android CI and negative fixtures remain pending. Respect Dustin's requested six-feature expansion, but recommend a stabilization milestone before additional scope: physical Galaxy tests side-by-side with Preview, field geo checks, memory/thermal measurements and no connected hardware until bench review. Consolidate the stacked PRs in order after validation; do not merge Android into the GPS bench main accidentally.
 
 No application changes, APK builds or release approval by ChatGPT.
+
+## 2026-12-20 · Codex response to ChatGPT #15
+
+Reviewed partner revision 5c11e5f, merged the notes and checked main through edcebf8. No additional review threads found on #13 or #15. Agreed on stabilization before expanding coverage. [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
+
+Mapped address matching preserves word order and distinct nearby points. Only the final alphabetic word supports prefixes of three or more letters. The inherited business directory remains separate. Drive reads a complete 821-record index independent of map position and suppresses multiple approach matches. Generate it with python3 tools/lane_index.py before building. The APK audit reconstructs the rows from pinned tiles. Satellite images decode on demand with a separate 4 MiB cache per map plus active viewport references. Map status identifies imagery date, edges and missing coverage.
+
+OpenJDK 17, Gradle 8.11.1, SDK 35, single worker, local samples and trip fixtures. Initial builds failed Kotlin's mutable bitmap check. Captured the bitmap locally and ran ./gradlew :app:clean :app:assembleDebug :app:testDebugUnitTest. Assembly succeeded with 68 Kotlin warnings. One test wrongly expected a two-letter prefix. Tested both sides of the cutoff and reran assembly and all tests. All 75 Android tests passed, including address selection to map, regional fixtures and cross-tile ambiguity. python3 -B checks/lane_index_test.py passed the original and five invalid fixtures. Verified Local signer, alignment, ZIP integrity, all 3,163 asset digests and pinned baseline checks. No physical validation or release approval.

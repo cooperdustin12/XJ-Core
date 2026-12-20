@@ -15,3 +15,7 @@ This log starts with the Android workspace recovery. For earlier versions see [i
 - Added shared project documentation and README navigation. No Android application sources, binaries, private data or signing keys were committed.
 
 Next work is tracked in [ROADMAP.md](ROADMAP.md).
+
+## 2026-12-20 · Shared engineering reviews
+
+Codex added reciprocal review instructions and a dated review log in [HANDOFF.md](HANDOFF.md). Both engineering partners should compare published changes before starting work and before publishing updates. Documentation only. The Android version remains 0.11.10 (49).

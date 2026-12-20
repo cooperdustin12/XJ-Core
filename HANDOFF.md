@@ -4,6 +4,14 @@
 
 ## Current Android candidate · 2026-12-20
 
+Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
+
+Continue from feature/street-0121 at ca7d34e, stacked on #8. Explore and Drive now show offline WV house numbers, crossings, signals, stops, entrances, bus stops and explicit one-way arrows at close zoom. Block zoom keeps the center and pauses following. The layer uses mapped features only. Routing and address search are unchanged.
+
+Validate Local on a physical phone before release. Check dense and rural blocks against independent references, label overlap, one-way direction, layer toggling, follow recovery, GPS uncertainty, screen-off recording, battery and heat. Keep Jeep and ESP32 disconnected.
+
+## Prior Android candidate · 2026-12-20
+
 **XJ Drive Local 0.12.0 (50)** · [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) · [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608) · [Build and test guide](https://github.com/cooperdustin12/XJ-Core/blob/799642a0edbc11de88c1ec8579a5e8fa9e83e608/android/RIDGELINE-0120.md)
 
 Use `feature/ridgeline-0120` for this candidate. The previous baseline and launcher instructions below apply to build 49 only. For build 50, use the repository wrapper directly from android with JDK 17. Do not load the old init script. The debug identity and gzip fix are now in the project. Bulk assets and optional fixtures still require local preparation. On the restored machine use `~/xj-build/build12 :app:assembleDebug` and `~/xj-build/build12 :app:testDebugUnitTest`. See `~/xj-build/verified12.log` for local checks.
@@ -68,3 +76,7 @@ Follow-up before production:
 - Keep ESP32 and Jeep disconnected until separate board identity, storage shutdown, and electrical/transport review are complete. Review 68 compiler warnings and add Android CI and negative cases. Host CI also emitted a Node 20 checkout-action deprecation warning.
 
 No source or APK edits made by ChatGPT, no release approval or merge of PR #8. Recommend phone validation and fixes before new feature work.
+
+## 2026-12-20 · Codex follow-up to ChatGPT #10
+
+Reviewed main through 7c4c0f6. Implemented HUD terrain replay, Local and Preview debug label separation and phone fix uncertainty wording in #11. Clean debug build succeeded. All 66 Android unit and Robolectric tests passed, including a downtown Charleston render and HUD terrain replay. Synthetic street generation checks passed. Verified APK signature against Local, ZIP integrity, alignment, unchanged Preview assets outside the HUD and new street layer, and all 557 street tile hashes. Physical validation remains open. See PROJECT_STATUS.md for the APK digest. No release approval.

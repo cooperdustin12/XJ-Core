@@ -2,7 +2,15 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Ridgeline 0.12.0 (50)
+## Android development candidate · Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
+
+Local debug APK XJ-Drive-Local-0.12.1-51.apk (238 MiB) in Downloads. SHA-256 `67dcd007091bd32bb4fbda1c3fd058ce2e988a1d59108e8fc08173acdbd01d3f`. Source ca7d34e stacks on #8. Generated assets and binaries stay outside Git.
+
+Explore and Drive now show offline WV house numbers, crossings, signals, stops, entrances, bus stops and explicit one-way arrows at close zoom. Block zoom keeps the center and pauses following. The layer uses mapped features only. Routing and address search are unchanged. The December 17 OSM extract is four days newer than the base map. Coverage varies. Tile checks establish package integrity only.
+
+Clean debug build succeeded. All 66 Android unit and Robolectric tests passed, including a downtown Charleston render and HUD terrain replay. Synthetic street generation checks passed. Verified APK signature against Local, ZIP integrity, alignment, unchanged Preview assets outside the HUD and new street layer, and all 557 street tile hashes. Validate Local on a physical phone before release. Check dense and rural blocks against independent references, label overlap, one-way direction, layer toggling, follow recovery, GPS uncertainty, screen-off recording, battery and heat. Keep Jeep and ESP32 disconnected.
+
+## Prior Android candidate · Ridgeline 0.12.0 (50)
 
 [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) · [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608) · [Build and test guide](https://github.com/cooperdustin12/XJ-Core/blob/799642a0edbc11de88c1ec8579a5e8fa9e83e608/android/RIDGELINE-0120.md)
 

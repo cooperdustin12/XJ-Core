@@ -529,7 +529,7 @@ public class PinButtonsTest {
     @Test public void layerSettings(){
         tap("Layers");
         android.widget.ListView list=((AlertDialog)dialog()).getListView();
-        assertEquals(7,list.getCount());assertTrue(list.isItemChecked(6));
+        assertEquals(11,list.getCount());assertFalse(list.isItemChecked(10));assertTrue(list.isItemChecked(6));
         assertTrue(list.isItemChecked(3));
         assertTrue(list.isItemChecked(4));assertTrue(list.isItemChecked(5));assertFalse(list.isItemChecked(1));
     }

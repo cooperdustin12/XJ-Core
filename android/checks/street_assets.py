@@ -38,6 +38,13 @@ def main(apk,preview):
         table=dict(row.split() for row in index.decode().splitlines())
         require(len(table)==557,'Street tile count')
         expected=assets|{prefix+'index.txt'}|{prefix+k+'.xjs' for k in table}
+        extra='assets/wv/atlas/'
+        atlas=sorted(n for n in z.namelist() if n.startswith(extra))
+        snapshot=hashlib.sha256()
+        for n in atlas:
+            snapshot.update(n[len(extra):].encode()+b'\0'+hashlib.sha256(z.read(n)).digest())
+        require(len(atlas)==861 and snapshot.hexdigest()=='0c5b29a9398f056606befe28625f3ac1df075f487cff32bf477e961e6d760a8e','Atlas snapshot')
+        expected.update(atlas)
         require(expected=={n for n in z.namelist() if n.startswith('assets/')},'Unexpected asset set')
         stats=collections.Counter()
         for k,h in table.items():

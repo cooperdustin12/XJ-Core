@@ -2,13 +2,17 @@ package dev.xjcore.trail
 import android.graphics.*
 import kotlin.math.*
 
+@JvmOverloads
 fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
     areas:List<OutdoorArea> = emptyList(),water:Boolean=true,neri:Boolean=false,other:Boolean=false,venues:Boolean=true,landuse:Boolean=true,geo:Boolean=true,
-    streetPoints:List<Shape> = emptyList()){
+    streetPoints:List<Shape> = emptyList(),plus:List<AtlasPlus> = emptyList(),
+    blocks:Boolean=false,tracks:Boolean=false,lanes:Boolean=false,satellite:Boolean=false){
     val sx=s*.111195*cos(Math.toRadians(origin.lat))
     val sy=s*.111195
     fun x(v:Int)=(x0+(v-origin.lon*1e6)*sx).toFloat()
     fun y(v:Int)=(y0-(v-origin.lat*1e6)*sy).toFloat()
+    if(satellite)plus.forEach{it.photo(c,::x,::y)}
+    val city=if(blocks && s>=StreetDetail.MIN)CityBlocks() else null
     val colors=intArrayOf(0xff174e70.toInt(),0xff3588ae.toInt(),0xffeda955.toInt(),0xff667e89.toInt(),0xffa1afb1.toInt(),Color.WHITE,0x80305d43.toInt(),0xff42505a.toInt(),0xffaf9fb3.toInt())
     val pen=Paint(Paint.ANTI_ALIAS_FLAG)
     val path=Path()
@@ -64,6 +68,11 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
         val v=f.xy
         path.moveTo(x(v[1]),y(v[0]))
         for(i in 2 until v.size step 2)path.lineTo(x(v[i+1]),y(v[i]))
+        if(k==7 && city!=null && v.size>=8){
+            val key=Ring(v)
+            city.draw(c,path,v,plus.firstNotNullOfOrNull{it.roofs[key]},s,::x,::y)
+            continue
+        }
         pen.style=if(k>=20||k==0 || k==6 || k==7)Paint.Style.FILL else Paint.Style.STROKE
         pen.pathEffect=if(k==2 || k==8)dotted else null
         pen.strokeWidth=when(k){1->if(s<.025)0.9f else 1.6f;4->if(s>.1)3f else 1.6f;3->if(s>.15)2f else 1f;else->1.1f}
@@ -83,9 +92,43 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
             c.drawPath(path,pen)
         }
     }
+    if(tracks && s>=.04){
+        pen.style=Paint.Style.STROKE
+        pen.strokeWidth=1.6f
+        pen.pathEffect=DashPathEffect(floatArrayOf(6f,3f),0f)
+        pen.color=0xffefb566.toInt()
+        for(tile in plus)for(f in tile.tracks){
+            if(x(f.minX)>w || x(f.maxX)<0 || y(f.maxY)>h || y(f.minY)<0)continue
+            val v=f.xy
+            path.rewind()
+            path.moveTo(x(v[1]),y(v[0]))
+            for(i in 2 until v.size step 2)path.lineTo(x(v[i+1]),y(v[i]))
+            c.drawPath(path,pen)
+            if(s>=.12)labels.add(f)
+        }
+    }
     pen.pathEffect=null
     pen.textAlign=Paint.Align.CENTER
     val taken=ArrayList<RectF>()
+    if(lanes && s>=StreetDetail.MIN){
+        pen.textSize=11f
+        pen.typeface=Typeface.DEFAULT_BOLD
+        pen.style=Paint.Style.FILL
+        for(tile in plus)for(f in tile.lanes){
+            val a=x(f.minX);val b=y(f.minY)
+            if(a !in 0f..w || b !in 0f..h)continue
+            val half=pen.measureText(f.label)/2+6
+            val r=RectF(a-half,b-31,a+half,b-10)
+            if(r.left<0 || r.top<0 || r.right>w || taken.any{RectF.intersects(it,r)})continue
+            pen.color=0xff103e42.toInt()
+            c.drawRoundRect(r,5f,5f,pen)
+            c.drawCircle(a,b,2.8f,pen)
+            c.drawRect(a-1,b-11,a+1,b,pen)
+            pen.color=0xff99ffda.toInt()
+            c.drawText(f.label,a,b-17,pen)
+            taken.add(r)
+        }
+    }
     val used=HashSet<String>()
     var hydro=0
     val cap=if(s<.01)4 else 8

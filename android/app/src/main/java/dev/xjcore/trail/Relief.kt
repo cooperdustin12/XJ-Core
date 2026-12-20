@@ -16,7 +16,7 @@ class Relief(assets:AssetManager){
     private val curves=Path()
     private val line=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0x99eed29e.toInt();style=Paint.Style.STROKE;strokeWidth=.8f}
     private var last:List<Any?>?=null
-    fun interval(s:Double)=when{ s>=.20->100;s>=.08->200;s>=.045->500;else->0 }
+    fun interval(s:Double)=when{ s>=.45->50;s>=.20->100;s>=.08->200;s>=.045->500;else->0 }
     fun draw(c:Canvas,o:Mark,s:Double,w:Float,h:Float){
         val x=s*111195*cos(Math.toRadians(o.lat));val y=s*111195
         c.drawBitmap(image,null,RectF((w/2+(-82.8-o.lon)*x).toFloat(),(h/2+(o.lat-40.8)*y).toFloat(),

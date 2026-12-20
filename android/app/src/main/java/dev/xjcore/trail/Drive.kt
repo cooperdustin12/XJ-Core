@@ -215,7 +215,7 @@ class Drive:Activity(),LocationListener{
         val t=trip?:return
         val (away,at)=t.match(p,progress)
         if(away>45){
-            summary.text="Off route • check map";misses++
+            summary.text="Off route • check map";note.text="";misses++
             if(misses>=3 && now>rerouteAt)plan(true)
             return
         }
@@ -230,7 +230,12 @@ class Drive:Activity(),LocationListener{
             refresh()
         }else{
             summary.text=distanceLabel(max(0.0,t.meters[next.index]-at))+"  "+next.label
-            note.text="${distanceLabel(left)} left • ${dest?.name} • experimental"
+            val i=next.index
+            val lanes=if(i>0 && i<t.path.lastIndex && away<15 && l.hasAccuracy() && l.accuracy<=15 &&
+                t.meters[i]-at in 5.0..150.0 && getSharedPreferences("outdoorLayers",0).getBoolean("lanes",true))
+                wv.laneLabel(t.path[i-1],t.path[i]) else null
+            note.text=if(lanes==null)"${distanceLabel(left)} left • ${dest?.name} • experimental"
+                else "Mapped lanes  $lanes  ·  check signs"
         }
     }
     override fun onProviderDisabled(s:String){fix=null}
@@ -238,7 +243,10 @@ class Drive:Activity(),LocationListener{
     override fun onStatusChanged(s:String?,code:Int,b:Bundle?){}
     private val tick=object:Runnable{
         override fun run(){
-            if(guiding && live()==null)summary.text="GPS unavailable • guidance paused"
+            if(guiding && live()==null){
+                summary.text="GPS unavailable • guidance paused"
+                note.text="Waiting for GPS"
+            }
             board.invalidate();board.postDelayed(this,1000)
         }
     }

@@ -156,8 +156,9 @@ function vehicle(c,x,y,d){
  line(c,-8,-16,8,-16,lime,2);c.restore()
 }
 // Orthographic height field. Sample in camera space, drawing far strips first.
-let heights,source='',angle=0,mode='terrain',lastFrame='',drag=null,frame=0
-window.terrain=(grid,name)=>{
+let buildings=[],heights,source='',angle=0,mode='terrain',lastFrame='',drag=null,frame=0
+window.terrain=(grid,name,blocks=[])=>{
+ buildings=blocks
  heights=Array.isArray(grid)&&grid.length===6561&&grid.every(z=>Number.isFinite(z)&&z>=0&&z<=2200)?grid:null
  source=name
  lastFrame=''
@@ -208,6 +209,20 @@ function landscape(){
  }
  const py=(y,z)=>center+y*(h-36)/54-(z-mid)*dz
  const dx=w/128
+ // Bucket buildings by projected depth so closer terrain can hide them.
+ const rows=new Map()
+ for(const ring of buildings){
+  const pts=[]
+  for(let i=1;i<ring.length;i+=2){
+   const x=(ring[i]*cs+ring[i+1]*sn)/92.66,y=(-ring[i]*sn+ring[i+1]*cs)/92.66
+   pts.push([x,y])
+  }
+  const [x,y]=pts[0],z=sample(x,y)
+  if(z==null)continue
+  const row=Math.ceil(y)
+  if(!rows.has(row))rows.set(row,[])
+  rows.get(row).push([pts.map(([a,b])=>[w/2+a*scale,py(b,z)]),Math.max(.7,ring[0]*dz)])
+ }
  let prev=[]
  for(let y=-29;y<=29;y++){
   const curr=[]
@@ -236,6 +251,16 @@ function landscape(){
     edge(x,y,z,x-dx,y,d);edge(x-dx,y,d,x-dx,y-1,a)
     if(hits.length===2)line(c,...hits[0],...hits[1],level%100?'#b7e6d33d':'#ffe4ab8c',.9)
    }
+  }
+  for(const [pts,lift] of rows.get(y)||[]){
+   for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[u,v]=pts[i]
+    c.fillStyle=Math.abs(a-u)>Math.abs(b-v)?'#597589':'#263949'
+    c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.lineTo(u,v-lift);c.lineTo(a,b-lift);c.closePath();c.fill()
+   }
+   c.fillStyle='#a0bec6';c.beginPath()
+   for(const [a,b] of pts)c.lineTo(a,b-lift)
+   c.closePath();c.fill()
   }
   prev=curr
  }
@@ -289,12 +314,12 @@ function render(){
  $('input').textContent=demo?'SIMULATION':v.fresh?'PHONE GPS':'GPS · IDLE'
  $('gauge').setAttribute('aria-label',speed==null?'Speed unavailable':Math.round(speed*(cfg.metric?1.609344:1))+(cfg.metric?' km/h':' mph')+' · '+bearing(d))
  $('mode').textContent=mode==='terrain'?'Trace':'3D terrain'
- $('map').setAttribute('aria-label',mode==='terrain'?'Static terrain, drag to rotate':'North-up GPS path')
+ $('map').setAttribute('aria-label',mode==='terrain'?'Sampled terrain, drag to rotate':'North-up GPS path')
  if(cfg.map){if(mode==='terrain')landscape();else route(path,d)}
  const angle=k=>k==null?'—':k.toFixed(1)+'°'
  let vals={clock:[new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})],distance:[dist==null?'—':(dist/(cfg.metric?1000:1609.344)).toFixed(2),cfg.metric?'km':'mi'],elapsed:[duration(v.elapsed||0)],moving:[duration(v.moving||0)],speed:[speed==null?'—':Math.round(speed*(cfg.metric?1.609344:1)),cfg.metric?'km/h':'mph'],course:[bearing(d)],accuracy:[v.accuracy==null?'—':'±'+Math.round(v.accuracy*(cfg.metric?1:3.28084)),cfg.metric?'m':'ft'],edge:[angle(v.edge)],pitch:[angle(v.pitch)],roll:[angle(v.roll)],fixes:[v.fixes||0]}
  cfg.keys.forEach((k,i)=>{if(k==='none')return;let [value,unit]=vals[k];$('v'+i).innerHTML=value+(unit?'<span class="unit">'+unit+'</span>':'')})
- $('hint').textContent=cfg.map&&mode==='terrain'&&heights?(demo?'Simulation · ':'')+'Static terrain · 50 m contours · height exaggerated':demo?'Simulated readings • nothing recorded.':!v.active?'Start a trail for live readings. Tap a tile to customize.':(v.mount?'Mount':'Phone')+' tilt • '+v.health+'   /   '+(d==null?'Course requires movement and a fresh fix.':'GPS course • north up • trace only.')
+ $('hint').textContent=cfg.map&&mode==='terrain'&&heights?(demo?'Simulation · ':'')+'50 m contours · illustrative buildings · heights exaggerated':demo?'Simulated readings • nothing recorded.':!v.active?'Start a trail for live readings. Tap a tile to customize.':(v.mount?'Mount':'Phone')+' tilt • '+v.health+'   /   '+(d==null?'Course requires movement and a fresh fix.':'GPS course • north up • trace only.')
 }
 setup();render();window.onresize=render
 setInterval(()=>{if(demo&&!document.hidden)render()},350)

@@ -163,7 +163,8 @@ object Directory{
         val top=field.filter{it.name.startsWith(normalized,true)&&normalized.length>=4}
         val result=ArrayList<Place>()
         val priority=if(lakes.contains(normalized))top else emptyList()
-        for(p in exact+priority+matched+top+matches.take(60)+field+matches){
+        val addresses=try{AddressBook.find(ctx.assets,normalized,origin)}catch(_:java.io.IOException){emptyList()}
+        for(p in exact+priority+matched+addresses+top+matches.take(60)+field+matches){
             if(result.size==100)break
             if(result.none{equivalent(it,p)&&it.p.distance(p.p)<30})result.add(p)
         }

@@ -40,6 +40,9 @@ class WestVirginia(private val assets:AssetManager){
     private var streetPoints:List<Shape>? = emptyList()
     private var needStreets=false
     private var loadedStreets=false
+    private val files by lazy{assets.list("wv/atlas").orEmpty().toSet()}
+    private val extras=android.util.LruCache<String,AtlasPlus>(6)
+    private var plus=emptyList<AtlasPlus>()
     private var requested=listOf<String>()
     private var visible:Atlas?=null
     private var mode=""
@@ -50,6 +53,7 @@ class WestVirginia(private val assets:AssetManager){
     private val cache=object:android.util.LruCache<String,Atlas>(12000000){
         override fun sizeOf(key:String,value:Atlas)=value.items.sumOf{128+it.xy.size*4+2*it.label.length}+64
     }
+    fun laneLabel(from:Mark,to:Mark)=approachLanes(plus,from,to)
     fun close(){closed=true;worker.shutdownNow()}
     private fun load(view:View){
         val desired=view.context.getSharedPreferences("outdoorLayers",0).getString("field","").orEmpty()
@@ -89,7 +93,11 @@ class WestVirginia(private val assets:AssetManager){
                         .also { streetCache.put(key,it) }
                 }.sortedBy { when(it.kind){31,32,33->0;36->1;30->3;else->2} }
             }.getOrNull()
+            val detail=keys.filter{it.startsWith("d_")}.mapNotNull{key->
+                runCatching{extras.get(key)?:AtlasPlus.read(assets,key,files).also{extras.put(key,it)}}.getOrNull()
+            }
             view.post{
+                plus=detail
                 if(!closed){
                     drawn=keys;mode=desired;field=extra
                     streetPoints=points;loadedStreets=streetRequest
@@ -114,8 +122,10 @@ class WestVirginia(private val assets:AssetManager){
         needStreets=s>=StreetDetail.MIN && layers.getBoolean("streets",true)
         load(view)
         val points=if(needStreets && drawn==requested)streetPoints.orEmpty() else emptyList()
+        val satellite=layers.getBoolean("satellite",false)
         fun render(a:Atlas)=a.draw(c,o,s,x0,y0,w,h,outdoors,layers.getBoolean("water",true),
-            layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true),points)
+            layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true),points,plus,
+            layers.getBoolean("blocks",true),layers.getBoolean("tracks",true),layers.getBoolean("lanes",true),satellite)
         if(requested!=drawn){visible?.let{render(it)};return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
@@ -126,6 +136,7 @@ class WestVirginia(private val assets:AssetManager){
         }
         if(needStreets && !loadedStreets)return "Loading street detail…"
         if(needStreets && streetPoints==null)return "Street detail unavailable"
+        if(satellite && plus.none{it.image!=null})return if(requested.firstOrNull()?.startsWith("d_")==true)"Outside satellite coverage" else "Zoom in for satellite"
         return ""
     }
 }

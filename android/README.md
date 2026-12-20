@@ -1,3 +1,5 @@
+> **Android 0.13.0** · See [Atlas](ATLAS.md) for offline satellite coverage, address lookup, terrain, lanes and required inputs.
+
 > **Android 0.12.1** · See [offline streets](STREETS.md) for the required street assets, controls and checks.
 
 > **Android 0.12.0** · Use the [Ridgeline guide](RIDGELINE-0120.md) for the current build and tests. The older Lab notes below are retained for reference.

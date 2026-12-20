@@ -67,6 +67,19 @@ class WestVirginia(private val assets:AssetManager){
     private val cache=object:android.util.LruCache<String,Atlas>(12000000){
         override fun sizeOf(key:String,value:Atlas)=value.items.sumOf{128+it.xy.size*4+2*it.label.length}+64
     }
+    private var roadSource:Atlas?=null
+    private var roadPoint:Mark?=null
+    private var roadNames=emptyList<String>()
+    fun near(p:Mark):List<String>{
+        val a=visible ?:return emptyList()
+        if(requested!=drawn || drawn.none{it.startsWith("d_")})return emptyList()
+        if(a!==roadSource || roadPoint!=p){
+            roadNames=nearbyRoads(a.items,p,35.0)
+            roadPoint=p
+            roadSource=a
+        }
+        return roadNames
+    }
     fun laneLabel(from:Mark,to:Mark)=approachLanes(guidance,from,to)
     fun close(){closed=true;worker.shutdownNow()}
     private fun load(view:View){
@@ -127,6 +140,7 @@ class WestVirginia(private val assets:AssetManager){
                     plus=detail.map{(tile,bitmap)->tile.apply{image=bitmap}}
                     drawn=keys;mode=desired;field=extra
                     streetPoints=points;loadedStreets=streetRequest
+                    roadSource=null
                     visible=result;outdoors=overlay
                     busy=false
                     load(view)

@@ -45,7 +45,15 @@ class Drive:Activity(),LocationListener{
     private lateinit var go:Button
     private lateinit var steps:Button
     private val now get()=SystemClock.elapsedRealtime()
-    private fun live():Mark?=fix?.takeIf{it.hasAccuracy() && it.accuracy in .01f..25f && now-it.elapsedRealtimeNanos/1000000 in 0L..6000L}?.let{Mark(it.latitude,it.longitude)}
+    private var autoScale=true
+    private fun live()=driveFix(fix,now)
+    private fun pauseGuidance(){
+        misses=0
+        if(guiding && !pending){
+            summary.text="GPS unavailable • guidance paused"
+            note.text="Waiting for a fresh fix within 25 m"
+        }
+    }
     private fun notifyUser(msg:String){Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}
     private fun LinearLayout.bar()=LinearLayout(this@Drive).also{addView(it,-1,(48*d).toInt())}
     private fun LinearLayout.button(s:String,weight:Float=1f,action:()->Unit)=Button(this@Drive).also{
@@ -67,7 +75,7 @@ class Drive:Activity(),LocationListener{
         root.bar().apply{
             button("SOS"){rescue()}.setTextColor(0xffff8c82.toInt())
             button("Search",1.4f){pickPlace({live()},"Destination",origin){select(it)}}
-            button("GPS"){tracking=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
+            button("GPS"){tracking=true;autoScale=true;scale=.65;live()?.let{center=it}?:requestGPS();board.invalidate()}
             share=button("Share"){dest?.let{pinOptions(it)}}
             save=button("Save"){dest?.let{p->
                 val key=p.save()
@@ -79,6 +87,7 @@ class Drive:Activity(),LocationListener{
         note=root.label(13,Color.WHITE)
         val pinch=ScaleGestureDetector(this,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
             override fun onScale(s:ScaleGestureDetector):Boolean{
+                autoScale=false
                 scale=(scale*s.scaleFactor).coerceIn(.0004,5.0);board.invalidate();return true
             }
         })
@@ -165,9 +174,9 @@ class Drive:Activity(),LocationListener{
                         val gap=t.path.last().distance(target.p)
                         note.text="${distanceLabel(t.meters.last())} • road ends ${distanceLabel(gap)} from pin • verify access"
                         if(nav){
-                            tracking=true;scale=.85;center=live()?:start;rerouteAt=now+15000
+                            tracking=true;autoScale=true;scale=.85;center=live()?:start;rerouteAt=now+15000
                             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                            summary.text=t.steps.first().label
+                            if(live()==null)pauseGuidance() else summary.text=t.steps.first().label
                         }else fit()
                     }.onFailure{ex->cancel();note.text=ex.message?:"Unable to plan"}
                     refresh()
@@ -206,9 +215,13 @@ class Drive:Activity(),LocationListener{
         super.onRequestPermissionsResult(code,p,result);listen()
     }
     override fun onLocationChanged(l:Location){
+        val previous=fix
+        if(previous!=null && l.elapsedRealtimeNanos<=previous.elapsedRealtimeNanos)return
+        if(l.elapsedRealtimeNanos/1000000>now)return
+        if(live()==null)misses=0
+        fix=Location(l)
+        val p=live()?:run{pauseGuidance();board.invalidate();return}
         RescueCache.offer(this,l)
-        fix=l
-        val p=live()?:return
         if(tracking)center=p
         board.invalidate()
         if(!guiding)return
@@ -221,6 +234,10 @@ class Drive:Activity(),LocationListener{
         }
         misses=0;progress=at
         val next=t.steps.firstOrNull{t.meters[it.index]>at+4}?:t.steps.last()
+        if(tracking && autoScale){
+            val target=followScale(if(l.hasSpeed())l.speed else 0f,t.meters[next.index]-at)
+            scale+=(target-scale).coerceIn(-.12,.12)
+        }
         val left=t.meters.last()-at
         if(left<16 && p.distance(t.path.last())<25){
             guiding=false
@@ -238,15 +255,12 @@ class Drive:Activity(),LocationListener{
                 else "Mapped lanes  $lanes  ·  check signs"
         }
     }
-    override fun onProviderDisabled(s:String){fix=null}
+    override fun onProviderDisabled(s:String){fix=null;pauseGuidance();board.invalidate()}
     override fun onProviderEnabled(s:String){}
     override fun onStatusChanged(s:String?,code:Int,b:Bundle?){}
     private val tick=object:Runnable{
         override fun run(){
-            if(guiding && live()==null){
-                summary.text="GPS unavailable • guidance paused"
-                note.text="Waiting for GPS"
-            }
+            if(live()==null)pauseGuidance()
             board.invalidate();board.postDelayed(this,1000)
         }
     }
@@ -275,6 +289,8 @@ class Drive:Activity(),LocationListener{
         origin?.let{dot(it.p,lime)}
         dest?.let{dot(it.p,0xfffc8547.toInt())}
         val current=live()
+        if(current!=null && tracking && scale>=.2)drawRoadCaption(c,w,h-31,wv.near(current))
+        if(!tracking && scale>=.2)drawRoadCaption(c,w,h-31,wv.near(center))
         current?.let{p->
             val radius=((fix?.accuracy?:0f)*scale).toFloat()
             pen.color=0x40208ffc
@@ -291,6 +307,12 @@ class Drive:Activity(),LocationListener{
                 c.save();c.translate(x(p),y(p));c.rotate(it.bearing)
                 pen.color=Color.WHITE;c.drawPath(Path().apply{moveTo(0f,-22f);lineTo(6f,-11f);lineTo(-6f,-11f);close()},pen);c.restore()
             }
+        }
+        trip?.takeIf{guiding && it.meters.last()>0}?.let{
+            pen.color=0xff2e454e.toInt()
+            c.drawRect(0f,h-27,w,h-23,pen)
+            pen.color=if(current==null || misses>0)0xff91a1a8.toInt() else 0xff6de9ce.toInt()
+            c.drawRect(0f,h-27,w*(progress/it.meters.last()).coerceIn(0.0,1.0).toFloat(),h-23,pen)
         }
         pen.color=0xdd102027.toInt();c.drawRect(0f,h-23,w,h,pen)
         pen.color=Color.WHITE;pen.textSize=11f

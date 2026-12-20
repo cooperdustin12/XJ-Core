@@ -116,6 +116,9 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
             ink.color=Color.WHITE;c.drawText(label+"  •  "+(if(detail)"Detail elevation" else "WV grid"),8f,h-40,ink)
             ink.color=Style.amber;c.drawText((value?.let{"≈ $it ft"}?:"Outside grid")+"   •   USGS / Mapzen",8f,h-25,ink)
         }
+        if(view.zoom>=.2 && status.isEmpty()){
+            drawRoadCaption(c,w,if(terrain)h-58 else h-25,tiles.near(view.center))
+        }
         if(status.isNotEmpty()){
             val bottom=if(terrain)h-54 else h-21
             ink.color=0xe50d1920.toInt()

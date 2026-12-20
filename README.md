@@ -1,4 +1,7 @@
 # XJ-Core 0.5.0 | GPS bench prototype
+
+**Continuing Android development?** Start with the [handoff](HANDOFF.md) and [project status](PROJECT_STATUS.md). See the [roadmap](ROADMAP.md), [change history](CHANGELOG.md) and [agent instructions](AGENTS.md). The GPS bench documentation follows.
+
 Keep the previous project intact. To integrate into an existing 0.3 checkout, copy firmware/, tests/gps.cpp and scripts/gps-test.sh and merge README.md and .gitignore. No OBD code changes.
 
 ## Run now on Linux

@@ -1,0 +1,42 @@
+# Project status
+
+Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
+
+## Source and versions
+
+| Component | Verified baseline |
+| --- | --- |
+| Default branch | GPS bench 0.5.0 at [047fd80](https://github.com/cooperdustin12/XJ-Core/commit/047fd802cff180b6c53a39d3c272463666bcfac6) before this documentation update |
+| Android | [design/nearby-01110](https://github.com/cooperdustin12/XJ-Core/tree/design/nearby-01110) at [677d249](https://github.com/cooperdustin12/XJ-Core/commit/677d2491345e15ef1289ad7362ea70f9c834b4ab), version **0.11.10**, code **49** |
+| Android configuration | [App module](https://github.com/cooperdustin12/XJ-Core/blob/677d2491345e15ef1289ad7362ea70f9c834b4ab/android/app/build.gradle), namespace `dev.xjcore.trail`, min SDK 26, target and compile SDK 35, Java and Kotlin target 17 |
+| Build environment | Ubuntu 24.04.5, Android Studio 2026.2.3, OpenJDK 17, Gradle 8.11.1, AGP 8.9.1, Kotlin 2.1.20, Build Tools 35.0.0 |
+
+The Android branch was 50 commits ahead of the pre-documentation main snapshot. The older Android README describes Lab 0.3.1. Use the module configuration for the Android version. The [latest assessed change](https://github.com/cooperdustin12/XJ-Core/blob/677d2491345e15ef1289ad7362ea70f9c834b4ab/android/PLACES-01110.md) ranks nearby stores against distant exact matches while retaining the previous directory.
+
+## Build and signing
+
+The working tree was clean after restoration. No tracked Android source or build files changed during recovery. A local Gradle init script and manifest overlay were required. A fresh clone alone cannot reproduce this build.
+
+| App | Application ID | Evidence |
+| --- | --- | --- |
+| Standard | `dev.xjcore.trail.wv` | Declared in source |
+| XJ Drive Preview | `dev.xjcore.trail.wv.preview` | Supplied APK matched the [expected certificate](https://github.com/cooperdustin12/XJ-Core/blob/677d2491345e15ef1289ad7362ea70f9c834b4ab/android/checks/preview.py) |
+| XJ Drive Local | `dev.xjcore.trail.wv.local` | Debug build signed with a separate local key to isolate installed data |
+
+Both APKs report 0.11.10 (49). The original preview signing key was unavailable. Local cannot update Preview in place. No phone data was migrated. The local manifest retains the same permissions, SDK levels and launcher activity. Its identity, debug flag and native-library extraction setting differ.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Supplied Preview | `196996f00728605a76a95bb37dd6737f9ea90be0d08a035cb39734812f82e153` |
+| Delivered Local | `9184de2e3788767c44e5882bbe76c3c6971050d985ed730b6060c1dc1fbe4bed` |
+| Clean rebuild | `ee062e2ae2c1ec8c686ba7f0f6ed9591f305c1ba4db5ce8082285f4b37b12fbf` |
+
+## Evidence and limitations
+
+- Two successful builds, including a clean rebuild. Signature verification, ZIP integrity and alignment passed. All 1,743 assets matched Preview. All 1,758 uncompressed entry hashes matched between local builds. Archive order differed, so whole-file hashes differ.
+- Robolectric API 35 passed **52/52 twice**, zero skipped or failed. Includes recording recovery, offline search, UI, public agency fixtures and a synthetic three-stop trip. No hardware emulator or phone execution was verified. ADB listed no device and KVM was unavailable.
+- GPS parser, CSV and failed-write checks passed. Six host tests and seven simulated vehicle scenarios passed. HUD checks passed at widths 320, 375 and 824.
+- Offline directory integrity passed for 251,678 records across all 55 WV counties. All 251,647 searchable titles matched. 31 contained no tokens. The generalized boundary check placed 1,809 records outside the outline. Review border coverage before filtering. These checks do not establish real-world accuracy.
+- The restored catalog passed checks with 38,047 streams across 225 country codes. All ten packaged audio tracks passed verification. Water layers and radio data checks passed.
+- The original nearby check failed on Food. An external check using the actual browse query passed 26 categories at three synthetic origins. The original menu and dashboard package checks failed on a three-DEX build. External copies scanning all DEX files passed. These tracked checks remain unresolved.
+- Compilation produced 69 Kotlin warnings, mainly deprecations, including a redundant condition in Hud.kt at line 49. See [roadmap](ROADMAP.md) for release blockers.

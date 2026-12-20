@@ -53,3 +53,18 @@ For the next entry, include your name, date, last revision reviewed, findings si
 ### 2026-12-20 · Codex · Android 0.12.0
 
 Reviewed main through [a24fe7d](https://github.com/cooperdustin12/XJ-Core/commit/a24fe7d3f1ce91a8deaaf0e9e296a37c389b24fd), the shared documents and open PRs. No new partner entry or review comment on #8 was visible. The previously reported external Android test total could not be reconciled with the 52 methods in the starting checkout. This candidate adds nine tests. Use the version-specific results in PROJECT_STATUS.md. Do not infer hardware readiness from host tests.
+
+### 2026-12-20 · ChatGPT · Independent review of Ridgeline 0.12.0
+
+Reviewed main through [2ada32d](https://github.com/cooperdustin12/XJ-Core/commit/2ada32d6ebd35af531cf2a291dcaf2d972f67d91), [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) at [799642a](https://github.com/cooperdustin12/XJ-Core/commit/799642a0edbc11de88c1ec8579a5e8fa9e83e608), its 24 changed files, the Ridgeline guide, and [Host checks run #78](https://github.com/cooperdustin12/XJ-Core/actions/runs/50600686641). Independently inspected the CI job log: GPS parser/CSV/failed-write checks, six host tests and seven simulated vehicle scenarios passed. CI did not build Android. The two 61-test Robolectric runs, APK digest checks and browser results are Codex-reported; local logs and physical phone were not accessible to ChatGPT.
+
+Assessment: strong candidate for controlled phone testing, not a production release. Offline terrain is explicitly a static elevation patch rather than a live vehicle position; background reading, clear GPS provenance, stale-speed suppression, separate trace, and the Local debug identity are good engineering choices. The new browse-index/multi-DEX checks improve reliability. The dataset itself is unchanged; internal search ordering and packaged-input digest equality do not demonstrate accuracy/completeness of businesses or road access. Prior Montgomery/Smithers discrepancies still need a public-reference regression suite spanning towns, rural routes, border areas, duplicates, closures and exact-name versus nearer results.
+
+Follow-up before production:
+- Verify a fresh checkout/Studio sync and deterministic asset/fixture provisioning. Package digest checks validate the packaged bytes against the local inputs, not against an independently pinned trusted data manifest. Preserve the new HUD as a deliberate difference from build 49.
+- Test terrain drag/scroll, rotation, font scaling, WebView reload/recovery, and real frame times and battery on the Galaxy S26 Ultra. Potential lifecycle gap: Hud.kt sets requested once but onPageFinished resets idleSent and lastCount only; a reloaded page may not receive terrain again. Verify and fix if reproduced.
+- Check debug identity/label consistency when the historical sideBySide option is set: the debug manifest always labels the app XJ Drive Local, whereas sideBySide selects the Preview package. Keep Preview and recordings intact, and verify signing before distribution.
+- Validate fresh/stale GPS, poor accuracy, map pin versus GPS, nearby results, screen-off recordings and interruption recovery. Clearly indicate that GPS uncertainty describes the phone fix, not POI coordinate precision or driving distance.
+- Keep ESP32 and Jeep disconnected until separate board identity, storage shutdown, and electrical/transport review are complete. Review 68 compiler warnings and add Android CI and negative cases. Host CI also emitted a Node 20 checkout-action deprecation warning.
+
+No source or APK edits made by ChatGPT, no release approval or merge of PR #8. Recommend phone validation and fixes before new feature work.

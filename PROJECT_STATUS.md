@@ -2,7 +2,17 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
+## Android development candidate · Atlas 0.13.0 (52) · [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
+
+Local debug APK XJ-Drive-Local-0.13.0-52.apk (264 MiB) in Downloads. SHA-256 `5c1bd8551950731b0c1cfed9ae29e0e62ff97bd355119c88786805b2f5e42184`.
+
+Adds offline number and street lookup for 41,785 records, oblique buildings, 50 ft close contours, 15,295 track and forest road features, and 821 mapped lane approaches. Drive filters by fix quality, upcoming route geometry and conflicting matches. The HUD projects up to 350 footprints onto sampled terrain and can recenter during recording. Local generators keep bulk data outside Git. Satellite covers the Charleston region in 99 tiles from October 22, 2026. Contains modified Copernicus Sentinel data 2026. Most heights are symbolic. Map tags cannot confirm access or actual lane position. No Jeep or ESP32 connection.
+
+OpenJDK 17, Gradle 8.11.1, SDK 35, single worker with local sample and trip fixtures. Initial test compilation missed a lane helper added during the build. Rebuilt the finished tree with ./gradlew :app:clean :app:assembleDebug :app:testDebugUnitTest. All 70 tests passed with 68 Kotlin warnings. Chromium controls passed at three viewport sizes. Verified projected HUD rendering, rotation and missing data with 350 buildings. Checked the signed Local APK, alignment, ZIP, asset digests, pinned Preview comparisons, street tiles and 861 Atlas files.
+
+Test Local on a physical phone before release. Compare signs, track access, address pins and elevation against independent references. Check GPS loss, screen-off recovery, HUD rotation, thermal load, tile memory, satellite edges and small-screen layer controls. Keep hardware disconnected pending the separate board and electrical review.
+
+## Prior Android candidate · Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
 
 Local debug APK XJ-Drive-Local-0.12.1-51.apk (238 MiB) in Downloads. SHA-256 `67dcd007091bd32bb4fbda1c3fd058ce2e988a1d59108e8fc08173acdbd01d3f`. Source ca7d34e stacks on #8. Generated assets and binaries stay outside Git.
 

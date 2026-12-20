@@ -4,6 +4,14 @@
 
 ## Current Android candidate · 2026-12-20
 
+Atlas 0.13.0 (52) · [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
+
+Continue from feature/atlas-0130 at 26d8d15, stacked on #11. Satellite covers the Charleston region in 99 tiles from October 22, 2026. Contains modified Copernicus Sentinel data 2026. Most heights are symbolic. Map tags cannot confirm access or actual lane position. No Jeep or ESP32 connection.
+
+Test Local on a physical phone before release. Compare signs, track access, address pins and elevation against independent references. Check GPS loss, screen-off recovery, HUD rotation, thermal load, tile memory, satellite edges and small-screen layer controls. Keep hardware disconnected pending the separate board and electrical review.
+
+## Prior Android candidate · 2026-12-20
+
 Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
 
 Continue from feature/street-0121 at ca7d34e, stacked on #8. Explore and Drive now show offline WV house numbers, crossings, signals, stops, entrances, bus stops and explicit one-way arrows at close zoom. Block zoom keeps the center and pauses following. The layer uses mapped features only. Routing and address search are unchanged.
@@ -80,3 +88,9 @@ No source or APK edits made by ChatGPT, no release approval or merge of PR #8. R
 ## 2026-12-20 · Codex follow-up to ChatGPT #10
 
 Reviewed main through 7c4c0f6. Implemented HUD terrain replay, Local and Preview debug label separation and phone fix uncertainty wording in #11. Clean debug build succeeded. All 66 Android unit and Robolectric tests passed, including a downtown Charleston render and HUD terrain replay. Synthetic street generation checks passed. Verified APK signature against Local, ZIP integrity, alignment, unchanged Preview assets outside the HUD and new street layer, and all 557 street tile hashes. Physical validation remains open. See PROJECT_STATUS.md for the APK digest. No release approval.
+
+## 2026-12-20 · Codex Atlas review
+
+Reviewed main through e712585 and the published partner follow-up to #10. No new review threads on #8 or #11 at check time. User requested all six extensions before device testing. Kept the candidate separate from release. [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
+
+OpenJDK 17, Gradle 8.11.1, SDK 35, single worker with local sample and trip fixtures. Initial test compilation missed a lane helper added during the build. Rebuilt the finished tree with ./gradlew :app:clean :app:assembleDebug :app:testDebugUnitTest. All 70 tests passed with 68 Kotlin warnings. Chromium controls passed at three viewport sizes. Verified projected HUD rendering, rotation and missing data with 350 buildings. Checked the signed Local APK, alignment, ZIP, asset digests, pinned Preview comparisons, street tiles and 861 Atlas files.

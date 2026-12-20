@@ -2,7 +2,13 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
-## Current priority · Ridgeline 0.12.0
+## Current priority · Android 0.12.1 (51) · [PR #11](https://github.com/cooperdustin12/XJ-Core/pull/11) · [data and build notes](https://github.com/cooperdustin12/XJ-Core/blob/ca7d34eae24be45d14f18caacdfcf8da5ffc2908/android/STREETS.md)
+
+- Validate Local on a physical phone before release. Check dense and rural blocks against independent references, label overlap, one-way direction, layer toggling, follow recovery, GPS uncertainty, screen-off recording, battery and heat. Keep Jeep and ESP32 disconnected.
+- Add repeatable geographic regression cases, negative asset tests and Android CI. Review compiler warnings and the host checkout action deprecation flagged in #10.
+- Align the basemap and street extract dates on the next data refresh.
+
+## Carried forward · Ridgeline 0.12.0
 
 - [ ] Review [PR #8](https://github.com/cooperdustin12/XJ-Core/pull/8) against the Android branch, then run the physical checks below. Verify drag responsiveness, vertical scrolling, font scaling, stale GPS, screen-off recovery and diagnostics access.
 - [ ] Verify a clean Studio sync with a second environment and repeat the package checks. The candidate uses the existing geographic snapshot.

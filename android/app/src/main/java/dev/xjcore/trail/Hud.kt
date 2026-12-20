@@ -10,6 +10,7 @@ class Hud(ctx:Activity):WebView(ctx){
     private var ready=false
     private var info=emptyList<Fix>().summary()
     private var requested = false
+    private var terrainScript: String? = null
     private val host = ctx
     private val origin = ctx.intent
     private var idleSent = false
@@ -31,8 +32,10 @@ class Hud(ctx:Activity):WebView(ctx){
                     ?.joinToString(",", "[", "]")
             }.getOrNull() ?: "null"
             post {
-                if (!host.isDestroyed)
-                    evaluateJavascript("window.terrain && window.terrain($payload,'$label')",null)
+                if (!host.isDestroyed) {
+                    terrainScript = "window.terrain && window.terrain($payload,'$label')"
+                    if (ready) evaluateJavascript(terrainScript!!, null)
+                }
             }
         }.start()
     }
@@ -47,8 +50,12 @@ class Hud(ctx:Activity):WebView(ctx){
         }
         webViewClient=object:WebViewClient(){
             override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest)=true
+            override fun onPageStarted(view:WebView,url:String,icon:android.graphics.Bitmap?){
+                ready=false
+            }
             override fun onPageFinished(view:WebView,url:String){
                 ready=true
+                terrainScript?.let { evaluateJavascript(it,null) }
                 idleSent=false
                 lastCount=-1
                 tick()

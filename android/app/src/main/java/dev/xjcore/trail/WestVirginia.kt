@@ -31,6 +31,15 @@ class WestVirginia(private val assets:AssetManager){
         }
         return Atlas(base.sw,base.ne,base.items+shapes)
     }
+    private val streetKeys by lazy {
+        assets.open("wv/streets/index.txt").bufferedReader().useLines { lines ->
+            lines.map { it.substringBefore(" ") }.toSet()
+        }
+    }
+    private val streetCache = android.util.LruCache<String,List<Shape>>(8)
+    private var streetPoints:List<Shape>? = emptyList()
+    private var needStreets=false
+    private var loadedStreets=false
     private var requested=listOf<String>()
     private var visible:Atlas?=null
     private var mode=""
@@ -44,8 +53,9 @@ class WestVirginia(private val assets:AssetManager){
     fun close(){closed=true;worker.shutdownNow()}
     private fun load(view:View){
         val desired=view.context.getSharedPreferences("outdoorLayers",0).getString("field","").orEmpty()
-        if(closed || busy || drawn==requested && mode==desired)return
+        if(closed || busy || drawn==requested && mode==desired && loadedStreets==needStreets)return
         val keys=requested
+        val streetRequest=needStreets
         busy=true
         worker.execute{
             val level=when{keys.firstOrNull()=="state"->0;keys.firstOrNull()?.startsWith("m_")==true->1;else->2}
@@ -73,9 +83,16 @@ class WestVirginia(private val assets:AssetManager){
                 }
                 Atlas(extent.sw,extent.ne,shapes.sortedBy{when(it.kind){in 20..28->it.kind-40;6->-2;7->-1;else->it.kind}})
             }.getOrNull()
+            val points=if(!streetRequest) emptyList() else runCatching {
+                keys.filter { it in streetKeys }.flatMap { key ->
+                    streetCache.get(key) ?: StreetDetail.read(assets.open("wv/streets/$key.xjs"))
+                        .also { streetCache.put(key,it) }
+                }.sortedBy { when(it.kind){31,32,33->0;36->1;30->3;else->2} }
+            }.getOrNull()
             view.post{
                 if(!closed){
                     drawn=keys;mode=desired;field=extra
+                    streetPoints=points;loadedStreets=streetRequest
                     visible=result;outdoors=overlay
                     busy=false
                     load(view)
@@ -93,10 +110,12 @@ class WestVirginia(private val assets:AssetManager){
         val lon=o.lon+(w/2-x0)/(s*111195*cos(Math.toRadians(o.lat)).coerceAtLeast(.1))
         if(lat !in -90.0..90.0 || lon !in -180.0..180.0)return "Outside coverage"
         requested=cells(Mark(lat,lon),w/s,h/s)
-        load(view)
         val layers=view.context.getSharedPreferences("outdoorLayers",0)
+        needStreets=s>=StreetDetail.MIN && layers.getBoolean("streets",true)
+        load(view)
+        val points=if(needStreets && drawn==requested)streetPoints.orEmpty() else emptyList()
         fun render(a:Atlas)=a.draw(c,o,s,x0,y0,w,h,outdoors,layers.getBoolean("water",true),
-            layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true))
+            layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true),points)
         if(requested!=drawn){visible?.let{render(it)};return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
@@ -105,6 +124,8 @@ class WestVirginia(private val assets:AssetManager){
             val active=field?:return "Layer unavailable"
             active.draw(c,o,s,x0,y0,w,h)
         }
+        if(needStreets && !loadedStreets)return "Loading street detail…"
+        if(needStreets && streetPoints==null)return "Street detail unavailable"
         return ""
     }
 }

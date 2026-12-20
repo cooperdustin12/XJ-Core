@@ -3,7 +3,8 @@ import android.graphics.*
 import kotlin.math.*
 
 fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
-    areas:List<OutdoorArea> = emptyList(),water:Boolean=true,neri:Boolean=false,other:Boolean=false,venues:Boolean=true,landuse:Boolean=true,geo:Boolean=true){
+    areas:List<OutdoorArea> = emptyList(),water:Boolean=true,neri:Boolean=false,other:Boolean=false,venues:Boolean=true,landuse:Boolean=true,geo:Boolean=true,
+    streetPoints:List<Shape> = emptyList()){
     val sx=s*.111195*cos(Math.toRadians(origin.lat))
     val sy=s*.111195
     fun x(v:Int)=(x0+(v-origin.lon*1e6)*sx).toFloat()
@@ -66,13 +67,21 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
         pen.style=if(k>=20||k==0 || k==6 || k==7)Paint.Style.FILL else Paint.Style.STROKE
         pen.pathEffect=if(k==2 || k==8)dotted else null
         pen.strokeWidth=when(k){1->if(s<.025)0.9f else 1.6f;4->if(s>.1)3f else 1.6f;3->if(s>.15)2f else 1f;else->1.1f}
-        if(k==4 && s>.015){
+        if(s>=StreetDetail.MIN && k in 2..4) {
+            pen.strokeCap=Paint.Cap.ROUND
+            pen.strokeWidth=when(k){4->(5+s*2).coerceAtMost(17.0).toFloat();3->(2.8+s*1.4).coerceAtMost(11.0).toFloat();else->1.15f}
+        }
+        if(k in 3..4 && s>=StreetDetail.MIN || k==4 && s>.015){
             val roadWidth=pen.strokeWidth
             pen.strokeWidth=roadWidth+2f;pen.color=0xff091318.toInt()
             c.drawPath(path,pen);pen.strokeWidth=roadWidth
         }
-        pen.color=if(k>=20)fills[k-20] else colors[k]
+        pen.color=when { k>=20->fills[k-20]; k==2 && s>=StreetDetail.MIN->0xffb99464.toInt(); else->colors[k] }
         c.drawPath(path,pen)
+        if(k==7 && s>=StreetDetail.MIN){
+            pen.color=0xff718493.toInt();pen.strokeWidth=.85f;pen.style=Paint.Style.STROKE
+            c.drawPath(path,pen)
+        }
     }
     pen.pathEffect=null
     pen.textAlign=Paint.Align.CENTER
@@ -80,22 +89,34 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
     val used=HashSet<String>()
     var hydro=0
     val cap=if(s<.01)4 else 8
-    val ordered=labels.sortedBy{when(it.kind){9->0;0->1;1->2;14->7;in 10..13->5;else->10-it.kind}}
+    val ordered=labels.sortedBy{if(s>=StreetDetail.MIN && it.kind in 3..4) 4-it.kind else when(it.kind){9->0;0->1;1->2;14->7;in 10..13->5;else->10-it.kind}}
     for(f in ordered){
         if(taken.size>=(if(s<.01)12 else 18))break
         if(f.label in used)continue
         if(f.kind in 10..14 && f.label.lowercase() in used)continue
         val wet=f.kind in 0..1
         if(wet && hydro>=cap)continue
-        val text=if(wet||f.kind==9)f.label else f.label.take(25)
-        pen.textSize=if(f.kind==5||f.kind==9)12f else if(wet)11f else 10f
+        val road=s>=StreetDetail.MIN && f.kind in 2..4
+        val name=if(s>=StreetDetail.MIN && f.kind==5)f.label.substringAfter(" · ") else f.label
+        if(name.lowercase() in used)continue
+        val text=if(wet||f.kind==9||road||name.length<=28)name else name.take(27).trimEnd()+"…"
+        pen.typeface=if(road)Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        pen.textSize=if(road)12f else if(f.kind==5||f.kind==9)12f else if(wet)11f else 10f
         val half=pen.measureText(text)/2+4
         val v=f.xy
         val mid=(v.size/4)*2
         var px=x(v[mid+1]);var py=y(v[mid])-4
-        fun fits(a:Float,b:Float)=a>=half && a<=w-half && b>=14 && b<=h-6 &&
+        fun fits(a:Float,b:Float)=a>=half && a<=w-half && b>=14 && b<=h-25 &&
             taken.none{it.intersects(a-half,b-13,a+half,b+5)}
-        if(!fits(px,py)){
+        if(road){
+            var best=Float.POSITIVE_INFINITY
+            for(i in 2 until v.size step 2){
+                val (a,b)=StreetDetail.anchor(x(v[i-1]),y(v[i-2]),x(v[i+1]),y(v[i]),w,h,half)?:continue
+                val cost=abs(a-w/2)+abs(b-h/2)
+                if(cost<best && fits(a,b)){best=cost;px=a;py=b}
+            }
+            if(!best.isFinite())continue
+        }else if(!fits(px,py)){
             if((!wet && f.kind!=9) || v.size<4){
                 val at=(v.indices step 2).firstOrNull{fits(x(v[it+1]),y(v[it])-4)}?:continue
                 px=x(v[at+1]);py=y(v[at])-4
@@ -118,10 +139,11 @@ fun Atlas.draw(c:Canvas,origin:Mark,s:Double,x0:Float,y0:Float,w:Float,h:Float,
             used.add(f.label.lowercase())
         }
         if(wet)hydro++
-        taken.add(RectF(px-half,py-13,px+half,py+5));used.add(f.label)
+        taken.add(RectF(px-half,py-13,px+half,py+5));used.add(f.label);used.add(name.lowercase())
         pen.color=0xff0d161e.toInt();pen.style=Paint.Style.STROKE;pen.strokeWidth=3f
         c.drawText(text,px,py,pen)
-        pen.color=when(f.kind){9->0xffb3ffc7.toInt();0,1->0xff85cef1.toInt();2->0xffffc87c.toInt();5->Color.WHITE;in 10..14->dots[f.kind-10];else->0xffd1deda.toInt()};pen.style=Paint.Style.FILL
+        pen.color=when(f.kind){3,4->if(road)0xfff4f8ff.toInt() else 0xffd1deda.toInt();9->0xffb3ffc7.toInt();0,1->0xff85cef1.toInt();2->0xffffc87c.toInt();5->Color.WHITE;in 10..14->dots[f.kind-10];else->0xffd1deda.toInt()};pen.style=Paint.Style.FILL
         c.drawText(text,px,py,pen)
     }
+    StreetDetail.draw(c,streetPoints,s,w,h,::x,::y,taken)
 }

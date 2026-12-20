@@ -2,18 +2,24 @@ plugins {
  id 'com.android.application' version '8.9.1'
  id 'org.jetbrains.kotlin.android' version '2.1.20'
 }
+def preview = project.hasProperty('sideBySide')
 android {
  testOptions { unitTests.includeAndroidResources = true }
  androidResources { noCompress += ["mp3"] }
  namespace 'dev.xjcore.trail'
- buildTypes { debug { if (!project.hasProperty('sideBySide')) applicationIdSuffix '.local' } }
+ buildTypes {
+  debug {
+   if (!preview) applicationIdSuffix '.local'
+   manifestPlaceholders = [debugTitle: preview ? 'XJ Drive Preview' : 'XJ Drive Local']
+  }
+ }
  compileSdk 35
  defaultConfig {
-  applicationId = project.hasProperty('sideBySide') ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
+  applicationId = preview ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 50
-  versionName '0.12.0'
+  versionCode 51
+  versionName '0.12.1'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -26,8 +32,8 @@ tasks.named('preBuild').configure {
  doFirst { if (!(0..9).every { file('src/main/assets/campfire/fire'+it+'.mp3').isFile() }) throw new GradleException('Run python3 tools/campfire.py from android first.') }
  doFirst { if (!file('src/main/assets/world.db').isFile()) throw new GradleException('Run python3 tools/music.py from android first.') }
  doFirst {
-  if (!['source.txt','search.db','car.gz'].every { file('src/main/assets/wv/'+it).isFile() }) {
-   throw new GradleException('Generate offline WV assets first. See android/DRIVE.md.')
+  if (!['source.txt','search.db','car.gz','streets/index.txt'].every { file('src/main/assets/wv/'+it).isFile() }) {
+   throw new GradleException('Generate offline WV and street assets first. See android/STREETS.md.')
   }
  }
 }

@@ -305,13 +305,13 @@ class Home:Activity(),LocationListener{
         }
         val layers=action("Layers"){
             val prefs=getSharedPreferences("outdoorLayers",0)
-            val keys=listOf("water","neri","other","venues","landuse","geo")
-            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV","Places · food, parks, services","Land use · parks, fields, parking","Landforms · ridges, gaps, valleys")
+            val keys=listOf("water","neri","other","venues","landuse","geo","streets")
+            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV","Places · food, parks, services","Land use · parks, fields, parking","Landforms · ridges, gaps, valleys","Street detail · addresses, crossings & arrows")
             val selectedLayers=BooleanArray(keys.size){prefs.getBoolean(keys[it],it==0||it>=3)}
             val layerDialog=AlertDialog.Builder(this).setTitle("Map layers")
                 .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
                 .setNeutralButton("WV lands"){_,_->fieldGuide("Land")}
-                .setView(label("NPS boundaries are approximate. Check access and fishing rules separately. Water names appear as you zoom in.",13,soft))
+                .setView(label("NPS boundaries are approximate. Check access and fishing rules separately.\nBlock zoom · numbers are mapped addresses. White arrows show mapped one-way streets, stripes mark crossings, amber dots mark signals, red dots mark stops, green doors mark entrances and B marks bus stops. Check posted signs.",13,soft))
                 .setNegativeButton("Cancel",null).setPositiveButton("Apply"){_,_->
                     prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
                     map.invalidate()
@@ -325,6 +325,12 @@ class Home:Activity(),LocationListener{
                 contentDescription="Center on GPS";background=null;setPadding(dp(12),dp(12),dp(12),dp(12))
                 setCompoundDrawablesWithIntrinsicBounds(MapIcon("GPS",dp(24),mint),null,null,null)
             })
+            addView(action("Block"){
+                follow=false;manual=true
+                viewport.zoom=StreetDetail.BLOCK
+                getSharedPreferences("outdoorLayers",0).edit().putBoolean("streets",true).apply()
+                map.invalidate();updateStatus()
+            }.apply{textSize=12f;contentDescription="Zoom to street detail";setPadding(dp(4),0,dp(4),0)})
             for(z in listOf(2.0,.5))addView(action(if(z>1)"+" else "−"){
                 viewport.scaleAt(0.0,0.0,z);map.invalidate()
             }.apply{background=null;textSize=22f;contentDescription=if(z>1)"Zoom in" else "Zoom out"})
@@ -601,7 +607,7 @@ class Home:Activity(),LocationListener{
         val fromGps=anchor==null&&gpsPoint!=null
         awaitingSearchFix=anchor==null&&gpsPoint==null
         val originLabel=when{
-            fromGps->"GPS snapshot · ${snapshot?.radius()}"
+            fromGps->"Phone GPS snapshot · fix ${snapshot?.radius()}"
             anchor!=null->"selected map point"
             else->"map center (GPS unavailable)"
         }

@@ -305,13 +305,13 @@ class Home:Activity(),LocationListener{
         }
         val layers=action("Layers"){
             val prefs=getSharedPreferences("outdoorLayers",0)
-            val keys=listOf("water","neri","other","venues","landuse","geo","streets","blocks","tracks","lanes","satellite")
-            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV","Places · food, parks, services","Land use · parks, fields, parking","Landforms · ridges, gaps, valleys","Street detail · addresses, crossings & arrows","3D buildings · heights approximate","Backcountry tracks · verify access","Turn lanes · by approach heading","Satellite · Charleston region · Oct 2026")
+            val keys=listOf("water","neri","other","venues","landuse","geo","streets","blocks","tracks","lanes","satellite","roadReview")
+            val names=arrayOf("Water names","New River Gorge National Park & Preserve","Other NPS boundaries • 5 units across WV","Places · food, parks, services","Land use · parks, fields, parking","Landforms · ridges, gaps, valleys","Street detail · addresses, crossings & arrows","3D buildings · heights approximate","Backcountry tracks · verify access","Turn lanes · by approach heading","Satellite · Charleston region · Oct 2026","Explore · Census road gaps (unverified)")
             val selectedLayers=BooleanArray(keys.size){prefs.getBoolean(keys[it],it==0||it in 3..9)}
             val layerDialog=AlertDialog.Builder(this).setTitle("Map layers")
                 .setMultiChoiceItems(names,selectedLayers){_,i,on->selectedLayers[i]=on}
                 .setNeutralButton("WV lands"){_,_->fieldGuide("Land")}
-                .setView(label("Contains modified Copernicus Sentinel data 2026. Zoom in for imagery. Lane arrows are map references only. NPS boundaries are approximate. Check access and fishing rules separately.\nBlock zoom · numbers are mapped addresses. White arrows show mapped one-way streets, stripes mark crossings, amber dots mark signals, red dots mark stops, green doors mark entrances and B marks bus stops. Check posted signs.",13,soft))
+                .setView(label("Violet dashes are unverified Census lines, excluded from routing. Contains modified Copernicus Sentinel data 2026. Lane arrows are map references only. NPS boundaries are approximate. Check access and fishing rules separately.\nBlock zoom · numbers are mapped addresses. White arrows show mapped one-way streets, stripes mark crossings, amber dots mark signals, red dots mark stops, green doors mark entrances and B marks bus stops. Check posted signs.",13,soft))
                 .setNegativeButton("Cancel",null).setPositiveButton("Apply"){_,_->
                     prefs.edit().apply{keys.forEachIndexed{i,key->putBoolean(key,selectedLayers[i])}}.apply()
                     map.invalidate()

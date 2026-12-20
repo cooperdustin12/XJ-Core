@@ -1,3 +1,5 @@
+> **Android 0.13.2** · [County road comparison and required map build step](ROAD_COVERAGE.md)
+
 > **Android 0.13.1** · Follow the [Atlas stabilization guide](ATLAS.md) including lane index generation.
 
 > **Android 0.13.0** · See [Atlas](ATLAS.md) for offline satellite coverage, address lookup, terrain, lanes and required inputs.

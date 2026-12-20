@@ -13,8 +13,15 @@ class WestVirginia(private val assets:AssetManager){
     private var outdoors=emptyList<OutdoorArea>()
     private val known by lazy{assets.open("wv/index.txt").bufferedReader().useLines{lines->lines.map{it.substringBefore(" ")}.toSet()}}
     private val contextKeys by lazy{assets.open("wv/details.txt").bufferedReader().use{it.readLines().toSet()}}
+    private val roadKeys by lazy{assets.list("wv/roads").orEmpty().toSet()}
     private fun tile(key:String):Atlas{
-        val base=if(key in known)Atlas.read(assets.open("wv/$key.xjmap")) else Atlas(extent.sw,extent.ne,emptyList())
+        val original=if(key in known)Atlas.read(assets.open("wv/$key.xjmap")) else Atlas(extent.sw,extent.ne,emptyList())
+        val base=if("$key.gz" in roadKeys){
+            val extra=Atlas.read(assets.open("wv/roads/$key.gz")).items
+            // Overview lines come from the same OSM atlas. Detail files are review-only.
+            val additions=if(key.startsWith("m_"))extra else extra.map{Shape(15,it.label,it.xy)}
+            Atlas(original.sw,original.ne,original.items+additions)
+        }else original
         if(key !in contextKeys)return base
         val shapes=ArrayList<Shape>()
         java.io.DataInputStream(java.util.zip.GZIPInputStream(assets.open("wv/$key.ctx")).buffered()).use{d->
@@ -89,7 +96,7 @@ class WestVirginia(private val assets:AssetManager){
                 val shapes=ArrayList<Shape>()
                 val used=HashSet<ShapeKey>()
                 for(key in keys){
-                    if(key !in known&&key !in contextKeys)continue
+                    if(key !in known && key !in contextKeys && "$key.gz" !in roadKeys)continue
                     val tile=cache.get(key)?:tile(key).also{cache.put(key,it)}
                     for(f in tile.items)if(used.add(ShapeKey(f)))shapes.add(f)
                 }
@@ -143,9 +150,10 @@ class WestVirginia(private val assets:AssetManager){
         load(view)
         val points=if(needStreets && drawn==requested)streetPoints.orEmpty() else emptyList()
         val satellite=layers.getBoolean("satellite",false)
+        val review=view is FieldMap && layers.getBoolean("roadReview",false)
         fun render(a:Atlas)=a.draw(c,o,s,x0,y0,w,h,outdoors,layers.getBoolean("water",true),
             layers.getBoolean("neri",false),layers.getBoolean("other",false),layers.getBoolean("venues",true),layers.getBoolean("landuse",true),layers.getBoolean("geo",true),points,plus,
-            layers.getBoolean("blocks",true),layers.getBoolean("tracks",true),layers.getBoolean("lanes",true),satellite)
+            layers.getBoolean("blocks",true),layers.getBoolean("tracks",true),layers.getBoolean("lanes",true),satellite,review)
         if(requested!=drawn){visible?.let{render(it)};return "Loading map…"}
         val a=visible?:return "Map unavailable"
         if(a.items.isEmpty())return "No mapped features"
@@ -156,6 +164,11 @@ class WestVirginia(private val assets:AssetManager){
         }
         if(needStreets && !loadedStreets)return "Loading street detail…"
         if(needStreets && streetPoints==null)return "Street detail unavailable"
+        if(review)return when{
+            requested.none{it.startsWith("d_")}->"Zoom in for Census comparison"
+            a.items.none{it.kind==15}->"No Census candidates in loaded tiles"
+            else->"Violet · Census 2025 · unverified"
+        } + if(satellite && plus.any{it.image!=null})" · Oct 2026" else ""
         if(satellite && !loadedPhotos)return "Loading satellite…"
         if(satellite && plus.none{it.image!=null})return if(requested.firstOrNull()?.startsWith("d_")==true)"Outside satellite coverage" else "Zoom in for satellite"
         if(satellite)return if(plus.count{it.image!=null}<requested.size)"Satellite edge · 22 Oct 2026" else "Sentinel-2 · 22 Oct 2026"

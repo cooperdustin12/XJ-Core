@@ -116,7 +116,14 @@ class FieldMap(ctx:Context,val view:Viewport):View(ctx){
             ink.color=Color.WHITE;c.drawText(label+"  •  "+(if(detail)"Detail elevation" else "WV grid"),8f,h-40,ink)
             ink.color=Style.amber;c.drawText((value?.let{"≈ $it ft"}?:"Outside grid")+"   •   USGS / Mapzen",8f,h-25,ink)
         }
-        if(status.isNotEmpty())c.drawText(status,12f,20f,ink)
+        if(status.isNotEmpty()){
+            val bottom=if(terrain)h-54 else h-21
+            ink.color=0xe50d1920.toInt()
+            ink.textSize=11f
+            c.drawRect(0f,bottom-19,minOf(w,ink.measureText(status)+18),bottom,ink)
+            ink.color=Color.WHITE
+            c.drawText(status,8f,bottom-5,ink)
+        }
         val span=listOf(10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000).lastOrNull{it*view.zoom<74}?:10
         ink.textAlign=Paint.Align.RIGHT
         c.drawText(if(span<1000)"$span m" else "${span/1000} km",w-9,h-8,ink)

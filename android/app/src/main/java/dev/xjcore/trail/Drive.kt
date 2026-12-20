@@ -274,7 +274,18 @@ class Drive:Activity(),LocationListener{
         }
         origin?.let{dot(it.p,lime)}
         dest?.let{dot(it.p,0xfffc8547.toInt())}
-        live()?.let{p->
+        val current=live()
+        current?.let{p->
+            val radius=((fix?.accuracy?:0f)*scale).toFloat()
+            pen.color=0x40208ffc
+            c.drawCircle(x(p),y(p),radius,pen)
+            if(radius>9f){
+                pen.style=Paint.Style.STROKE
+                pen.strokeWidth=1f
+                pen.color=0xff86caff.toInt()
+                c.drawCircle(x(p),y(p),radius,pen)
+                pen.style=Paint.Style.FILL
+            }
             dot(p,0xff2089fc.toInt())
             fix?.takeIf{it.hasBearing()&&it.speed>=1.5f}?.let{
                 c.save();c.translate(x(p),y(p));c.rotate(it.bearing)
@@ -284,7 +295,10 @@ class Drive:Activity(),LocationListener{
         pen.color=0xdd102027.toInt();c.drawRect(0f,h-23,w,h,pen)
         pen.color=Color.WHITE;pen.textSize=11f
         c.drawText("© OpenStreetMap contributors • ODbL",8f,h-8,pen)
-        c.drawText(if(live()!=null)"GPS" else "NO FIX",w-52,h-8,pen)
+        val status=if(current!=null)"GPS ±${ceil(fix!!.accuracy).toInt()} m" else "NO FIX"
+        pen.textAlign=Paint.Align.RIGHT
+        c.drawText(status,w-8,h-8,pen)
+        pen.textAlign=Paint.Align.LEFT
         pen.textSize=14f;c.drawText("↑ N   $info",12f,22f,pen)
     }
 }

@@ -51,6 +51,14 @@ def main(apk,preview):
         require(len(atlas)==861 and snapshot.hexdigest()=='0c5b29a9398f056606befe28625f3ac1df075f487cff32bf477e961e6d760a8e','Atlas snapshot')
         verify_lane_index(z,atlas)
         expected.add('assets/wv/lanes.tsv')
+        roads='assets/wv/roads/'
+        road_index=z.read(roads+'index.txt')
+        require(sha(road_index)=='d920092eef817376f0ccd602c1bfddcf2cc664d25df944b1cb2029f56916b454','Road index mismatch')
+        expected.add(roads+'index.txt')
+        for key,digest in (line.split() for line in road_index.decode().splitlines()):
+            path=roads+key+'.gz'
+            require(sha(z.read(path))==digest,path)
+            expected.add(path)
         expected.update(atlas)
         require(expected=={n for n in z.namelist() if n.startswith('assets/')},'Unexpected asset set')
         stats=collections.Counter()

@@ -1,3 +1,5 @@
+> **Android 0.12.0** · Use the [Ridgeline guide](RIDGELINE-0120.md) for the current build and tests. The older Lab notes below are retained for reference.
+
 # XJ Trail Lab 0.3.1
 Standalone experimental package dev.xjcore.trail.lab. Field remains installed and retains its private data. Keep raw GPX out of Git.
 

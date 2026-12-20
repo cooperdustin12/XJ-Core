@@ -9,6 +9,33 @@ class Hud(ctx:Activity):WebView(ctx){
     private var since=-1L
     private var ready=false
     private var info=emptyList<Fix>().summary()
+    private var requested = false
+    private val host = ctx
+    private val origin = ctx.intent
+    private var idleSent = false
+    private fun loadTerrain() {
+        if (requested) return
+        requested = true
+        val hasPoint = origin.hasExtra("terrainLat") && origin.hasExtra("terrainLon")
+        val label = when {
+            !hasPoint -> "Spruce Knob sample"
+            origin.getBooleanExtra("terrainPin",false) -> "Map pin"
+            else -> "Map center"
+        }
+        val lat = origin.getDoubleExtra("terrainLat",38.699)
+        val lon = origin.getDoubleExtra("terrainLon",-79.532)
+        val assets = context.applicationContext.assets
+        Thread {
+            val payload = runCatching {
+                TerrainPatch.read(lat,lon) { assets.open("relief.bin") }
+                    ?.joinToString(",", "[", "]")
+            }.getOrNull() ?: "null"
+            post {
+                if (!host.isDestroyed)
+                    evaluateJavascript("window.terrain && window.terrain($payload,'$label')",null)
+            }
+        }.start()
+    }
     init{
         setBackgroundColor(0xff0b1012.toInt())
         settings.apply{
@@ -22,6 +49,7 @@ class Hud(ctx:Activity):WebView(ctx){
             override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest)=true
             override fun onPageFinished(view:WebView,url:String){
                 ready=true
+                idleSent=false
                 lastCount=-1
                 tick()
             }
@@ -30,6 +58,9 @@ class Hud(ctx:Activity):WebView(ctx){
     }
     fun tick(){
         if(!ready || !isShown)return
+        loadTerrain()
+        if (!Session.active && idleSent) return
+        idleSent = !Session.active
         val v=JSONObject().put("active",Session.active)
         if(Session.active){
             val now=SystemClock.elapsedRealtimeNanos()
@@ -46,7 +77,7 @@ class Hud(ctx:Activity):WebView(ctx){
             v.put("fresh",fresh).put("fixes",p.size).put("mount",Session.tilt.mounted)
                 .put("elapsed",(SystemClock.elapsedRealtime()-Session.since)/1000)
                 .put("distance",info.adjusted).put("moving",info.moving/1000).put("health",health)
-            if(fresh && f!=null){
+            if(fresh){
                 f.speed?.let{v.put("speed",it.toDouble())}
                 v.put("accuracy",f.accuracy.toDouble())
                 direction(p,Session.course,true)?.let{v.put("course",it)}

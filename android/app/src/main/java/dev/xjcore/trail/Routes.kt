@@ -90,3 +90,16 @@ class Guide(val path:List<Mark>){
         return Cue("On trace",aheadAt(24.0),bend)
     }
 }
+
+// Approximate straight-line distances. A GPS uncertainty circle has no useful bearing inside it.
+fun Mark.directLabel(destination: Mark, accuracy: Float? = null): String {
+    val meters = distance(destination)
+    if (accuracy != null && meters <= accuracy) return "Within GPS accuracy"
+    if (meters < 3) return "At reference point"
+    val compass = listOf("N","NE","E","SE","S","SW","W","NW")
+    val direction = compass[(heading(destination)/45).roundToInt() % 8]
+    val range = if (meters < 160.9344) {
+        "${(meters * 3.28084 / 10).roundToInt()*10} ft"
+    } else String.format(java.util.Locale.US, "%.1f mi", meters/1609.344)
+    return "$range $direction · direct"
+}

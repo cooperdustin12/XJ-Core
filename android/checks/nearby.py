@@ -1,21 +1,21 @@
-"""Check the bundled directory against simulated locations without user data."""
+"""Read-only check of the app's actual nearby query at three synthetic origins."""
 from pathlib import Path
-import sqlite3, math, re
+import re,sqlite3,math
 root=Path(__file__).resolve().parents[1]/'app/src/main'
-db=sqlite3.connect((root/'assets/wv/search.db').as_uri()+'?mode=ro',uri=True)
 src=(root/'java/dev/xjcore/trail/Directory.kt').read_text()
-groups={k:re.findall(r'"([^"]+)"',s) for k,s in re.findall(r'"(\w+)"->listOf\(([^)]+)\)',src)}
-for category in ['Fuel','Hospital','Pharmacy','Food','Camping','Charging','Police','Shelter','Fire Station','Drinking Water']:
-    kinds=groups.get(category,[category])
-    rows=db.execute('SELECT title,address,locality,y,x FROM directory WHERE kind IN ('+','.join('?'*len(kinds))+')',kinds).fetchall()
-    assert len(rows)>=10
-    winners=set()
-    for lat,lon in [(38.35,-81.63),(39.63,-79.95),(37.78,-81.19)]:
-        def distance(row):
-            return math.hypot(row[3]/1e6-lat,(row[4]/1e6-lon)*math.cos(math.radians(lat)))*111195
-        best=sorted(rows,key=distance)[:10]
-        assert all(distance(r)<=distance(s) for r,s in zip(best,best[1:]))
-        winners.add(best[0])
-        assert distance(best[0])<100000
-    assert len(winners)==3
-    print(category,len(rows),'distinct nearest results for all three origins')
+db=sqlite3.connect((root/'assets/wv/search.db').as_uri()+'?mode=ro',uri=True)
+sql=src.split('fun nearby(')[1].split('val sql="""')[1].split('"""')[0].replace('$clause','')
+categories=re.findall('"([^"]+)"',src.split('val categories=listOf(')[1].split(')')[0])
+assert set(categories)=={v for v, in db.execute("select distinct category from browse")}
+for category in categories:
+ winners=set()
+ for lat,lon in [(38.35,-81.63),(39.63,-79.95),(37.78,-81.19)]:
+  y,x=int(lat*1e6),int(lon*1e6)
+  factor=math.cos(math.radians(lat))**2
+  rows=db.execute(sql,(category,y,y,x,x,factor)).fetchall()
+  assert len(rows)>=10,category
+  distances=[math.sqrt((r[3]-y)**2+(r[4]-x)**2*factor)*.111195 for r in rows]
+  assert distances==sorted(distances) and distances[0]<100000,(category,distances[0])
+  winners.add(rows[0][3:5])
+ assert len(winners)==3,category
+ print('PASS',category)

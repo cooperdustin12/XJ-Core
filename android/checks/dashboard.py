@@ -12,7 +12,7 @@ assert 'tab("HUD"){navigate(true)}' in main and 'tab("Diag"){navigate(false)}' i
 if len(sys.argv)>1:
     with zipfile.ZipFile(sys.argv[1]) as apk:
         assert apk.read("assets/hud.html")== (root/"assets/hud.html").read_bytes()
-        dex=apk.read("classes.dex")
+        dex=b"\0".join(apk.read(n) for n in apk.namelist() if n.startswith("classes") and n.endswith(".dex"))
         for name in (b'Dashboard, open full HUD',b'Diagnostics',b'Home',b'MainActivity',b'hud.html'):
             assert name in dex,name
 print("PASS dashboard entry and diagnostics source checks", "and package contents" if len(sys.argv)>1 else "")

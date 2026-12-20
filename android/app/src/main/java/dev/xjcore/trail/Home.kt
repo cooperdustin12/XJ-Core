@@ -157,7 +157,7 @@ class Home:Activity(),LocationListener{
         group("DRIVE & RECORD")
         item("Dashboard","3D terrain, GPS and customizable gauges"){open(MainActivity::class.java)}
         item("Live telemetry","Record a trail and watch the sensors"){show("Live")}
-        item("Instruments","Satellites, motion and device report"){open(Instruments::class.java)}
+        item("Instruments","Compass, satellites, motion and device report"){open(Instruments::class.java)}
         item("Diagnostics","Calibration, trip history and exports"){
             startActivity(Intent(this,MainActivity::class.java).putExtra("diag",true))
         }

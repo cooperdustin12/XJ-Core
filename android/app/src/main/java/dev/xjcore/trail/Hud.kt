@@ -70,6 +70,7 @@ class Hud(ctx:Activity):WebView(ctx){
         webViewClient=object:WebViewClient(){
             override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest)=true
             override fun onPageStarted(view:WebView,url:String,icon:android.graphics.Bitmap?){
+                lastHeading=""
                 ready=false
             }
             override fun onPageFinished(view:WebView,url:String){
@@ -81,6 +82,15 @@ class Hud(ctx:Activity):WebView(ctx){
             }
         }
         loadDataWithBaseURL("https://hud.invalid/",ctx.assets.open("hud.html").bufferedReader().use{it.readText()},"text/html","UTF-8",null)
+    }
+    private var lastHeading=""
+    fun compass(h:Heading){
+        if(!ready || !isShown)return
+        val label=h.degrees?.let{CompassMath.label(it)+" MAG · "+if(h.axis=="Screen top")"TOP" else "REAR"}
+            ?:"COMPASS —"
+        if(label==lastHeading)return
+        lastHeading=label
+        evaluateJavascript("window.phoneHeading && window.phoneHeading("+JSONObject.quote(label)+")",null)
     }
     fun tick(){
         if(!ready || !isShown)return

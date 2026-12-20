@@ -2,7 +2,17 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
-## Android development candidate · Atlas 0.13.0 (52) · [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
+## Android development candidate · Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
+
+Signed Local debug APK XJ-Drive-Local-0.13.1-53.apk in Downloads. SHA-256 `f62bbc665743338a6b35a9bcd86d66df6ac6ec00e9462f9e769d8f374d876baf`.
+
+Mapped address matching preserves word order and distinct nearby points. Only the final alphabetic word supports prefixes of three or more letters. The inherited business directory remains separate. Drive reads a complete 821-record index independent of map position and suppresses multiple approach matches. Generate it with python3 tools/lane_index.py before building. The APK audit reconstructs the rows from pinned tiles. Satellite images decode on demand with a separate 4 MiB cache per map plus active viewport references. Map status identifies imagery date, edges and missing coverage.
+
+OpenJDK 17, Gradle 8.11.1, SDK 35, single worker, local samples and trip fixtures. Initial builds failed Kotlin's mutable bitmap check. Captured the bitmap locally and ran ./gradlew :app:clean :app:assembleDebug :app:testDebugUnitTest. Assembly succeeded with 68 Kotlin warnings. One test wrongly expected a two-letter prefix. Tested both sides of the cutoff and reran assembly and all tests. All 75 Android tests passed, including address selection to map, regional fixtures and cross-tile ambiguity. python3 -B checks/lane_index_test.py passed the original and five invalid fixtures. Verified Local signer, alignment, ZIP integrity, all 3,163 asset digests and pinned baseline checks.
+
+Validate on a physical phone alongside Preview. Compare signs, nearby business and road positions, address pins and lane approaches against independent references. Exercise stale GPS, off-route recovery, layer toggles and repeated HUD rotation. Measure heap, frame times, heat and screen-off battery. Keep vehicle hardware disconnected until bench review.
+
+## Prior Android candidate · Atlas 0.13.0 (52) · [PR #13](https://github.com/cooperdustin12/XJ-Core/pull/13) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/26d8d1551c72b20827691f73c93dad313bc0df76/android/ATLAS.md)
 
 Local debug APK XJ-Drive-Local-0.13.0-52.apk (264 MiB) in Downloads. SHA-256 `5c1bd8551950731b0c1cfed9ae29e0e62ff97bd355119c88786805b2f5e42184`.
 

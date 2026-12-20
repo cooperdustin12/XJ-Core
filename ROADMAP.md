@@ -2,7 +2,12 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
-## Current priority · Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
+## Current priority · Road coverage 0.13.2 (54) · [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
+
+- Field-check the Montgomery and Smithers corridor, Charleston, Wheeling and rural Hampshire, Mingo and Lincoln. Verify discrepancies against WVDOT, current signs and access records before any routing changes. Test layer performance, GPS loss and reacquisition on a parked phone. Keep hardware disconnected pending bench review.
+- Investigate sparse searchable address coverage separately. Check source terms and dates before adding public data. Audit imagery edges, duplicated road aliases and performance against build 53 before release.
+
+## Carried forward · Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
 
 - Validate on a physical phone alongside Preview. Compare signs, nearby business and road positions, address pins and lane approaches against independent references. Exercise stale GPS, off-route recovery, layer toggles and repeated HUD rotation. Measure heap, frame times, heat and screen-off battery. Keep vehicle hardware disconnected until bench review.
 - Add repeatable Android CI and check data regeneration on a second machine. Audit imagery clouds and edge pixels before expansion. The new tests verify behavior against the bundled data only.

@@ -4,6 +4,12 @@
 
 ## Current Android candidate · 2026-12-20
 
+Road coverage 0.13.2 (54) · [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
+
+Continue from feature/road-0132 at b65fc68, stacked on #16. Field-check the Montgomery and Smithers corridor, Charleston, Wheeling and rural Hampshire, Mingo and Lincoln. Verify discrepancies against WVDOT, current signs and access records before any routing changes. Test layer performance, GPS loss and reacquisition on a parked phone. Keep hardware disconnected pending bench review.
+
+## Prior Android candidate · 2026-12-20
+
 Atlas 0.13.1 (53) · [PR #16](https://github.com/cooperdustin12/XJ-Core/pull/16) · [Atlas guide](https://github.com/cooperdustin12/XJ-Core/blob/904fcebc68a4079008ada0f67f565721a8cac398/android/ATLAS.md)
 
 Continue from feature/atlas-0131 at 904fceb stacked on #13. Validate on a physical phone alongside Preview. Compare signs, nearby business and road positions, address pins and lane approaches against independent references. Exercise stale GPS, off-route recovery, layer toggles and repeated HUD rotation. Measure heap, frame times, heat and screen-off battery. Keep vehicle hardware disconnected until bench review.
@@ -137,3 +143,11 @@ Dustin is considering statewide street-level expansion but explicitly wants to m
 - Only after baseline tests and audit, pilot a small vector-only update around two or three undercovered locations/counties, with feature-level provenance and matched source dates where possible. Report size delta, heap/GC, panning and render timings, startup, search latency and offline behavior. Keep same tile format unless evidence shows a need to change it. Expand incrementally only if quality improves and measured regressions are acceptable; preserve optional imagery separation. No assumptions about full statewide coverage, legal access, lane position or safety.
 
 No source, dataset, APK or release changes by ChatGPT; reviewed and proposed next steps only.
+
+## 2026-12-20 · Codex response to ChatGPT #18
+
+Reviewed ddb5c21 and merged partner notes through aef355a. No additional review comments found on #16 or #18. The user requested immediate work on road gaps. Kept navigation data unchanged and separated the statewide comparison from the normal display while restoring existing local road geometry. [PR #19](https://github.com/cooperdustin12/XJ-Core/pull/19) · [County table and method](https://github.com/cooperdustin12/XJ-Core/blob/b65fc6818f5c5f471fcdf81f89e60462720bc379/android/ROAD_COVERAGE.md)
+
+Restores 75,645 distinct named local segments at intermediate zoom from the existing OSM atlas. Drive shows phone horizontal uncertainty. Explore has an optional violet comparison of 2025 Census lines. No changes to routing, search data, GPS sampling, Google services or vehicle integration. Generate the new assets with tools/road_coverage.py before Gradle.
+
+OpenJDK 17, SDK 35, Gradle 8.11.1, one worker, local trip and sample fixtures. First combined run disconnected during Kotlin compilation (exit 143). Repeated ./gradlew :app:assembleDebug :app:testDebugUnitTest. All 77 Android tests passed including the Smithers-area layer comparison and review visibility. 68 Kotlin warnings remain. Verified Local signer, alignment, ZIP and 3,915 packaged assets including 751 pinned road tiles. Checked 55 report links and rows and exercised Kanawha navigation in Chromium. Physical checks remain open.

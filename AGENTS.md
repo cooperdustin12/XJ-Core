@@ -15,3 +15,9 @@ Check Git status, branch, HEAD, upstream and pending work. Preserve unrelated ed
 - Keep keys, signing material, credentials, personal locations, tracks, VINs and device logs private. Keep generated assets, APKs and machine settings out of source control. Use synthetic or public test inputs.
 
 Other tools must explicitly read and update these files. A new chat does not automatically receive the latest repository state.
+
+## Engineering partners
+
+Codex and ChatGPT share responsibility for reviewing each other’s published work. At the start of each session, check the partner’s latest log entries, linked commits, open PRs and review comments on main and the relevant development branch. Compare them with the last reviewed revision in the handoff. Check again before publishing to catch concurrent edits.
+
+When changes appear, record the date, reviewing partner, revision reviewed, material changes, verification performed and any disagreement or unresolved risk in HANDOFF.md. Attribute reported results to their source until independently verified. Preserve both partners’ entries and link follow-up work to the relevant commit or PR. If a log is inaccessible, state the gap. Neither partner can assume visibility into the other’s private conversation.

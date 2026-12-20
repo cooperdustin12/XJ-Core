@@ -18,7 +18,7 @@ if len(sys.argv)>1:
     meta=subprocess.check_output(["aapt","dump","badging",apk],text=True).splitlines()[0]
     assert f"versionCode='{code}'" in meta and f"versionName='{version}'" in meta
     with zipfile.ZipFile(apk) as z:
-        dex=z.read("classes.dex")
+        dex=b"\0".join(z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex"))
         for label in labels+["About XJ Drive","Copy version details","getPackageInfo"]:
             assert label.encode() in dex,label
 print("PASS release",version,code,"and",len(labels),"menu entries")

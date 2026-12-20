@@ -47,7 +47,7 @@ public class RecordingTest {
  @Test public void reviewShowsBrokenLine() throws Exception {
     var app=RuntimeEnvironment.getApplication();
     var f=new java.io.File(app.getFilesDir(),"ride-999999.csv");
-    java.nio.file.Files.writeString(f.toPath(),"100000,38,-81,5,0\n102000,38,-81,5,0\n132000,38.01,-81,5,1\n");
+    java.nio.file.Files.write(f.toPath(),"100000,38,-81,5,0\n102000,38,-81,5,0\n132000,38.01,-81,5,1\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     var helper=new PinButtonsTest();
     helper.setup();
     helper.tap("Trails");helper.tap("Review recording");

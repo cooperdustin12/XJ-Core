@@ -95,7 +95,15 @@ class Home:Activity(),LocationListener{
         }
         sheet.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(6)})
     }
-    private fun open(cls:Class<*>)=startActivity(Intent(this,cls))
+    private fun open(cls:Class<*>) {
+        val target=Intent(this,cls)
+        if(cls==MainActivity::class.java){
+            val pt=selected?.p?:viewport.center
+            target.putExtra("terrainLat",pt.lat).putExtra("terrainLon",pt.lon)
+                .putExtra("terrainPin",selected!=null)
+        }
+        startActivity(target)
+    }
     @Suppress("DEPRECATION")
     private val release by lazy {
         val info=packageManager.getPackageInfo(packageName,0)
@@ -147,7 +155,7 @@ class Home:Activity(),LocationListener{
             list.addView(View(this).apply{setBackgroundColor(slate)},LinearLayout.LayoutParams(-1,dp(1)).apply{marginStart=dp(48)})
         }
         group("DRIVE & RECORD")
-        item("Dashboard","Live gauges and customizable tiles"){open(MainActivity::class.java)}
+        item("Dashboard","3D terrain, GPS and customizable gauges"){open(MainActivity::class.java)}
         item("Live telemetry","Record a trail and watch the sensors"){show("Live")}
         item("Instruments","Satellites, motion and device report"){open(Instruments::class.java)}
         item("Diagnostics","Calibration, trip history and exports"){
@@ -587,12 +595,13 @@ class Home:Activity(),LocationListener{
             sheet.addView(label("Keep typing for places and streets",14,soft))
             map.invalidate();return
         }
-        val gpsPoint=live()?.p
+        val snapshot=live()
+        val gpsPoint=snapshot?.p
         val ref=anchor?:gpsPoint?:viewport.center
         val fromGps=anchor==null&&gpsPoint!=null
         awaitingSearchFix=anchor==null&&gpsPoint==null
         val originLabel=when{
-            fromGps->"GPS snapshot"
+            fromGps->"GPS snapshot · ${snapshot?.radius()}"
             anchor!=null->"selected map point"
             else->"map center (GPS unavailable)"
         }
@@ -617,7 +626,7 @@ class Home:Activity(),LocationListener{
                 if(id!=ticket||isDestroyed)return@runOnUiThread
                 val items=res.getOrDefault(emptyList())
                 caption.text=if(res.isFailure)"Offline index unavailable" else "${items.size} results • direct from ${originLabel} · ${ref.coords()}"
-                results(items,ref,category.isNotEmpty())
+                results(items,ref,category.isNotEmpty(),if(fromGps)snapshot?.accuracy else null)
             }
         }
     }
@@ -631,7 +640,7 @@ class Home:Activity(),LocationListener{
     private fun near(s:String,ref:Mark?){
         show("Explore");filter=s;anchor=ref;render()
     }
-    private fun results(items:List<Place>,ref:Mark,fit:Boolean){
+    private fun results(items:List<Place>,ref:Mark,fit:Boolean,accuracy:Float?=null){
         map.pins=items.take(100)
         if(fit&&items.isNotEmpty()){
             follow=false;manual=true;map.fit(items.map{it.p}+ref);updateStatus()
@@ -641,8 +650,8 @@ class Home:Activity(),LocationListener{
         fun appendPage(offset:Int){
         items.drop(offset).take(12).forEachIndexed{index,p->
             val i=offset+index
-            val mi=String.format(Locale.US,"%.1f mi direct",ref.distance(p.p)/1609.344)
-            card("${i+1}   "+p.name,listOf(p.detail,mi).filter{it.isNotBlank()}.joinToString("  ·  ")){focus(p)}
+            val mi=ref.directLabel(p.p,accuracy)
+            card("${i+1}   "+p.name,listOf(mi,p.detail).filter{it.isNotBlank()}.joinToString("  ·  ")){focus(p)}
         }
         if(items.size>offset+12){
             val more=action("Show more results"){}

@@ -150,6 +150,28 @@ public class PinButtonsTest {
         tap("Save engine-off baseline");
         assertFalse(vehicle.getSharedPreferences("vibration",0).contains("base1"));
     }
+    @Test public void dashboardUsesMapCenter(){
+        var map=child(root,FieldMap.class);
+        map.getView().setCenter(new Mark(38.5,-80.5,false));
+        tap("Dashboard");
+        Intent intent=next();
+        assertEquals(MainActivity.class.getName(),intent.getComponent().getClassName());
+        assertFalse(intent.getBooleanExtra("terrainPin",true));
+        assertEquals(38.5,intent.getDoubleExtra("terrainLat",0),0);
+        assertEquals(-80.5,intent.getDoubleExtra("terrainLon",0),0);
+    }
+    @Test public void selectedPinSurvivesPan() throws Exception {
+        hold(home,"map");
+        var map=child(root,FieldMap.class);
+        Mark pin=map.getView().getCenter();
+        map.getView().setCenter(new Mark(39.0,-81.5,false));
+        map.getMoved().invoke();
+        tap("Dashboard");
+        Intent intent=next();
+        assertTrue(intent.getBooleanExtra("terrainPin",false));
+        assertEquals(pin.getLat(),intent.getDoubleExtra("terrainLat",0),0);
+        assertEquals(pin.getLon(),intent.getDoubleExtra("terrainLon",0),0);
+    }
     @Test public void dashboard(){
         MainActivity a=open(MainActivity.class);
         tap("Diag");tap("HUD");
@@ -246,7 +268,7 @@ public class PinButtonsTest {
         Assume.assumeNotNull(prefix);
         FieldSync f=FieldSync.INSTANCE;
         for(String k:new String[]{"00010","00060","00065","news","stock"}){
-            String raw=java.nio.file.Files.readString(java.nio.file.Path.of(prefix+k));
+            String raw=new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(prefix+k)), java.nio.charset.StandardCharsets.UTF_8);
             int count=k.equals("stock")?f.stock(raw).size():k.equals("news")?new org.json.JSONArray(f.news(raw)).length():f.readings(k,raw).size();
             System.out.println(k+" validated "+count);
             assertTrue(count>0);
@@ -318,7 +340,7 @@ public class PinButtonsTest {
         String file=System.getProperty("trip.fixture");
         Assume.assumeNotNull(file);
         TripPlan t=TripPlan.INSTANCE;
-        String raw=java.nio.file.Files.readString(java.nio.file.Path.of(file));
+        String raw=new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(file)), java.nio.charset.StandardCharsets.UTF_8);
         java.util.List<Place> points=java.util.Arrays.asList(
             new Place("Charleston","",new Mark(38.3498,-81.6326,false)),
             new Place("Parkersburg","",new Mark(39.2668,-81.5615,false)),

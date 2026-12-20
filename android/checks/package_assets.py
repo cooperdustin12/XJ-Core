@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys, zipfile, hashlib
 root = Path(__file__).resolve().parents[1]/'app/src/main/assets'
-required = {'hud.html','relief.bin','relief.webp','world.db','wv/search.db','wv/car.gz','hiking.gz','ridge.gz'}
+required = {'hud.html','relief.bin','relief.webp','world.db','wv/search.db','wv/streets/index.txt','wv/car.gz','hiking.gz','ridge.gz'}
 required.update('wv/'+part+str(i)+'.gz' for part in ('field','outdoors') for i in range(3))
 required.update(f'campfire/fire{i}.mp3' for i in range(10))
 inputs = {p.relative_to(root).as_posix():p for p in root.rglob('*') if p.is_file() and not p.name.startswith('.')}

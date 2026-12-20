@@ -519,10 +519,17 @@ public class PinButtonsTest {
         assertFalse(d.search(home,"restaurants in Charleston",origin).isEmpty());
         assertFalse(d.nearby(home,"Hospital",origin,true).isEmpty());
     }
+    @Test public void blockZoomKeepsCenter(){
+        var viewport=child(root,FieldMap.class).getView();
+        Mark before=viewport.getCenter();
+        tap("Zoom to street detail");
+        assertEquals(before,viewport.getCenter());
+        assertEquals(3.0,viewport.getZoom(),0);
+    }
     @Test public void layerSettings(){
         tap("Layers");
         android.widget.ListView list=((AlertDialog)dialog()).getListView();
-        assertEquals(6,list.getCount());
+        assertEquals(7,list.getCount());assertTrue(list.isItemChecked(6));
         assertTrue(list.isItemChecked(3));
         assertTrue(list.isItemChecked(4));assertTrue(list.isItemChecked(5));assertFalse(list.isItemChecked(1));
     }

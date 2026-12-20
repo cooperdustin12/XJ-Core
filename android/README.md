@@ -1,3 +1,5 @@
+> **Android 0.13.1** · Follow the [Atlas stabilization guide](ATLAS.md) including lane index generation.
+
 > **Android 0.13.0** · See [Atlas](ATLAS.md) for offline satellite coverage, address lookup, terrain, lanes and required inputs.
 
 > **Android 0.12.1** · See [offline streets](STREETS.md) for the required street assets, controls and checks.

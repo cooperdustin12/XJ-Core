@@ -671,6 +671,20 @@ public class PinButtonsTest {
             }
         }
     }
+    @Test public void adjacentMappedAddresses(){
+        var results=Directory.INSTANCE.search(home,"1 Amandaville Court Saint Albans",null);
+        var pins=results.stream().filter(p->p.getDetail().endsWith("Mapped address"))
+            .map(Place::getP).distinct().collect(java.util.stream.Collectors.toList());
+        assertEquals(2,pins.size());
+        assertTrue(pins.get(0).distance(pins.get(1))<30);
+    }
+    @Test public void addressSearchToMap() throws Exception{
+        child(root,EditText.class).setText("123 Capitol St Charleston");
+        awaitLabel(root,"1   123 Capitol Street");
+        tap("1   123 Capitol Street");
+        var pin=child(root,FieldMap.class).getView().getCenter();
+        assertTrue(pin.distance(new Mark(38.350057,-81.635650,false))<3);
+    }
     @Test public void smithersBrand(){
         Mark ref=new Mark(38.1764,-81.3043,false);
         Directory d=Directory.INSTANCE;

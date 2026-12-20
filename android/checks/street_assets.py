@@ -26,6 +26,11 @@ def decode(key,data,stats):
         stats[kind]+=1
     require(not f.read(),key)
 
+def verify_lane_index(z,atlas):
+    lanes=sorted(row for n in atlas if n.endswith('.gz') and '/d_' in n
+                     for row in gzip.decompress(z.read(n)).splitlines() if row.startswith(b'L\t'))
+    require(len(lanes)==821 and z.read('assets/wv/lanes.tsv')==b'\n'.join(lanes)+b'\n','Independent lane index')
+
 def main(apk,preview):
     require(file_sha(preview)=='196996f00728605a76a95bb37dd6737f9ea90be0d08a035cb39734812f82e153','Unexpected Preview input')
     prefix='assets/wv/streets/'
@@ -44,6 +49,8 @@ def main(apk,preview):
         for n in atlas:
             snapshot.update(n[len(extra):].encode()+b'\0'+hashlib.sha256(z.read(n)).digest())
         require(len(atlas)==861 and snapshot.hexdigest()=='0c5b29a9398f056606befe28625f3ac1df075f487cff32bf477e961e6d760a8e','Atlas snapshot')
+        verify_lane_index(z,atlas)
+        expected.add('assets/wv/lanes.tsv')
         expected.update(atlas)
         require(expected=={n for n in z.namelist() if n.startswith('assets/')},'Unexpected asset set')
         stats=collections.Counter()

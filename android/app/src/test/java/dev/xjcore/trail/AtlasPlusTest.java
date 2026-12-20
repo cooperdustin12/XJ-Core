@@ -27,6 +27,38 @@ public class AtlasPlusTest {
         tile.getLanes().add(new Shape(37,"E  ← | ↑",point));
         assertNull(AtlasPlusKt.approachLanes(List.of(tile),west,target));
     }
+    @Test public void orderedFields(){
+        var book=AddressBook.INSTANCE;
+        for(String q:List.of("Fayette Pike West Montgomery WV 25136","Fayette Pike West 25136","Fayette Pik"))
+            assertTrue(q,book.matches(q,"Fayette Pike West","Montgomery","25136"));
+        for(String q:List.of("Fayette Pi","West Fayette Pike","Fayette Montgomery","Fayette Pike East","Fayette Pike West 2513","Fayette Pike West #2","Fayette Pike West Unit 4"))
+            assertFalse(q,book.matches(q,"Fayette Pike West","Montgomery","25136"));
+        assertFalse(book.matches("Main St York","Main Street","New York",""));
+        assertFalse(book.matches("Main St York","Main Street","",""));
+    }
+    @Test public void regionalAddresses(){
+        var book=AddressBook.INSTANCE;
+        assertTrue(book.find(assets,"156 Virginia Ave Smithers",null).stream().anyMatch(p->
+            p.getP().distance(new Mark(38.176418,-81.304382,false))<2));
+        assertTrue(book.find(assets,"1320 Fayette Pike West Montgomery 25136",null).stream().anyMatch(p->
+            p.getP().distance(new Mark(38.179906,-81.337150,false))<2));
+        assertTrue(book.find(assets,"1 North Front St Wheeling",null).stream().anyMatch(p->
+            p.getP().distance(new Mark(40.071128,-80.731195,false))<2));
+        assertTrue(book.find(assets,"1320 Fayette Pike East Montgomery",null).isEmpty());
+    }
+    @Test public void independentLaneCoverage(){
+        var all=AtlasPlusKt.laneIndex(assets);
+        assertEquals(821,all.getLanes().size());
+        var a=new AtlasPlus(383,-817,null);
+        var b=new AtlasPlus(383,-816,null);
+        a.getLanes().add(new Shape(37,"E  ↑ | →",new int[]{38350000,-81600001}));
+        b.getLanes().add(new Shape(37,"E  ↑ | →",new int[]{38350000,-81599999}));
+        var start=new Mark(38.35,-81.601,false);
+        var end=new Mark(38.35,-81.6,false);
+        assertNull(AtlasPlusKt.approachLanes(List.of(a,b),start,end));
+        assertNull(AtlasPlusKt.approachLanes(List.of(),start,end));
+        assertNotNull(AtlasPlusKt.approachLanes(List.of(a),start,end));
+    }
     @Test public void address() {
         var found=AddressBook.INSTANCE.find(assets,"123 Capitol St Charleston",null);
         assertTrue(found.stream().anyMatch(p->p.getP().distance(new Mark(38.350057,-81.635650,false))<2));
@@ -43,7 +75,11 @@ public class AtlasPlusTest {
     public void layeredAtlas() throws Exception {
         String key="d_383_-817";
         var files=new HashSet<>(Arrays.asList(assets.list("wv/atlas")));
-        var detail=AtlasPlus.Companion.read(assets,key,files);
+        var detail=AtlasPlus.Companion.read(assets,key,files,null);
+        assertNull(detail.getImage());
+        try(var input=assets.open("wv/atlas/"+key+".jpg")){
+            detail.setImage(BitmapFactory.decodeStream(input));
+        }
         assertEquals(510,detail.getImage().getWidth());
         assertFalse(detail.getTracks().isEmpty());
         assertFalse(detail.getLanes().isEmpty());

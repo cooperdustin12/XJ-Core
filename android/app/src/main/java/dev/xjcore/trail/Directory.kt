@@ -166,7 +166,10 @@ object Directory{
         val addresses=try{AddressBook.find(ctx.assets,normalized,origin)}catch(_:java.io.IOException){emptyList()}
         for(p in exact+priority+matched+addresses+top+matches.take(60)+field+matches){
             if(result.size==100)break
-            if(result.none{equivalent(it,p)&&it.p.distance(p.p)<30})result.add(p)
+            if(result.none{existing->
+                if(p.detail.endsWith("Mapped address") || existing.detail.endsWith("Mapped address"))existing==p
+                else equivalent(existing,p)&&existing.p.distance(p.p)<30
+            })result.add(p)
         }
         return result
     }

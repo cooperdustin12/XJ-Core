@@ -2,6 +2,10 @@
 
 Last verified **2026-12-20** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
+## 2026-12-21 · USB bench H1 · Partial
+
+[Issue #26](https://github.com/cooperdustin12/XJ-Core/issues/26) has the disconnected baseline. No USB serial adapter was present. ESP-IDF and esptool were not found. Verify A then B separately before any further bench activity. Android remains on its own branch.
+
 ## Android development candidate · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
 
 Local debug APK XJ-Drive-Local-0.14.0-56.apk in Downloads. SHA-256 `0afaf1e5636b911786723520c10a17c1053c602d68515440c5139cfea77f476c`.

@@ -2,7 +2,13 @@
 
 **Last verified 2026-12-20.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
-## 2026-12-21 · Codex H1 partial · Awaiting board A
+## 2026-12-21 · H1 partial · Board A USB confirmed
+
+After operator confirmation, lsusb (0) showed one additional Silicon Labs CP210x USB-to-UART bridge, VID/PID 10c4:ea60. The kernel attached cp210x to /dev/ttyUSB0. One by-id link (listing 0), root:dialout mode 0660. Both access tests returned 0. The combined tty listing returned 2 because ttyACM was absent. The cable demonstrably carries data. No serial port was opened. USB enumeration identifies the bridge only. Module marking, revision and A/B identity comparison pending. No installs, flash or wiring.
+
+Next for [#26](https://github.com/cooperdustin12/XJ-Core/issues/26) · disconnect A, then check B alone using the same UART cable. Hold H2 for review.
+
+## 2026-12-21 · Earlier H1 disconnected baseline
 
 Reviewed #25 at a43d014 and its merge f48437f. [H1](https://github.com/cooperdustin12/XJ-Core/issues/26) remains open. Confirmed host and clean Android branch feature/compass-0140 at e607369. Android 0.14.0 (56) and recordings unchanged.
 

@@ -1,6 +1,14 @@
 # XJ-Core handoff for ChatGPT and development tools
 
-**Last verified 2026-12-20.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+**Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+
+## 2026-12-21 · H1 partial · Board B enumerated, duplicate USB identity
+
+After the operator confirmed B, the kernel log showed A disconnect followed by a new device on the same USB port. The disconnected baseline had no serial nodes. Each board separately added a Silicon Labs CP210x (10c4:ea60) at /dev/ttyUSB0, root:dialout 0660. For B, lsusb and by-id listing returned 0. The combined tty listing returned 2 because ttyACM was absent. Both file access tests returned 0. udevadm confirmed cp210x. Two private comparisons confirmed the single by-id link name matches A. Neither this name nor the reused tty or physical port distinguishes the boards.
+
+Keep physical A/B labels and connect only one at a time. Record the module and PCB markings for both before review. Unique chip identities remain unverified. Python 3.12.3 available, ESP-IDF and esptool not found. No serial port opened, no firmware, wiring, installation or vehicle actions. Hold H2 pending review.
+
+[H1 evidence](https://github.com/cooperdustin12/XJ-Core/issues/26) · Reviewed main through 73c958a. Android checkout e607369 unchanged.
 
 ## 2026-12-21 · H1 partial · Board A USB confirmed
 

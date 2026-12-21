@@ -68,3 +68,7 @@ Instruments opens on Compass. Motion previously rejected upright phones and lack
 ## 2026-12-21 · H1 board A enumeration
 
 [H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Board A added one CP210x UART bridge. The cable carries data and the account has read/write permission. Verify B alone next and compare the by-id identities locally. Module markings and revisions remain unverified. ESP-IDF and esptool were not found.
+
+## 2026-12-21 · H1 Board B USB comparison
+
+[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Both USB bridges enumerated separately with read/write permission. The by-id names match. Keep A and B physically labeled and connect only one at a time. Confirm printed module and PCB markings before review. No unique chip identity established. ESP-IDF and esptool were not found.

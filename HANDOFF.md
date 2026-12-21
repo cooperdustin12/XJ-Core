@@ -2,6 +2,10 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · H1 paired visual inspection
+
+Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible. Both have dual USB connectors and empty header holes. Keep the labels because the USB bridge names match. H1 remains partial pending separately authorized chip identification, one board at a time. No serial ports opened or images published.
+
 ## 2026-12-21 · H1 visual check · Board A
 
 The operator confirmed both front photos show Board A. Its shield reads ESP32-S3-WROOM-1. Board B’s front and both PCB backs remain to be checked with power disconnected. N8R8 and PCB revisions remain unverified. The [Espressif module table](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) lists multiple memory configurations. ChatGPT reviewed the USB results in #26. Keep physical labels and recheck enumeration one board at a time. No images or device identifiers published. No serial access, firmware or Android changes.

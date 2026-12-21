@@ -2,6 +2,14 @@
 
 **Last verified 2026-12-20.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Codex H1 partial · Awaiting board A
+
+Reviewed #25 at a43d014 and its merge f48437f. [H1](https://github.com/cooperdustin12/XJ-Core/issues/26) remains open. Confirmed host and clean Android branch feature/compass-0140 at e607369. Android 0.14.0 (56) and recordings unchanged.
+
+With the operator confirming all bench devices disconnected, hostname, git status -sb, id -nG, lsusb and python3 --version succeeded. Six baseline USB entries, no bench adapter. The by-id and ttyUSB/ttyACM listings returned 2 (absent). Repeat enumeration unchanged. Account includes dialout, but actual device access remains unverified. Python 3.12.3. command -v returned 1 for idf.py, esptool and esptool.py. No matching files found in the home directory, /opt, /usr/local, /usr/share or /usr/lib. No active Python esptool module or IDF environment variables. dpkg-query returned 1 for the queried packages.
+
+A and B both pending. No verified port, module marking, board revision or unique USB identity. Next connect only A via the USB-to-UART connector and confirm its markings. Compare enumeration and permissions, then disconnect A and repeat with B alone. No serial ports opened, builds, installs, flashing, peripheral wiring or vehicle work. H2 waits for review.
+
 ## Current Android candidate · 2026-12-20
 
 Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)

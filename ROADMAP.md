@@ -2,6 +2,10 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
+## 2026-12-21 · USB bench H1 · Partial
+
+[Issue #26](https://github.com/cooperdustin12/XJ-Core/issues/26) has the disconnected baseline. No USB serial adapter was present. ESP-IDF and esptool were not found. Verify A then B separately before any further bench activity. Android remains on its own branch.
+
 ## Current priority · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
 
 Check outdoor cardinal references, rotation, mount interference, true north fallback, permission changes, lock alignment and battery impact on the physical phone. No independent heading calibration or vehicle connection. Keep hardware disconnected pending bench checks.

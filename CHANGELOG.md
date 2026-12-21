@@ -64,3 +64,7 @@ Instruments opens on Compass. Motion previously rejected upright phones and lack
 ## 2026-12-21 · USB bench H1 · Partial
 
 [Issue #26](https://github.com/cooperdustin12/XJ-Core/issues/26) has the disconnected baseline. No USB serial adapter was present. ESP-IDF and esptool were not found. Verify A then B separately before any further bench activity. Android remains on its own branch.
+
+## 2026-12-21 · H1 board A enumeration
+
+[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Board A added one CP210x UART bridge. The cable carries data and the account has read/write permission. Verify B alone next and compare the by-id identities locally. Module markings and revisions remain unverified. ESP-IDF and esptool were not found.

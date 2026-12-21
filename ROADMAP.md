@@ -4,7 +4,7 @@ Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update the
 
 ## 2026-12-21 · USB bench H1 · Partial
 
-[Issue #26](https://github.com/cooperdustin12/XJ-Core/issues/26) has the disconnected baseline. No USB serial adapter was present. ESP-IDF and esptool were not found. Verify A then B separately before any further bench activity. Android remains on its own branch.
+[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Board A added one CP210x UART bridge. The cable carries data and the account has read/write permission. Verify B alone next and compare the by-id identities locally. Module markings and revisions remain unverified. ESP-IDF and esptool were not found.
 
 ## Current priority · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
 

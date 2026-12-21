@@ -4,7 +4,7 @@ Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update the
 
 ## 2026-12-21 · USB bench H1 · Partial
 
-[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Both USB bridges enumerated separately with read/write permission. The by-id names match. Keep A and B physically labeled and connect only one at a time. Confirm printed module and PCB markings before review. No unique chip identity established. ESP-IDF and esptool were not found.
+[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Both USB bridges enumerated separately with read/write permission. The by-id names match. Keep A and B physically labeled and connect only one at a time. The operator confirmed both front photos show Board A. Its shield reads ESP32-S3-WROOM-1. Board B’s front and both PCB backs remain to be checked with power disconnected. N8R8 and PCB revisions remain unverified. No unique chip identity established. ESP-IDF and esptool were not found.
 
 ## Current priority · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
 

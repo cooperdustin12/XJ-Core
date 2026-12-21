@@ -2,6 +2,10 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · H1 visual check · Board A
+
+The operator confirmed both front photos show Board A. Its shield reads ESP32-S3-WROOM-1. Board B’s front and both PCB backs remain to be checked with power disconnected. N8R8 and PCB revisions remain unverified. The [Espressif module table](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) lists multiple memory configurations. ChatGPT reviewed the USB results in #26. Keep physical labels and recheck enumeration one board at a time. No images or device identifiers published. No serial access, firmware or Android changes.
+
 ## 2026-12-21 · H1 partial · Board B enumerated, duplicate USB identity
 
 After the operator confirmed B, the kernel log showed A disconnect followed by a new device on the same USB port. The disconnected baseline had no serial nodes. Each board separately added a Silicon Labs CP210x (10c4:ea60) at /dev/ttyUSB0, root:dialout 0660. For B, lsusb and by-id listing returned 0. The combined tty listing returned 2 because ttyACM was absent. Both file access tests returned 0. udevadm confirmed cp210x. Two private comparisons confirmed the single by-id link name matches A. Neither this name nor the reused tty or physical port distinguishes the boards.

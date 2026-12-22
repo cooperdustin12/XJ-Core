@@ -2,6 +2,14 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Board A heartbeat trial
+
+**Hardware hold.** The button-free reconnect produced repeated host USB over-current warnings and no usable console. Keep both boards disconnected. Inspect the cable, connectors, board and host port before any further power or test. Cause unknown. Startup and PSRAM remain unverified.
+
+With explicit operator consent for A only, the reviewed H1.5-heartbeat bootloader, single factory partition map and app replaced the original bootloader, two-slot map and part of the first slot. All three files matched direct readback. Both original backups remain private. B untouched.
+
+esptool 5.7.0 over native USB. Verified package digest, backup hashes, device identity, security settings and affected original sectors. Used run_stub, write_flash, verify_flash and read_flash with the reviewed offsets, DIO 80 MHz and 8 MB. Verified 20976 bytes at 0x0, 3072 at 0x8000 and 168128 at 0x10000. No whole-chip erase. The initial post-write monitor was silent. The first physical restart included BOOT and cannot count as a normal startup. Another USB reset produced no heartbeat. Stop all physical trials pending electrical inspection. No GPS or recovery writes.
+
 ## 2026-12-21 · Board B recovery baseline
 
 [Board B checkpoint](https://github.com/cooperdustin12/XJ-Core/issues/34) · Both boards now have two matching private 8 MiB reads each. Their six-partition maps match by type, subtype, offset and length, but the full images differ. Keep backups board-specific. Preserve B as the spare. No restoration tested or firmware written. Review A’s two-slot layout before any separate write decision.

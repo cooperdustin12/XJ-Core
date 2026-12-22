@@ -7,7 +7,11 @@ Keep the previous project intact. To integrate into an existing 0.3 checkout, co
 ## Run now on Linux
 From this directory run **bash scripts/gps-test.sh** with g++ installed. No sudo, hardware, Python packages or real serial devices required. It tests the firmware's C++ sentence parser and CSV writer, checks the saved file and simulates a failed write with Linux /dev/full. The two displayed coordinates are fictional. Test files are temporary.
 
-## Board build
+## Current bench work
+
+See the [isolated heartbeat and GPS builds](bench/README.md) before any hardware work. The combined logger instructions below are historical and require separate wiring and storage review.
+
+## Legacy combined board build
 Target ESP-IDF 5.4.x, ESP32-S3. Board build and electrical behavior are unverified. With the ESP-IDF environment activated run
 
     cd firmware
@@ -28,9 +32,7 @@ Verify silkscreen and pinout for the delivered 7Semi DC-10123 before connecting.
 | SD DAT3 / CS | GPIO10 |
 | SD DAT1, DAT2 and card detect | Leave open for SPI |
 
-Use the UART USB-C connector and a data cable. Compare ls -l /dev/serial/by-id before and after plugging in. Use only the confirmed development board port. Flashing replaces the board application. From firmware/ run
-
-    idf.py -p /dev/serial/by-id/REPLACE_WITH_BOARD flash monitor
+Use the confirmed native USB Serial/JTAG path for the isolated builds after approval. Check the current port and board identity each time. The CP210x names overlap. The legacy combined project has separate console settings and is outside this trial.
 
 ## First hardware acceptance test
 Look for a new XJ0000.CSV or subsequent number. If mount fails check FAT32 and SPI wiring. Firmware never formats the card. Monitor shows input bytes every five seconds. Zero bytes suggests checking TX and ground. Bytes without fixes can mean the receiver needs a clear sky or the wrong baud is selected. Wait for ten saved fixes. Stop GPS input by covering the antenna until fixes stop or wait for a quiet interval. Disconnect USB power before removing the card. There is no clean shutdown button yet. Use a spare card as unexpected power loss can damage a filesystem even with per-row sync.

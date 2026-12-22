@@ -19,3 +19,7 @@ firmware/sdkconfig*
 *.pem
 *.key
 *.bundle
+bench/build/
+bench/sdkconfig
+bench/sdkconfig.old
+bench/dependencies.lock

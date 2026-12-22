@@ -2,9 +2,9 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
-## 2026-12-21 · USB bench H1 · Partial
+## 2026-12-21 · USB bench H1 · Identification passed, awaiting review
 
-[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Both USB bridges enumerated separately with read/write permission. The by-id names match. Keep A and B physically labeled and connect only one at a time. Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible. Next seek consent for a non-flashing identity check that can reset each board. No unique chip identity established. ESP-IDF and esptool were not found.
+[H1 #26](https://github.com/cooperdustin12/XJ-Core/issues/26) · Both USB bridges enumerated separately with read/write permission. The by-id names match. Keep A and B physically labeled and connect only one at a time. Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible. H1 identification passed via native USB on both labeled boards with esptool 5.7.0. Distinct chip IDs verified privately. Each reported ESP32-S3 v0.2, 8 MB quad flash and 8 MB embedded PSRAM. PCB revisions unknown. A’s UART probe failed, B’s UART data path remains untested. Review #26 before H2.
 
 ## Current priority · Field compass 0.14.0 (56) · [PR #23](https://github.com/cooperdustin12/XJ-Core/pull/23) · [Sensor design and field checks](https://github.com/cooperdustin12/XJ-Core/blob/e607369f4fb9dc377b7ab2663b1a28329f2e9be9/android/COMPASS.md)
 

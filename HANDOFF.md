@@ -2,6 +2,10 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · H1 ROM diagnostics
+
+Operator authorized non-flashing checks and resets. On DragonOS, python3 -m venv ~/xj-tools/esptool and pip install esptool from PyPI produced an isolated Python 3.12.3 environment with esptool 5.7.0. pip check passed. ESP-IDF was unnecessary for identification. Board A opened on /dev/ttyUSB0 with cp210x. Both automatic reset and manual BOOT/RST with --before no-reset returned “No serial data received” using esptool --port /dev/ttyUSB0 --chip esp32s3 --no-stub flash-id. USB enumeration alone cannot establish UART communication. Holding BOOT during connection to the second socket exposed Espressif 303a:1001. On A, esptool --port /dev/ttyACM0 --chip esp32s3 --before no-reset --no-stub flash-id succeeded over native USB Serial/JTAG. ESP32-S3 rev v0.2, 8 MB quad flash, 8 MB embedded PSRAM reported, 40 MHz crystal. Hard reset followed. No memory stress test. B passed the same native command with identical specifications and a distinct MAC confirmed by private comparison. Both UART attempts on A exited 2. Both native checks exited 0. B’s bridge was checked for enumeration only. No firmware writes, erases, GPIO wiring or Android changes. Leave both unplugged pending review.
+
 ## 2026-12-21 · H1 paired visual inspection
 
 Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible. Both have dual USB connectors and empty header holes. Keep the labels because the USB bridge names match. H1 remains partial pending separately authorized chip identification, one board at a time. No serial ports opened or images published.

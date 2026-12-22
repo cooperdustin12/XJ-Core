@@ -80,3 +80,7 @@ The operator confirmed both front photos show Board A. Its shield reads ESP32-S3
 ## 2026-12-21 · H1 paired inspection (#26)
 
 Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible.
+
+## 2026-12-21 · Hardware identification (#26)
+
+H1 identification passed via native USB on both labeled boards with esptool 5.7.0. Distinct chip IDs verified privately. Each reported ESP32-S3 v0.2, 8 MB quad flash and 8 MB embedded PSRAM. PCB revisions unknown. A’s UART probe failed, B’s UART data path remains untested. Review #26 before H2.

@@ -2,6 +2,10 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
+## 2026-12-21 · Offline acceptance
+
+[Offline validation](bench/OFFLINE.md) · GPS replay through a Java reference consumer and storage fault injection passed locally. Android and the OBD simulator are unchanged. Hardware hold continues. No further power, wiring or firmware trial until fault resolution and separate authorization.
+
 ## 2026-12-21 · Board A heartbeat trial
 
 **Hardware hold.** The button-free reconnect produced repeated host USB over-current warnings and no usable console. Keep both boards disconnected. Inspect the cable, connectors, board and host port before any further power or test. Cause unknown. Startup and PSRAM remain unverified.

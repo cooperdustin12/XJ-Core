@@ -106,3 +106,7 @@ H1 identification passed via native USB on both labeled boards with esptool 5.7.
 **Hardware hold.** The button-free reconnect produced repeated host USB over-current warnings and no usable console. Keep both boards disconnected. Inspect the cable, connectors, board and host port before any further power or test. Cause unknown. Startup and PSRAM remain unverified.
 
 With explicit operator consent for A only, the reviewed H1.5-heartbeat bootloader, single factory partition map and app replaced the original bootloader, two-slot map and part of the first slot. All three files matched direct readback. Both original backups remain private. B untouched.
+
+## 2026-12-21 · Offline acceptance
+
+[Offline validation](bench/OFFLINE.md) · GPS replay through a Java reference consumer and storage fault injection passed locally. Android and the OBD simulator are unchanged. Hardware hold continues. No further power, wiring or firmware trial until fault resolution and separate authorization.

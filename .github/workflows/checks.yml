@@ -14,3 +14,5 @@ jobs:
       - run: bash scripts/setup.sh
       - name: Bench GPS stream and freshness
         run: bash scripts/bench-test.sh
+      - name: Offline GPS consumer and storage fault tests
+        run: bash scripts/offline-test.sh

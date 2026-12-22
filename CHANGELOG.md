@@ -76,3 +76,7 @@ Instruments opens on Compass. Motion previously rejected upright phones and lack
 ## 2026-12-21 · H1 visual inventory (#26)
 
 The operator confirmed both front photos show Board A. Its shield reads ESP32-S3-WROOM-1. Board B’s front and both PCB backs remain to be checked with power disconnected. N8R8 and PCB revisions remain unverified.
+
+## 2026-12-21 · H1 paired inspection (#26)
+
+Both boards carry 7SEMI branding and ESP32-S3-WROOM-1 shields. The backs are labeled A and B. A reads “7SEMI ESP32 S3” and B’s label partly covers the model text. No PCB revision or N8R8 suffix is clearly legible.

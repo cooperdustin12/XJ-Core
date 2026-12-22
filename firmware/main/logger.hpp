@@ -40,9 +40,15 @@ inline bool stamp(const char* d,const char* t,char* out){
  return true;
 }
 enum Result {skip,saved,io_error};
+inline bool append_row(FILE* file, const char* row) {
+ return fputs(row,file)>=0 && !fflush(file) && !fsync(fileno(file));
+}
+template<class Store> bool append_row(Store* store, const char* row) {
+ return store->append(row);
+}
 struct Logger {
  char last[32]={};
- Result process(char* line,FILE* f){
+ template<class Sink> Result process(char* line,Sink* f){
   char* star=strchr(line,'*');
   if(*line!='$'||!star||strlen(star)!=3||!isxdigit(star[1])||!isxdigit(star[2])) return skip;
   unsigned sum=0;
@@ -55,12 +61,14 @@ struct Logger {
   if(count>12&&(!strcmp(a[12],"N")||!strcmp(a[12],"S"))) return skip;
   double lat,lon; char utc[32];
   if(!coord(a[3],a[4],true,lat)||!coord(a[5],a[6],false,lon)||!stamp(a[9],a[1],utc)||!strcmp(last,utc)) return skip;
-  if(fprintf(f,"%s,%.7f,%.7f\n",utc,lat,lon)<0||fflush(f)||fsync(fileno(f))) return io_error;
+  char row[96];
+  int n=snprintf(row,sizeof row,"%s,%.7f,%.7f\n",utc,lat,lon);
+  if(n<=0||static_cast<size_t>(n)>=sizeof row||!append_row(f,row)) return io_error;
   strcpy(last,utc);
   return saved;
  }
  char buffer[128]={}; unsigned used=0;
- Result feed(unsigned char c,FILE* f){
+ template<class Sink> Result feed(unsigned char c,Sink* f){
   if(c=='$') used=0;
   if(c=='\r'||c=='\n'){
    buffer[used]=0; used=0;
@@ -71,7 +79,7 @@ struct Logger {
   return skip;
  }
 };
-inline bool header(FILE* f){
- return fprintf(f,"utc,latitude_deg,longitude_deg\n")>0&&!fflush(f)&&!fsync(fileno(f));
+template<class Sink> bool header(Sink* f){
+ return append_row(f,"utc,latitude_deg,longitude_deg\n");
 }
 }

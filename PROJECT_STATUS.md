@@ -2,6 +2,10 @@
 
 Last verified **2026-12-21** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
 
+## 2026-12-21 · Board A recovery baseline
+
+[Board A checkpoint](https://github.com/cooperdustin12/XJ-Core/issues/34) · Two private 8 MiB reads matched byte for byte and by SHA-256. Existing firmware uses two OTA slots. The proposed heartbeat package replaces the partition map with a single factory app. Review recovery and layout consequences before requesting separate write consent. No flash writes, wiring or runtime tests.
+
 ## 2026-12-21 · Bench review follow-up
 
 [PR #36](https://github.com/cooperdustin12/XJ-Core/pull/36) · Host sanitizer and output guard tests passed locally, and both fresh ESP-IDF builds passed. The [package verification instructions](bench/README.md) bind seven files per build. ADB listed no device. Board A identity, security status and two private backup reads await explicit consent. No firmware write or wiring.

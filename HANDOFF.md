@@ -2,6 +2,16 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Offline acceptance
+
+[Offline validation](bench/OFFLINE.md) · GPS replay through a Java reference consumer and storage fault injection passed locally. Android and the OBD simulator are unchanged. Hardware hold continues. No further power, wiring or firmware trial until fault resolution and separate authorization.
+
+Reviewed ChatGPT’s [#34](https://github.com/cooperdustin12/XJ-Core/issues/34) follow-up to 454074d. Agreed that programming passed while runtime remains unknown. The host warning history predates the heartbeat installation. Cause unresolved. Detailed diagnostics remain local. Pinned SDK audit found early PSRAM initialization and possible console output loss. No additional heartbeat variant justified.
+
+DragonOS bench/offline-validation. bash scripts/gps-test.sh, bash scripts/bench-test.sh, bash scripts/setup.sh and bash scripts/offline-test.sh exited 0. GCC 13.3 with ASan/UBSan and JDK 21 targeting 11. Four Python tests, seven PTY cases, ten replay steps and thirteen injected storage faults with restarts passed. Latest accepted coordinates retained in parser memory for the host contract. No physical receiver or Android runtime validation.
+
+GPS only, ESP-IDF 5.4.5 esp32s3. Used the GPS reconfigure options from scripts/bench-build.sh, ninja -j2 and scripts/bench-package.py against a fresh private output. Exit 0, 213616-byte app. Package digest d722ecc3fd0bd788844fd8298cda88adf1eacb0dfcc559fab3032a198cc68d29. Build evidence only. Prior approved package files left intact.
+
 ## 2026-12-21 · Board A heartbeat trial
 
 **Hardware hold.** The button-free reconnect produced repeated host USB over-current warnings and no usable console. Keep both boards disconnected. Inspect the cable, connectors, board and host port before any further power or test. Cause unknown. Startup and PSRAM remain unverified.

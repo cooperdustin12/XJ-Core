@@ -9,6 +9,8 @@ struct Fixes {
     char line[128]{}, last[32]{};
     size_t used = 0;
     int64_t received = 0;
+    // Last accepted sample. Consumers must gate access on status(ms).
+    double latitude = 0, longitude = 0;
     State state = waiting;
 
     State status(int64_t ms) const {
@@ -46,6 +48,8 @@ struct Fixes {
             return reject();
         if (strcmp(utc, last) <= 0) { ++repeats; return; }
         strcpy(last, utc);
+        latitude = lat;
+        longitude = lon;
         received = ms;
         ++accepted;
         state = valid;

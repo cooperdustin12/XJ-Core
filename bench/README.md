@@ -25,6 +25,17 @@ bash scripts/bench-build.sh
 
 Keep each image with its own bootloader, partition table and generated flash arguments. The two directories use identical filenames. Check hashes and selected source before use. Single factory partition, no OTA or rollback slot. Native USB Serial/JTAG is the primary console. Reserve GPIO19/20 for [USB](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-guides/usb-serial-jtag-console.html) and GPIO26–37 for [flash and octal memory](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/peripherals/gpio.html).
 
+## Review package verification
+
+Run bash scripts/bench-test.sh for the sanitizer and output guard checks. Use a new absolute XJ_OUT with an existing parent outside the checkout. The build validates both ESP32-S3 image headers, the app label, flash map, factory partition, SPIRAM and console configuration. SHA256SUMS covers bootloader, partition table, flash_args, flasher_args.json, sdkconfig, app and ELF. Compare against the reviewed digest below before considering a trial. Never regenerate a manifest to resolve a mismatch. Fresh rebuilds require new review.
+
+2026-12-21 review outputs under ~/xj-h15/review-out, heartbeat 168128 bytes and GPS 213584 bytes. Run from the checkout with XJ_OUT set to this directory.
+
+```bash
+python3 scripts/bench-package.py "$XJ_OUT/heartbeat" heartbeat ced58d17668b90b3d551b30c3fa292c80c2948f1f02915db2d894c5fab345fb8
+python3 scripts/bench-package.py "$XJ_OUT/gps" gps f99f06e1229e40c6e394b975b8303bd2adf82917b38ba4602b5de15bafa5e969
+```
+
 ## Board A trial proposal only
 
 1. Obtain explicit live approval for A alone. Keep B unplugged as the spare. No GPS, SD, OBD or Jeep. Check both labels and compare USB inventory before and after connecting the proven native socket with BOOT held. Release BOOT and verify a single fresh Espressif 303a:1001 port, access and private chip identity. Never rely on a cached tty number or the duplicated CP210x names. If private identity evidence is unavailable, re-establish the labeled baseline before any write.

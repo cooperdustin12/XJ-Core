@@ -63,7 +63,12 @@ class Home:Activity(),LocationListener{
     @Volatile private var ticket=0
     private var filter=""
     private var manual=false
-    private var meter:TextView?=null
+    private var meter:LivePanel?=null
+    private var cachedPanel:LivePanel?=null
+    private lateinit var mapFrame:FrameLayout
+    private lateinit var liveTitle:TextView
+    private lateinit var liveMap:TextView
+    private var splitLive=false
     private var last:Location?=null
     private var ignore=false
     private var anchor:Mark?=null
@@ -258,6 +263,10 @@ class Home:Activity(),LocationListener{
             setOnEditorActionListener{_,_,_->hide();true}
         }
         top.addView(query,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(8)})
+        liveTitle=label("Live telemetry",18).apply{typeface=Typeface.DEFAULT_BOLD;visibility=View.GONE}
+        top.addView(liveTitle,LinearLayout.LayoutParams(0,-2,1f))
+        liveMap=action("Map"){splitLive=!splitLive;render()}.apply{visibility=View.GONE}
+        top.addView(liveMap,LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(6)})
         clearSearch=action("×"){show(section)}.apply{contentDescription="Clear search";background=null;textSize=21f}
         top.addView(clearSearch)
         top.addView(action("SOS"){rescue()}.apply{setTextColor(0xffff9e92.toInt());background=shape(0xff40242a.toInt())})
@@ -271,6 +280,7 @@ class Home:Activity(),LocationListener{
         val body=box(!wide)
         root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         val frame=FrameLayout(this)
+        mapFrame=frame
         map=FieldMap(this,viewport).apply{
             choose={focus(it)}
             moved={showExtent=false;follow=false;manual=true;updateStatus()}
@@ -470,7 +480,16 @@ class Home:Activity(),LocationListener{
         val id=++ticket
         if(isDestroyed)return
         awaitingSearchFix=false
+        if(section!="Live")cachedPanel=null
         meter=null;sheet.removeAllViews();scroll.scrollTo(0,0)
+        val isLive=section=="Live" && selected==null
+        liveTitle.visibility=if(isLive)View.VISIBLE else View.GONE
+        liveMap.visibility=if(isLive && !landscape)View.VISIBLE else View.GONE
+        liveMap.text=if(splitLive)"Hide map" else "Map"
+        mapFrame.visibility=if(isLive && !landscape && !splitLive)View.GONE else View.VISIBLE
+        query.visibility=if(isLive)View.GONE else View.VISIBLE
+        telemetry.visibility=if(isLive)View.GONE else View.VISIBLE
+        (status.parent as View).visibility=if(isLive)View.GONE else View.VISIBLE
         val term=query.text.toString().trim()
         val compact=section=="Explore" && term.isEmpty() && filter.isEmpty() && selected==null
         clearSearch.visibility=if(term.isNotEmpty() || filter.isNotEmpty() || selected!=null)View.VISIBLE else View.GONE
@@ -556,14 +575,19 @@ class Home:Activity(),LocationListener{
         if(section=="Radio"){radioPanel(term);return}
         if(section=="Trails"){trails(term);return}
         if(section=="Live"){
+            meter=(cachedPanel?:LivePanel(this)).also{cachedPanel=it}.also{sheet.addView(it,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(8)})}
+            recorder()
             row().apply{
-                flex(action("Dashboard · HUD",true){open(MainActivity::class.java)})
+                setPadding(0,dp(8),0,dp(8))
+                flex(action("Dashboard · HUD"){open(MainActivity::class.java)})
                 flex(action("Diagnostics"){startActivity(Intent(this@Home,MainActivity::class.java).putExtra("diag",true))})
             }
-            recorder()
-            meter=label("",15).also{sheet.addView(it)}
+
             if(Session.active)sheet.addView(Horizon(this),-1,dp(175))
-            else sheet.addView(label("Record a trail to view motion and tilt.",14,soft))
+            else row().apply{
+                flex(action("Instruments"){open(Instruments::class.java)})
+                flex(action("Locate me"){locate()})
+            }
             readout();return
         }
         map.pins=emptyList()
@@ -720,7 +744,7 @@ class Home:Activity(),LocationListener{
         }
     }
     private fun recorder(){
-        row().flex(action(if(Session.active)"Stop & save recording" else "Record trail"){record()})
+        row().flex(action(if(Session.active)"Stop & save recording" else "Record trail",section=="Live"){record()})
         if(!Session.active && latestRide(filesDir)!=null){
             row().apply{
                 flex(action("Export latest",true){quickExport()})
@@ -898,9 +922,17 @@ class Home:Activity(),LocationListener{
         val quality=if(f!=null)"GPS ${f.radius()}" else if(follow)"Waiting for GPS" else "GPS unavailable"
         telemetry.text=listOfNotNull(if(Session.active)"● "+Session.health() else "WV OFFLINE",if(Session.active)null else quality,mph.takeIf{l?.hasSpeed()==true && f!=null}).joinToString("   ·   ")
         updateStatus()
-        val course=if(f!=null && l!=null && l.hasBearing() && l.speed>1.5)"${l.bearing.roundToInt()}°" else "—"
-        val altitude=if(f!=null && l!=null && l.hasAltitude())"${(l.altitude*3.28084).roundToInt()} ft" else "—"
-        meter?.text="${f?.coord()?:"No fresh position"}\nSpeed   $mph      Course   $course\nGPS altitude   $altitude\n"+if(Session.active)"${Session.health()}   ·   ${Session.points.size} fixes\n${Session.movement.display(SystemClock.elapsedRealtimeNanos())}" else "Recorder idle"
+        meter?.let { panel ->
+            val current=l?.takeIf{f!=null}
+            val speed=current?.takeIf{it.hasSpeed() && it.speed.isFinite() && it.speed>=0}?.speed
+            val course=current?.takeIf{it.hasBearing() && it.bearing.isFinite() && (speed?:0f)>1.5f &&
+                (!it.hasBearingAccuracy() || it.bearingAccuracyDegrees in 0f..25f)}?.bearing?.roundToInt()
+            val altitude=current?.takeIf{it.hasAltitude() && it.altitude.isFinite()}?.altitude
+            val speedMph=speed?.let{(it*2.23694).roundToInt()}
+            panel.sample(SystemClock.elapsedRealtime(),f?.elapsed,speedMph)
+            panel.update(speedMph,course,altitude?.let{(it*3.28084).roundToInt()},
+                f?.radius(),f?.coord(),if(Session.active)"${Session.health()}   ·   ${Session.points.size} fixes\n${Session.movement.display(SystemClock.elapsedRealtimeNanos())}" else null)
+        }
     }
     private val timer=object:Runnable{override fun run(){readout();telemetry.postDelayed(this,1000)}}
     private fun listen(){
@@ -928,7 +960,7 @@ class Home:Activity(),LocationListener{
     }
     override fun onStart(){super.onStart();Airwaves.listen(playerChanged);listen();timer.run()}
     override fun onResume(){super.onResume();if(section!="Explore"||selected!=null)render()}
-    override fun onStop(){Airwaves.forget(playerChanged);telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
+    override fun onStop(){cachedPanel=null;Airwaves.forget(playerChanged);telemetry.removeCallbacks(timer);runCatching{gps.removeUpdates(this)};last=null;super.onStop()}
     override fun onDestroy(){ticket++;map.close();super.onDestroy()}
     private var pendingZip:String?=null
     fun chooseZip(ride:File){

@@ -2,6 +2,16 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Board A recovery baseline
+
+[Board A checkpoint](https://github.com/cooperdustin12/XJ-Core/issues/34) · Two private 8 MiB reads matched byte for byte and by SHA-256. Existing firmware uses two OTA slots. The proposed heartbeat package replaces the partition map with a single factory app. Review recovery and layout consequences before requesting separate write consent. No flash writes, wiring or runtime tests.
+
+After the initial USB address error and a no-reset handshake timeout, a native USB reset succeeded. esptool 5.7.0 confirmed the previously identified ESP32-S3 v0.2 and 8 MiB flash. Security flags and crypt count were zero. The first diagnostic stopped on an extra ROM purpose field. Espressif's decoder confirmed all six implemented key slots were USER/EMPTY, with secure boot and flash encryption disabled. ROM-only reads from offset zero completed in 148 and 147 seconds. Both files are 8,388,608 bytes, mode 0600 in a 0700 directory outside Git. sha256sum --check and cmp passed. Same host and disk, no restore tested. No security changes.
+
+The existing six-entry map includes two 0x140000-byte application slots at 0x10000 and 0x150000, plus data partitions. The first slot contains an image header. A full heartbeat install would overwrite the bootloader, partition table and part of that first slot, changing how data is interpreted. Do not assume OTA rollback or use app-only flashing without compatibility review. Preserve the full original backup. Heartbeat package verification passed against the reviewed digest.
+
+Phone recheck before the cable swap succeeded on Android 17 API 37. Local 0.14.0 (56) and Preview 0.11.10 (49) each matched the respective downloaded APK by SHA-256. apksigner verified both with distinct signers. No phone data extracted or app changes made.
+
 ## 2026-12-21 · Bench review follow-up
 
 [PR #36](https://github.com/cooperdustin12/XJ-Core/pull/36) · Host sanitizer and output guard tests passed locally, and both fresh ESP-IDF builds passed. The [package verification instructions](bench/README.md) bind seven files per build. ADB listed no device. Board A identity, security status and two private backup reads await explicit consent. No firmware write or wiring.

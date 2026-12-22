@@ -12,3 +12,5 @@ jobs:
           persist-credentials: false
       - run: bash scripts/gps-test.sh
       - run: bash scripts/setup.sh
+      - name: Bench GPS stream and freshness
+        run: bash scripts/bench-test.sh

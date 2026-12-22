@@ -3,6 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../bench"
 : "${XJ_OUT:?set XJ_OUT to an absolute private directory outside the checkout}"
 [[ "$XJ_OUT" = /* ]]
+umask 077
+repo=$(realpath ..)
+XJ_OUT=$(realpath -m -- "$XJ_OUT")
+case "$XJ_OUT/" in "$repo/"*) echo "Output inside checkout" >&2; exit 2;; esac
+mkdir -- "$XJ_OUT"
 export IDF_TARGET=esp32s3
 for mode in heartbeat gps; do
     build="$XJ_OUT/$mode"
@@ -16,5 +21,6 @@ for mode in heartbeat gps; do
     for key in IDF_TARGET_ESP32S3 ESP_CONSOLE_USB_SERIAL_JTAG ESPTOOLPY_FLASHSIZE_8MB SPIRAM_MODE_OCT PARTITION_TABLE_SINGLE_APP; do
         grep -qx "CONFIG_${key}=y" "$build/sdkconfig"
     done
+    python3 ../scripts/bench-package.py "$build" "$mode"
     (cd "$build" && wc -c xj_bench.{elf,bin} && sha256sum xj_bench.{elf,bin})
 done

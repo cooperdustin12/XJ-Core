@@ -1,0 +1,7 @@
+# Live telemetry UI trial
+
+Based on the Android telemetry branch (#42). Select Live on the home screen. Portrait opens the instruments with an optional Map toggle. Landscape retains the side-by-side map. Explore restores search. The active dial, coordinates, course and history use only phone observations. A missing speed is distinct from zero. Course requires motion above 1.5 m/s and suppresses reported bearing uncertainty over 25 degrees. The speed arc ends at 100 mph, while numeric speed is uncapped. The last minute uses one observation per second and breaks across missing seconds. It is memory-only and resets when leaving Live.
+
+Test signal runs a local XJ1 simulation using a separate clock. Step through the three-second deadline, disconnect and reset. Only the test card changes. No app pairing, peripheral access or new navigation provider. Trail recording retains its existing controls and phone source.
+
+2026-12-21. Local 0.14.0 (56), same package and signer as the previous Local debug build. This is an update to that app if installed. No installation performed. Offline Gradle assembleDebug and testDebugUnitTest with existing wv.samples and trip.fixture passed all 96 tests. LivePanelTest uses native Robolectric graphics at API 35 with synthetic readings. Coverage includes portrait, landscape, a narrow display, zero speed, stationary course suppression, loss of freshness, simulation isolation, chart expiry and return to Explore. Layout snapshots are local only. Physical screen and driving behavior untested.

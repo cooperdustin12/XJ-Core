@@ -2,6 +2,12 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Board B recovery baseline
+
+[Board B checkpoint](https://github.com/cooperdustin12/XJ-Core/issues/34) · Both boards now have two matching private 8 MiB reads each. Their six-partition maps match by type, subtype, offset and length, but the full images differ. Keep backups board-specific. Preserve B as the spare. No restoration tested or firmware written. Review A’s two-slot layout before any separate write decision.
+
+Operator authorized B alone. esptool 5.7.0 used native USB reset and ROM-only access. Private identity matched B and differed from A. ESP32-S3 v0.2, 8 MiB flash, Secure Boot and flash encryption disabled. Two complete reads from offset zero finished in 149 and 148 seconds. Each was 8,388,608 bytes. SHA-256 and byte comparisons passed during capture and again via sha256sum -c SHA256SUMS and cmp read1.bin read2.bin (exit 0). Files mode 0600 in a 0700 directory on one local disk. No independent off-device copy confirmed. No device identifiers, firmware or backup digests published. No Android changes.
+
 ## 2026-12-21 · Board A recovery baseline
 
 [Board A checkpoint](https://github.com/cooperdustin12/XJ-Core/issues/34) · Two private 8 MiB reads matched byte for byte and by SHA-256. Existing firmware uses two OTA slots. The proposed heartbeat package replaces the partition map with a single factory app. Review recovery and layout consequences before requesting separate write consent. No flash writes, wiring or runtime tests.

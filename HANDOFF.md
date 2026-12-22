@@ -2,6 +2,23 @@
 
 **Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
 
+## 2026-12-21 · Native USB bench builds
+
+[H1.5 #34](https://github.com/cooperdustin12/XJ-Core/issues/34) · Both [isolated builds](bench/README.md) passed on DragonOS. H1 identity accepted in #26. No hardware runtime evidence yet. Review the Board A backup plan before any device access. Keep B disconnected. BLE remains a design proposal.
+
+ESP-IDF v5.4.5 (5e2c8faca4791cfcd64457a26109ab64b2c7dfc4), Xtensa GCC 14.2.0, Python 3.12.3, CMake 3.28.3, Ninja 1.13.2 installed privately where missing. IDF sources 659 MiB, tools 3.9 GiB, output 123 MiB. No system packages changed. See [commands and first trial](bench/README.md). Both builds use esp32s3, USB Serial/JTAG, 8 MB flash, octal PSRAM and a 1 MiB factory partition at 0x10000. Separate H1.5-heartbeat and H1.5-gps labels supersede initial shared development labels.
+
+Host checks passed with exit 0 for bash scripts/gps-test.sh, the sanitized C++17 tests/bench.cpp executable, simulation/simulate_ex.py using the existing esptool Python environment (seven PTY cases), and bash scripts/bench-build.sh. The first new checksum fixture failed with exit 134 because it replaced a byte with itself. Changing the test byte produced a genuine checksum mismatch and the rerun passed. No change to legacy firmware, simulator or Android. A UART failure and B UART coverage remain open.
+
+Local artifact byte counts and SHA-256 for this run follow. Build timestamps can change the digests.
+
+```
+heartbeat ELF 3136800 9317ac3fb2eb9fd678fc31c8394154fbd90faad3d30c274cbaf0ad8a52a024c7
+heartbeat BIN 168128 1eeda6ea5c8393a3d9c123b1d96a06c8268496abbad7dab42724dc7f8fa5f481
+gps ELF 3592736 d8949ea6d0fd2a4942c197dfe8fadeceb8f001a889d25dea430a16fa502d286e
+gps BIN 213584 8dc41c71c67842869a7f0fcb3528d13240ef916a56e1d8f4e338acd0a53f3111
+```
+
 ## 2026-12-21 · H1 ROM diagnostics
 
 Operator authorized non-flashing checks and resets. On DragonOS, python3 -m venv ~/xj-tools/esptool and pip install esptool from PyPI produced an isolated Python 3.12.3 environment with esptool 5.7.0. pip check passed. ESP-IDF was unnecessary for identification. Board A opened on /dev/ttyUSB0 with cp210x. Both automatic reset and manual BOOT/RST with --before no-reset returned “No serial data received” using esptool --port /dev/ttyUSB0 --chip esp32s3 --no-stub flash-id. USB enumeration alone cannot establish UART communication. Holding BOOT during connection to the second socket exposed Espressif 303a:1001. On A, esptool --port /dev/ttyACM0 --chip esp32s3 --before no-reset --no-stub flash-id succeeded over native USB Serial/JTAG. ESP32-S3 rev v0.2, 8 MB quad flash, 8 MB embedded PSRAM reported, 40 MHz crystal. Hard reset followed. No memory stress test. B passed the same native command with identical specifications and a distinct MAC confirmed by private comparison. Both UART attempts on A exited 2. Both native checks exited 0. B’s bridge was checked for enumeration only. No firmware writes, erases, GPIO wiring or Android changes. Leave both unplugged pending review.

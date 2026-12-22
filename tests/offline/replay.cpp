@@ -1,4 +1,4 @@
-#include "../../bench/main/fixes.hpp"
+#include "../../bench/main/xj1.hpp"
 #include <cassert>
 #include <string>
 using bench::Fixes;
@@ -18,12 +18,10 @@ int main() {
         for (unsigned char c : input) f.feed(c, ms);
         const auto state = f.status(ms);
         assert(state == expected);
-        const char* states[] = {"waiting", "valid", "no-fix", "stale", "invalid"};
-        printf("XJ1,gps,%u,%d,%s,", ++seq, ms, states[state]);
-        if (state == Fixes::valid) {
-            printf("%lld,%s,%lld,%lld\n", static_cast<long long>(ms-f.received),
-                   f.last, llround(f.latitude*1e7), llround(f.longitude*1e7));
-        } else puts("-,-,-,-");
+        char payload[162];
+        auto len = bench::serialize(f, ++seq, ms, payload);
+        assert(len > 0 && len <= 161);
+        assert(fwrite(payload, 1, len, stdout) == len);
     };
     auto sample = [](char second) {
         std::string body = "GNRMC,120000,A,1230.0,S,02315.0,E,,,010126";

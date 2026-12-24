@@ -1,6 +1,22 @@
 # XJ-Core handoff for ChatGPT and development tools
 
-**Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+**Last verified 2026-12-24.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+
+## 2026-12-24 · West Virginia weather
+
+[Android weather #46](https://github.com/cooperdustin12/XJ-Core/pull/46) stacks on #45. Trial 0.14.1 (57) saves five Eastern dates for 55 West Virginia county reference points. A private statewide cache survives failed updates. The optional six-hour job sends fixed public coordinates. A rounded local lookup requires confirmation. Debug build and 100 host tests passed, including a captured public batch. Signing certificate matched build 56. Phone acceptance remains open. Hardware hold unchanged. Read android/WEATHER.md on the feature branch before field testing.
+
+## 2026-12-21 · XJ1 transport and storage review
+
+[Android Live UI #45](https://github.com/cooperdustin12/XJ-Core/pull/45) on #42 adds a phone GPS dial, 60-second history, portrait map toggle and isolated XJ1 signal test. Local 0.14.0 (56) debug assembly and all 96 Android tests passed with fixtures. Same signer. No installation or physical validation.
+
+[Task #34](https://github.com/cooperdustin12/XJ-Core/issues/34) · GPS serialization and bounded consumer sessions are under review with [Android #42](https://github.com/cooperdustin12/XJ-Core/pull/42) and [logger #43](https://github.com/cooperdustin12/XJ-Core/pull/43). No BLE or navigation routing enabled. Keep both boards disconnected pending electrical clearance. Verify the same sources across branches before integration.
+
+Reviewed ChatGPT's follow-up to b8fa53d. Adopted the production consumer and shared storage changes. Existing app sources are on feature/compass-0140, so Android #42 targets e607369 separately. Shared Java files matched byte for byte. The bench serializer runs once per GPS status interval without transmitting coordinates or including them in logs. See bench/OFFLINE.md.
+
+Offline Gradle 8.11.1 assembleDebug and testDebugUnitTest passed with Java 17. Local 0.14.0 (56) APK signer matched baseline, no installation. 91 passed, including three new telemetry tests. PinButtonsTest agencySnapshots and customRoundTrip skipped on the first pass. Both passed on a targeted rerun with the existing wv.samples and trip.fixture inputs, for 93 total passed. Kotlin deprecation warnings remain. No Preview build or device trial.
+
+Both main-based branches passed bash scripts/gps-test.sh, scripts/bench-test.sh, scripts/offline-test.sh and scripts/setup.sh including 4 Python tests and 7 virtual OBD cases. ESP-IDF 5.4.5 esp32s3 GPS-only reconfigure and ninja -j2 passed, 214288-byte app. Local package verification digest 897f6e0ab6cb216a7166baad92e43542a83d45a5aa0b9ac470d967e0186002bc. Isolated logger build passed at 323504 bytes. No heartbeat build or electrical trial. Physical hold remains unchanged.
 
 ## 2026-12-21 · Offline acceptance
 

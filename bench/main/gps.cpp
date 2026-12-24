@@ -1,4 +1,4 @@
-#include "fixes.hpp"
+#include "xj1.hpp"
 #include "driver/uart.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -19,6 +19,7 @@ extern "C" void app_main() {
     bench::Fixes fixes;
     const char *names[] = {"waiting", "valid", "no-fix", "stale", "invalid"};
     int64_t next = 0;
+    unsigned sequence = 0;
     for (;;) {
         uint8_t data[128];
         int n = uart_read_bytes(port, data, sizeof(data), pdMS_TO_TICKS(100));
@@ -26,6 +27,11 @@ extern "C" void app_main() {
         if (n < 0) { ESP_LOGE("GPS", "UART failure, fix unavailable"); return; }
         for (int i = 0; i < n; ++i) fixes.feed(data[i], now);
         if (now >= next) {
+            char payload[162];
+            if (!bench::serialize(fixes, ++sequence, now, payload)) {
+                ESP_LOGE("GPS", "Frame rejected");
+            }
+            // No transport attached during bench validation.
             ESP_LOGI("GPS", "bytes=%u accepted=%u repeat_or_old=%u errors=%u status=%s",
                      fixes.bytes, fixes.accepted, fixes.repeats, fixes.errors, names[fixes.status(now)]);
             next = now + 1000;

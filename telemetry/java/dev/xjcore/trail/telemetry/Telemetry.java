@@ -1,4 +1,6 @@
-// JVM reference for an Android consumer. Pass elapsedRealtime() as nowMs.
+package dev.xjcore.trail.telemetry;
+
+// State is owned exclusively by TelemetryDomain's synchronized callbacks.
 final class Telemetry {
     private long sequence, sent, received, age;
     private boolean connected;
@@ -23,7 +25,7 @@ final class Telemetry {
         latitudeE7 = longitudeE7 = 0;
     }
 
-    boolean accept(String line, long nowMs) {
+    boolean accept(String line, long nowMs, long wallMs) {
         if (!connected || nowMs < 0 || nowMs < received || line == null || line.length() > 160)
             return false;
         String[] f = line.split(",", -1);
@@ -39,6 +41,9 @@ final class Telemetry {
                     !f[6].matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"))
                     return false;
                 if (!java.time.Instant.parse(f[6]).toString().equals(f[6])) return false;
+                long observed = java.time.Instant.parse(f[6]).toEpochMilli();
+                if (wallMs < 0 || observed > wallMs + 1000 || observed <= wallMs - 3000) return false;
+                previous = Math.max(previous, wallMs - observed);
                 if (utc != null && f[6].compareTo(utc) < 0) return false;
                 // A delayed repeat of the same observation cannot renew the local deadline.
                 if (f[6].equals(utc)) {

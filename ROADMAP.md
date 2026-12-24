@@ -2,6 +2,10 @@
 
 Priorities follow the [verified Android baseline](PROJECT_STATUS.md). Update these items with evidence and a code or PR link as work lands.
 
+## 2026-12-24 · West Virginia weather
+
+[Android weather #46](https://github.com/cooperdustin12/XJ-Core/pull/46) · Verify county switching offline after restart, date rollover, local consent, rotation and scheduled refresh on a phone. Review provider terms before commercial distribution.
+
 ## 2026-12-21 · XJ1 transport and storage review
 
 [Android Live UI #45](https://github.com/cooperdustin12/XJ-Core/pull/45) on #42 adds a phone GPS dial, 60-second history, portrait map toggle and isolated XJ1 signal test. Local 0.14.0 (56) debug assembly and all 96 Android tests passed with fixtures. Same signer. No installation or physical validation.

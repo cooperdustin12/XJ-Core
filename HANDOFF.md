@@ -1,6 +1,10 @@
 # XJ-Core handoff for ChatGPT and development tools
 
-**Last verified 2026-12-21.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+**Last verified 2026-12-24.** Read the latest [status](PROJECT_STATUS.md), [change history](CHANGELOG.md), [roadmap](ROADMAP.md) and [working agreement](AGENTS.md) on main before continuing. Check newer commits and PRs for work since this entry.
+
+## 2026-12-24 · West Virginia weather
+
+[Android weather #46](https://github.com/cooperdustin12/XJ-Core/pull/46) stacks on #45. Trial 0.14.1 (57) saves five Eastern dates for 55 West Virginia county reference points. A private statewide cache survives failed updates. The optional six-hour job sends fixed public coordinates. A rounded local lookup requires confirmation. Debug build and 100 host tests passed, including a captured public batch. Signing certificate matched build 56. Phone acceptance remains open. Hardware hold unchanged. Read android/WEATHER.md on the feature branch before field testing.
 
 ## 2026-12-21 · XJ1 transport and storage review
 

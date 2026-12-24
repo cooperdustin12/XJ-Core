@@ -1,6 +1,10 @@
 # Project status
 
-Last verified **2026-12-21** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
+Last verified **2026-12-24** · [Handoff](HANDOFF.md) · [Next work](ROADMAP.md)
+
+## 2026-12-24 · West Virginia weather
+
+[Android weather #46](https://github.com/cooperdustin12/XJ-Core/pull/46) stacks on #45. Trial 0.14.1 (57) saves five Eastern dates for 55 West Virginia county reference points. A private statewide cache survives failed updates. The optional six-hour job sends fixed public coordinates. A rounded local lookup requires confirmation. Debug build and 100 host tests passed, including a captured public batch. Signing certificate matched build 56. Phone acceptance remains open. Hardware hold unchanged.
 
 ## 2026-12-21 · XJ1 transport and storage review
 

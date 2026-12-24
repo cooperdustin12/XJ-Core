@@ -18,8 +18,8 @@ android {
   applicationId = preview ? 'dev.xjcore.trail.wv.preview' : 'dev.xjcore.trail.wv'
   minSdk 26
   targetSdk 35
-  versionCode 56
-  versionName '0.14.0'
+  versionCode 57
+  versionName '0.14.1'
  }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
@@ -61,7 +61,7 @@ tasks.configureEach { task ->
   }
  }
  if (task instanceof Test) {
-  ['wv.samples', 'trip.fixture', 'robolectric.dependency.repo.url'].each { key ->
+  ['weather.fixture', 'wv.samples', 'trip.fixture', 'robolectric.dependency.repo.url'].each { key ->
    if (System.getProperty(key)) task.systemProperty key, System.getProperty(key)
   }
   task.maxHeapSize = '768m'

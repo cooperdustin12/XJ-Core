@@ -115,6 +115,14 @@ class Home:Activity(),LocationListener{
         val code=if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()
         "Version ${info.versionName}  ·  Build $code"
     }
+    private fun weather(){
+        val point=selected?.p ?: if(manual && !follow) viewport.center else reference()
+        val name=selected?.name ?: if(manual && !follow)"Map center" else if(anchor!=null)"Search area" else if(!manual || follow) {
+            if(live()!=null)"Phone GPS" else "Map center"
+        } else "Map center"
+        startActivity(Intent(this,WeatherScreen::class.java).putExtra("lat",point.lat)
+            .putExtra("lon",point.lon).putExtra("name",name))
+    }
     private fun menu(){
         hide()
         val dialog=Dialog(this)
@@ -170,6 +178,7 @@ class Home:Activity(),LocationListener{
         item("Vehicle intelligence","Parked vibration and experimental RPM"){open(Vehicle::class.java)}
         item("Export diagnostics","Choose ride by date and distance • includes GPS"){pickRide()}
         group("MAP & TRAILS")
+        item("Weather","Five days across all 55 WV counties"){weather()}
         item("Explore","Search the map and nearby places"){show("Explore")}
         item("Saved places","Favorites and recent destinations"){show("Saved")}
         item("Trails","Browse saved routes on the map"){show("Trails")}
@@ -274,7 +283,14 @@ class Home:Activity(),LocationListener{
         hints=HintStrip(this)
         root.addView(hints,LinearLayout.LayoutParams(-1,-2).apply{marginStart=dp(8);marginEnd=dp(8)})
         telemetry=label("",11,soft).apply{gravity=Gravity.CENTER;minHeight=dp(26);letterSpacing=.04f}
-        root.addView(telemetry)
+        root.addView(box(false).apply{
+            gravity=Gravity.CENTER_VERTICAL
+            flex(telemetry)
+            addView(action("Weather"){weather()}.apply{
+                background=Style.panel(resources.displayMetrics.density,ink)
+                setTextColor(mint)
+            })
+        })
         val wide=resources.configuration.screenWidthDp>resources.configuration.screenHeightDp
         landscape=wide
         val body=box(!wide)
@@ -488,7 +504,7 @@ class Home:Activity(),LocationListener{
         liveMap.text=if(splitLive)"Hide map" else "Map"
         mapFrame.visibility=if(isLive && !landscape && !splitLive)View.GONE else View.VISIBLE
         query.visibility=if(isLive)View.GONE else View.VISIBLE
-        telemetry.visibility=if(isLive)View.GONE else View.VISIBLE
+        (telemetry.parent as View).visibility=if(isLive)View.GONE else View.VISIBLE
         (status.parent as View).visibility=if(isLive)View.GONE else View.VISIBLE
         val term=query.text.toString().trim()
         val compact=section=="Explore" && term.isEmpty() && filter.isEmpty() && selected==null
@@ -526,6 +542,7 @@ class Home:Activity(),LocationListener{
                     }
                 }
             }
+            row().flex(action("Weather here"){weather()})
             if(!p.detail.startsWith("Lake • map only")&&p.detail!=p.p.coords())sheet.addView(infoButton)
             if(p.detail.startsWith("Hiking trail •"))row().flex(action("View hiking map",true){
                 val line=Hiking.lines(this@Home).find{Hiking.place(it)==p}
